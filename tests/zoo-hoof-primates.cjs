@@ -300,9 +300,15 @@ vm.runInContext(`{
  inside=(x,z)=>Math.abs(x)<12&&Math.abs(z)<12;insideBy=inside;trunkGap=()=>9;stir=()=>{}
  plainsHerd([[-12,-12],[12,-12],[12,12],[-12,12],[-12,-12]],[['zebra',3]],inside,[[0,0,0]])
  const Z=[...ACTORS].filter(a=>a.g.scale.x===1);assert.equal(Z.length,3)
- const last=Z.map(a=>a.g.position.clone()),head=new V(),chin=[];let rests=0,on=0
+ const last=Z.map(a=>a.g.position.clone()),head=new V(),chin=[],was=[0,0,0];let rests=0,on=0,rolls=0,overs=0,deep=9,float=-9,skyward=9
  for(let n=0;n<60*2400;n++)Z.forEach((a,i)=>{
    a.brain(a,n/60,1/60);const g=a.g,u=g.userData,G=u.gr;if(n)assert.ok(g.position.distanceTo(last[i])<.12,'zebra jumped '+g.position.distanceTo(last[i]));last[i].copy(g.position)
+   if(u.roll>0){
+     if(u.roll<.05){rolls++;if(u.plan.over)overs++}
+     if(n%12===0){g.updateMatrixWorld(true);const y=new T.Box3().setFromObject(g.userData.body,true).min.y;deep=Math.min(deep,y);float=Math.max(float,y)
+       if(u.roll>6&&u.roll<11){const feet=Math.min(...u.legs.map(l=>l.localToWorld(head.set(0,-.95,0)).y));skyward=Math.min(skyward,feet)}}
+   }else if(was[i]>0&&Math.abs(u.body.rotation.z)+Math.abs(u.body.position.y)>1e-6)assert.fail('zebra left tilted')
+   was[i]=u.roll||0
    if(!G||!G.rest||!(G.lay>8)||G.left<4)return
    on++;if(!G.seen){G.seen=true;rests++}
    const o=G.o;assert.ok(Math.cos(g.rotation.y-o.rotation.y)<-.98,'zebras stand head to tail')
@@ -311,6 +317,8 @@ vm.runInContext(`{
    chin.push(head.y);assert.ok(Math.abs(head.x)<.3&&Math.abs(head.z)<.7,'head is over the partner '+head.x.toFixed(2)+' '+head.z.toFixed(2))
  })
  const low=Math.min(...chin),high=Math.max(...chin);console.log('Zebra rests',rests/2,'for s',on/120|0,'head height over the ground m',low.toFixed(2),high.toFixed(2))
+ console.log('Zebra dust baths',rolls,'right over',overs,'lowest point m',deep.toFixed(3),'most lifted',float.toFixed(3),'feet in the air above m',skyward.toFixed(2))
+ assert.ok(rolls>=6&&overs>=1&&deep>-.05&&float<.09&&skyward>.9,'zebra dust bath')
  assert.ok(rests>=6&&on>120*120);assert.ok(low>1.45&&high<1.75,'chin on the back')
 }`,context)
 // Peccaries hop, bound round in a circle and settle. They stay in the yard, clear of each other and off the ground only in hops.

@@ -1520,6 +1520,28 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
 // The calf rolls in the dust. It folds its legs, flops on its side with its back to its mother, rubs its back to and fro
 // with its legs waving, then gathers its legs and gets up. Sources and guesses are in habitats/elephant.md.
 const CALF_ROLL=17
+// Dust round a rolling animal: `rate` puffs a second, `size` 1 for the elephant calf.
+function rollDust(g,u,dt,at,rate,size){
+ if(!u.puff){
+   dustMat=dustMat||new T.MeshLambertMaterial({color:'#c4a77c',transparent:true,opacity:0,depthWrite:false})
+   u.puff=group(g)
+   for(let i=0;i<24;i++){const m=new T.Mesh(new T.SphereGeometry(.34*size,8,6),dustMat.clone());m.material.color.set('#e2c3a4');m.userData.age=9;u.puff.add(m)}
+ }
+ const p=u.puff;p.visible=true
+ // The puffs stay level in the yard while the animal turns.
+ p.quaternion.copy(g.quaternion).invert();g.updateMatrixWorld();p.position.copy(g.worldToLocal(new V(at.x,at.y,at.z)))
+ u.puffIn=(u.puffIn||0)-dt*rate
+ for(const m of p.children){
+   const w=m.userData;w.age+=dt
+   if(w.age>1.7&&u.puffIn<0){
+     u.puffIn+=1;w.age=0
+     const a=Math.random()*6.283;w.v=[Math.sin(a)*.6*size,(.6+Math.random()*.7)*size,Math.cos(a)*.8*size]
+     w.from=[Math.sin(a)*1.1*size,.15,Math.cos(a)*1.9*size]
+   }
+   m.visible=w.age<1.7
+   if(m.visible){const q=w.age;m.position.set(w.from[0]+w.v[0]*q,w.from[1]+w.v[1]*q,w.from[2]+w.v[2]*q);m.scale.setScalar(.7+q*1.5);m.material.opacity=.38*Math.min(1,q*6)*(1-q/1.7)}
+ }
+}
 function calfRoll(g,t,dt,u=g.userData){
  const k=u.roll+=dt,s=g.scale.y,ease=(a,b)=>{const v=Math.max(0,Math.min(1,(k-a)/(b-a)));return v*v*(3-2*v)}
  const fold=ease(0,2.2)*(1-ease(14.6,16.8)),over=ease(1.9,3.3)*(1-ease(12.8,14.5)),rub=ease(3.3,4.3)*(1-ease(11.6,12.8))
@@ -1547,27 +1569,9 @@ function calfRoll(g,t,dt,u=g.userData){
  })
  u.tail.rotation.z+=(.5*rub*Math.sin(k*4)-u.tail.rotation.z)*e
  // Dust comes up when it flops down and again on each rub.
- if(!u.puff){
-   dustMat=dustMat||new T.MeshLambertMaterial({color:'#c4a77c',transparent:true,opacity:0,depthWrite:false})
-   u.puff=group(g)
-   for(let i=0;i<24;i++){const m=new T.Mesh(new T.SphereGeometry(.34,8,6),dustMat.clone());m.material.color.set('#e2c3a4');m.userData.age=9;u.puff.add(m)}
- }
- const p=u.puff;p.visible=true
- // The puffs stay level in the yard while the calf turns.
- p.quaternion.copy(g.quaternion).invert();g.updateMatrixWorld();p.position.copy(g.worldToLocal(new V(at.x,at.y,at.z)))
- u.puffIn=(u.puffIn||0)-dt*(k>2.7&&k<12.5?(k<3.8?16:4+5*Math.abs(wave)):0)
- for(const m of p.children){
-   const w=m.userData;w.age+=dt
-   if(w.age>1.7&&u.puffIn<0){
-     u.puffIn+=1;w.age=0
-     const a=Math.random()*6.283;w.v=[Math.sin(a)*.6,.6+Math.random()*.7,Math.cos(a)*.8]
-     w.from=[Math.sin(a)*1.1,.15,Math.cos(a)*1.9]
-   }
-   m.visible=w.age<1.7
-   if(m.visible){const q=w.age;m.position.set(w.from[0]+w.v[0]*q,w.from[1]+w.v[1]*q,w.from[2]+w.v[2]*q);m.scale.setScalar(.7+q*1.5);m.material.opacity=.38*Math.min(1,q*6)*(1-q/1.7)}
- }
+ rollDust(g,u,dt,at,k>2.7&&k<12.5?(k<3.8?16:4+5*Math.abs(wave)):0,1)
  if(k<CALF_ROLL)return true
- g.position.copy(at);g.rotation.z=0;p.visible=false;u.roll=u.rollAt=null
+ g.position.copy(at);g.rotation.z=0;u.puff.visible=false;u.roll=u.rollAt=null
  return false
 }
 function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0,roll=20+Math.random()*30
@@ -6722,16 +6726,39 @@ function hoofedActor(x,z,kind,a,foal=false){
  g.userData.species=sg?"Soemmerring’s gazelle":kind
  return g
 }
-// Zebras dust-bathe: now and then one stops, folds its legs, lies down and rolls onto its side, rocking back and forth
-// with its legs kicking in the air to scratch its back in the dirt, then heaves itself up again. Guesses: how often
-// (here every few minutes per zebra) and the timing.
-function dust(g,t,dt,mode,a){const u=g.userData,b=u.body,L=u.legs,D=13
- if(u.due==null)u.due=60+Math.random()*240
- if(u.roll==null){u.due-=dt;return}
- u.roll+=dt;if(u.roll>D){u.roll=null;u.due=120+Math.random()*240;b.rotation.z=0;return}
- const k=u.roll,down=Math.min(1,k/1.5,(D-k)/1.5),side=k<2.5||k>D-2.5?0:Math.min(1,(k-2.5)/1.2,(D-2.5-k)/1.2)
- b.position.y=-.72*down+.5*side;b.rotation.z=side*(1.85+.45*Math.sin(k*3.2));u.head.rotation.x=.3*down
- for(let i=0;i<4;i++)L[i].rotation.x=down*(i<2?-1.6:1.5)*(1-side)+side*.6*Math.sin(k*6+i)}
+// Zebras dust-bathe: one folds its legs, flops on its side, rolls onto its back and wiggles with all four legs in the
+// air, then either goes right over to the other side or comes back, and heaves itself up front end first.
+// Sources and guesses are in habitats/plains-zebra.md.
+const ZEBRA_ROLL=18.8,ZEBRA_MID=1.08
+function zebraRollPlan(g,free){const p=g.position,c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),first=Math.random()<.5?1:-1
+ // Rolling carries it sideways, about 2 m if it goes right over.
+ const room=(dir,far)=>{for(const d of [far/2,far]){const x=p.x-c*d*dir,z=p.z+n*d*dir;if(!free(x,z)||trunkGap(x,z)<1.5)return false;for(const b of ACTORS)if(b.g!==g&&b.g.visible&&Math.hypot(b.g.position.x-x,b.g.position.z-z)<1.7)return false}return true}
+ if(Math.random()<.65)for(const dir of [first,-first])if(room(dir,2.2))return {dir,over:true}
+ for(const dir of [first,-first])if(room(dir,1.1))return {dir,over:false}
+ return null}
+function dust(g,t,dt,free,mates){const u=g.userData,b=u.body,p=g.position
+ if(u.due==null)u.due=40+Math.random()*160
+ if(u.roll==null){u.due-=dt;if(u.puff&&u.puff.visible){rollDust(g,u,dt,p,0,.6);if(!u.puff.children.some(m=>m.visible))u.puff.visible=false}return}
+ if(!u.roll){u.plan=mates.some(m=>m!==g&&m.userData.roll!=null)?null:zebraRollPlan(g,free);u.turn=0;if(!u.plan){u.roll=null;u.due=8;return}}
+ const k=u.roll+=dt,ease=(a,z)=>{const v=Math.max(0,Math.min(1,(k-a)/(z-a)));return v*v*(3-2*v)},{dir,over}=u.plan,A=1.6
+ const lie=ease(3.1,4.1)*(1-ease(13.4,14.3)),rub=ease(5.4,6.2)*(1-ease(11.2,12)),wave=Math.sin((k-5.6)*2.5),back=ease(4.2,5.6)*(1-ease(12,13.3))
+ const turn=dir*(A*ease(2.4,3.5)+(Math.PI-A)*ease(4.2,5.6)+.36*rub*wave+(over?1:-1)*((Math.PI-A)*ease(12,13.3)+A*ease(14.2,15.4)))
+ const c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),d=(turn-u.turn)*.34;u.turn=turn;p.x-=c*d;p.z+=n*d;p.y=H(p.x,p.z)
+ // Down front end first, and up front end first. The body rests on its own outline as it turns.
+ const ff=ease(0,1.8)*(1-ease(15.5,17.1)),fh=ease(.4,2.3)*(1-ease(16.5,18.5)),yf=.32+.68*Math.cos(1.571*ff),yh=.32+.68*Math.cos(1.571*fh)
+ const flat=Math.min(ff,fh),across=Math.atan((H(p.x+c*.5,p.z-n*.5)-H(p.x-c*.5,p.z+n*.5))*1),along=Math.atan((H(p.x+n*.7,p.z+c*.7)-H(p.x-n*.7,p.z-c*.7))/1.4)
+ b.rotation.set(Math.atan((yh-yf)/.96)-along*flat,0,turn+across*flat)
+ const high=flat>.999?.34+.06*Math.max(0,Math.cos(turn)):.08+(yf+yh)/2
+ b.position.set(0,ZEBRA_MID,0).applyEuler(b.rotation).multiplyScalar(-1);b.position.y+=high
+ u.legs.forEach((l,i)=>{const front=i<2,fold=front?1.45*ff:-1.45*fh;l.rotation.x=fold*(1-lie)+lie*((front?-.16:.2)+(.1+.3*rub)*back*Math.sin(k*3.6+i*1.9))})
+ // No hoof goes under while the legs fold and unfold.
+ let dip=0;const foot=new V();for(const l of u.legs)for(const z of [-.05,.09])dip=Math.min(dip,foot.set(0,-1,z).applyEuler(l.rotation).add(l.position).applyEuler(b.rotation).y+b.position.y)
+ b.position.y-=dip
+ u.head.rotation.x=.35*ff*(1-lie)+lie*(.95+.05*rub*wave);u.head.rotation.y=.22*rub*Math.sin(k*1.9)
+ u.tail.rotation.x=-.1+fh*1.15*(1-.75*back)+Math.max(0,-b.rotation.x)*1.2;u.tail.rotation.z=.5*rub*Math.sin(k*4)
+ rollDust(g,u,dt,p,k>2.8&&k<3.8?16:3*lie+7*rub*Math.abs(wave),.6)
+ if(k>=ZEBRA_ROLL){u.roll=null;u.due=120+Math.random()*200;b.rotation.set(0,0,0);b.position.set(0,0,0);u.legs.forEach(l=>{l.rotation.x=0})}
+}
 // Gazelles stot (pronk): now and then, mostly in play, one springs along in a run of high stiff-legged bounces, all four
 // legs straight and leaving the ground together, head up. Guesses: how often (about 1 stop in 12), bounce height
 // (about half a metre) and the 0.5 s rhythm.
@@ -6744,7 +6771,7 @@ function stot(g,dt,free){const u=g.userData,p=g.position;if(u.st==null)return
 // Herd spooks: every several minutes something startles a plains herd. Heads snap up, then the whole herd canters off
 // together the same way (a three-beat canter, about 5 m/s) for a few seconds, slows and settles to graze again.
 // Guesses: how often, canter speed, how far they run.
-const dustStart=(at,g)=>{const u=g.userData;if(u.due!=null&&u.due<=0&&u.roll==null){u.roll=0;return 13.2}return 0}
+const dustStart=(at,g)=>{const u=g.userData;if(u.due!=null&&u.due<=0&&u.roll==null){u.roll=0;return ZEBRA_ROLL+.2}return 0}
 // The zebra foal nurses: every few minutes, when its mother stands still, it tucks in at her flank angled backwards,
 // head under her belly, butting at the udder with its tail swishing, for half a minute or so. Guesses: how often, how long.
 // Zebras groom each other: now and then a resting zebra walks up to a herd-mate and stands alongside it head to tail,
@@ -6800,7 +6827,7 @@ function pairRest(g,t,dt,G){
 function plainsHerd(p,herd,free,trees){
  const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),mates=[]
  // Of two places the herd takes the one nearer the path, and nobody walks up to a pair at rest.
- const clear=(x,z)=>free(x,z)&&!zeb.some(m=>m.userData.gr&&m.userData.gr.rest&&Math.hypot(m.position.x-x,m.position.z-z)<3.4)
+ const clear=(x,z)=>free(x,z)&&!zeb.some(m=>(m.userData.roll!=null||m.userData.gr&&m.userData.gr.rest)&&Math.hypot(m.position.x-x,m.position.z-z)<3.4)
  const nearer=pick=>()=>{const a=pick(),b=pick();return a&&b&&nearest(...b).d<nearest(...a).d?b:a||b}
  const rnd=()=>{for(let i=0;i<60;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(clear(x,z))return [x,z]}return null}
  const near=()=>{if(!mates.length||Math.random()<.15)return rnd();let cx=0,cz=0;for(const m of mates){cx+=m.position.x;cz+=m.position.z}cx/=mates.length;cz/=mates.length
@@ -6839,7 +6866,7 @@ function plainsHerd(p,herd,free,trees){
      let run=0,del=0,seen=0,cur=0,ph=0,hd=0
      const R=roamer(g,p,{...o,leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:kind==='eland'?3.4:2.2,spot:nearer(near),atGoal:kind==='zebra'?dustStart:kind==='gazelle'?stotStart:null,extra:(g,t,dt,mode,a)=>{
        sw-=dt;if(sw<=0)sw=2+Math.random()*5;u.tail.rotation.z=sw<.8?.5*Math.sin(t*9):0;u.tail.rotation.x=-.1
-       if(kind==='zebra'){if(u.roll==null)plantHooves(g);dust(g,t,dt,mode,a)}if(kind==='gazelle')stot(g,dt,free)}})
+       if(kind==='zebra'){if(u.roll==null)plantHooves(g);dust(g,t,dt,free,mates)}if(kind==='gazelle')stot(g,dt,free)}})
      return (a,t,dt)=>{
        if(mates[0]===g){spook.next-=dt;if(spook.next<=0){spook.next=240+Math.random()*300;spook.id++;spook.dir=Math.random()*6.3;stir(g.position.x,g.position.z,6)}}
        if(spook.id!==seen){seen=spook.id;if(u.roll==null&&u.st==null){grEnd(g);if(u.rb){u.rb=null;u.body.rotation.z=0;u.head.rotation.y=0}run=3.5+Math.random()*1.5;del=Math.random()*.5;hd=spook.dir+(Math.random()-.5)*.6}}
@@ -6860,6 +6887,8 @@ function plainsHerd(p,herd,free,trees){
        if(ns>0&&(still<.5||mom.userData.roll!=null)){ns=0;nn=Math.max(nn,60)}
        if(ns>0)ns-=dt;fs.off=ns>0?[.44*side,-.12]:null;fs.face=ns>0?Math.atan2(-.8*side,-.6):0
        base(a,t,dt)
+       // Keep out of the way of a rolling zebra.
+       for(const z of zeb)if(z.userData.roll!=null){const q=g.position,dx=q.x-z.position.x,dz=q.z-z.position.z,d=Math.hypot(dx,dz)||1,v=Math.min(1.6*dt,2.2-d);if(v>0&&free(q.x+dx/d*v,q.z+dz/d*v)){q.x+=dx/d*v;q.z+=dz/d*v;q.y=H(q.x,q.z)}}
        if(ns>0){const ra=mom.rotation.y,tx=m.x+Math.cos(ra)*.44*side-Math.sin(ra)*.12,tz=m.z-Math.sin(ra)*.44*side-Math.cos(ra)*.12,q=g.position,dx=tx-q.x,dz=tz-q.z,dd=Math.hypot(dx,dz)
          if(dd<.8){const k=Math.min(1,dt*1.5);q.x+=dx*k;q.z+=dz*k;q.y=H(q.x,q.z)
            if(Math.abs(wrapA(ra+fs.face-g.rotation.y))<.4){const ux=m.x-Math.sin(ra)*.45,uz=m.z-Math.cos(ra)*.45,rel=Math.max(-.8,Math.min(.8,wrapA(Math.atan2(ux-q.x,uz-q.z)-g.rotation.y)))

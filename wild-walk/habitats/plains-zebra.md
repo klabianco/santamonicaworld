@@ -10,6 +10,21 @@ Behaviour notes for the plains zebras (`plainsHerd`, `zebraRub` in `wild-walk/li
 | Z3 | San Diego Zoo zebra page: "You might see two zebras standing head to back, apparently biting each other, but they are really only nibbling". | undated (read 2026-12-29) | https://animals.sandiegozoo.org/animals/zebra |
 
 ## Changelog
+### 2026-12-29: a proper dust bath
+- Source: Z1, the same section: "Roll onto the back in the dust"; "Capable of rolling completely over from one side to the other"; "All four legs often held skyward as the zebra wiggles from side to side".
+- Before: a zebra tipped about 105 degrees onto its side and sank up to 0.95 m into the ground.
+- Change (`dust`, `zebraRollPlan`, shared `rollDust`):
+  - It folds its legs, flops on its side, rolls onto its back and wiggles for about 6 s with all four legs in the air.
+  - Then it either goes right over to the other side or comes back, and gets up front end first. About 19 s in all.
+  - The body rests on the ground as it turns, moves sideways as it rolls, and lies along the slope. Light dust rises, as with the elephant calf.
+  - It only starts with room beside it, one zebra at a time. The others and the foal stay about 2 m away.
+- Best view: the path on the south side of the yard, near (-328, 426.8).
+- Check:
+  - Close views of nine stages, and an eye-level view from the path 7.3 m away.
+  - About 60 frames per second before and after, no page errors.
+  - `tests/zoo-hoof-primates.cjs` checks that nothing sinks or floats and that the hooves are up.
+- Estimates: how often (first after 1-3 minutes, then every 2-5 minutes for each zebra), the timing, how often it goes right over (two in three when there is room), getting up front end first, the dust.
+
 ### 2026-12-29: resting with their heads on each other's backs
 - Source: Z2.
 - Before: pairs stood head to tail and nibbled, but never rested their heads.

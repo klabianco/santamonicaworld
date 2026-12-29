@@ -20,7 +20,7 @@ No dated SDZWA page found yet that confirms geladas at the Zoo itself; their yar
   - From the path nearest the animal tested (about 15 m, past the boulders) the flash is too small to make out; it would read only for a gelada close to the glass.
   - The lip mesh is hidden except during a roll. The route check passed.
 - Estimates: how often, how long, the flash's size and colours.
-- Open: the eyelid display (L1).
+- The eyelid display (L1) was added on 2026-12-29.
 
 ### 2026-12-29: grazing sitting down, and the shuffle
 - Sources: L2 "Sit to gather and eat food" and "Shuffle forward on haunches to change grazing site". The zoo's gelada page (https://animals.sandiegozoo.org/animals/gelada, undated, read 2026-12-29): "Dexterous fingers enable them to deftly pick blades of grass"; "Grooming, playing, and exercising their peculiar bipedal 'shuffle gait' as they eat are paramount to gelada life."
@@ -38,3 +38,14 @@ No dated SDZWA page found yet that confirms geladas at the Zoo itself; their yar
   - Open: in one run a gelada on its way to groom passed within 36 cm of a third one for half a second.
   - `tests/zoo-hoof-primates.cjs` follows the troop for 15 simulated minutes.
 - Estimates: the slope as their grazing place, the pace (one pluck every 0.6 s), shuffles of about 0.2 m, how long they graze, and the poses. No source found confirms how the zoo's own geladas use this yard.
+
+### 2026-12-29: the eyelid flash
+- Sources: L1, Facial Expression: "Threat gesture used by both sexes"; "Retract the brow to expose the pinkish eye lids". The zoo's gelada page (link above): "raising the forehead to flash pale eyelids".
+- Before: a grazing gelada only looked round between mouthfuls.
+- Change: about half of those looks now end on a neighbour within 5 m. The gelada stares, then pulls its brow back two or three times, baring pale pinkish eyelids for about 0.4 s each.
+- Check:
+  - Two visits of 15 simulated minutes had 67 and 29 flashes among 4 geladas, 6-12 m from the path. In 25 and 21 of them the face was turned toward the path.
+  - At 10 m the flash is a few pixels wide. It shows as a pale wink if you are watching the face, and is easy to miss.
+  - 60 fps before and after, no page errors. `tests/zoo-hoof-primates.cjs` checks how often and how long.
+- Verified for the species: the raised brow, the pinkish lids, both sexes, a mild threat.
+- Estimates: how often, how long, how many in a row, and that it happens while grazing. The neighbour doesn't react.

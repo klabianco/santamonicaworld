@@ -5019,7 +5019,9 @@ function baboonActor(x,y,z,a,kind){
      B(h,'#271811',side*.044,.018,.106,.015);B(h,'#271e1a',side*.024,-.043,gel?.193:.237,.009)
      B(h,face,side*.095,.012,-.018,.022,.032,.018)
    }})
- if(gel){const lip=g.userData.lip=limb(g.userData.head,0,-.04,.19,p=>{B(p,'#d98c8c',0,-.015,.006,.052,.03,.014,round);B(p,'#eeeadc',0,-.048,.008,.044,.011,.009,round);for(const e of [-1,1])L(p,'#f2efe6',[e*.032,-.05,.01],[e*.03,-.085,.012],.008,cone)});lip.visible=false}
+ if(gel){const lip=g.userData.lip=limb(g.userData.head,0,-.04,.19,p=>{B(p,'#d98c8c',0,-.015,.006,.052,.03,.014,round);B(p,'#eeeadc',0,-.048,.008,.044,.011,.009,round);for(const e of [-1,1])L(p,'#f2efe6',[e*.032,-.05,.01],[e*.03,-.085,.012],.008,cone)});lip.visible=false
+   // Pale eyelids, bared when the brow is pulled back.
+   const lids=g.userData.lids=limb(g.userData.head,0,.026,.093,p=>{for(const e of [-1,1]){const q=B(p,'#ecc3b3',e*.043,.017,0,.031,.021,.009,round);q.rotation.set(-.42,e*.38,-e*.16)}});lids.visible=false}
  const front=[-1,1].map(k=>limb(body,k*.1,0,.4,p=>monkeyLeg(p,c,.4,true)))
  const back=[-1,1].map(k=>limb(g,k*.1,.4,-.2,p=>monkeyLeg(p,c,.4,false)))
  g.userData.legs=[front[0],front[1],back[0],back[1]]
@@ -5053,6 +5055,8 @@ function geladaLip(g,t,dt,mode,troop,st){
 // how far is too far, how often he checks, how fast she comes back.
 // Geladas graze sitting down. They pluck grass with one hand and then the other, and move on by shuffling forward on
 // their haunches without standing up. Sources and guesses are in habitats/gelada.md.
+// Between mouthfuls one may look at a neighbour and pull its brow back, baring its pale eyelids two or three times.
+function geladaBrow(u,k){u.lids.visible=k>.03;u.lids.scale.y=Math.max(.05,k)}
 function geladaGrazer(g,free,lawn){
  const u=g.userData,[fl,fr,bl,br]=u.legs,o={left:100+Math.random()*80,k:0,picks:4+Math.floor(Math.random()*5),hop:0,turn:0,look:0,out:0}
  const blade=u.blade||(u.blade=[fl,fr].map(l=>{const m=new T.Mesh(new T.ConeGeometry(.016,.13,5),new T.MeshLambertMaterial({color:'#8fae4e'}));m.position.set(0,-.41,.03);m.rotation.x=1.3;m.visible=false;l.add(m);return m}))
@@ -5064,7 +5068,7 @@ function geladaGrazer(g,free,lawn){
  u.low=1
  return (t,dt)=>{
    const p=g.position,e=Math.min(1,dt*7),set=(q,k,v,w=e)=>{q[k]+=(v-q[k])*w}
-   o.left-=dt
+   o.left-=dt;let brow=0
    const ending=o.left<=0
    let lean=-.6,rise=0,hind=-1.4,hx=.72,hy=0,a=.25,b=.25,az=0,bz=0
    blade.forEach(m=>m.visible=false)
@@ -5075,7 +5079,11 @@ function geladaGrazer(g,free,lawn){
      const step=Math.abs(o.turn)<.75?.2*v*v*dt/.31:0;p.x+=Math.sin(g.rotation.y)*step;p.z+=Math.cos(g.rotation.y)*step
      lean=-.6+.26*v;rise=.045*v;hind=-1.4+.42*v;a=.1+.35*q;b=a;hx=.45
      if(o.hop===0){o.hops--;if(o.hops>0)o.hop=.62;else{o.picks=4+Math.floor(Math.random()*6);o.k=0}o.turn=0;if(o.hop>0&&!open(g.rotation.y))o.hop=0,o.hops=0,o.picks=5,o.k=0}
-   }else if(o.look>0){o.look-=dt;lean=-.8;hx=.55;hy=.8*Math.sin(t*.9);if(o.look<=0){o.picks=5;o.k=0}}
+   }else if(o.look>0){o.look-=dt;lean=-.8;hx=.55;hy=.8*Math.sin(t*.9)
+     if(o.foe){const q=o.foe.position;o.stare+=dt;hy=Math.max(-1.25,Math.min(1.25,wrapA(Math.atan2(q.x-p.x,q.z-p.z)-g.rotation.y)));hx=.62
+       const v=(o.stare-.8)/.55,n=Math.floor(v),w=v-n;if(v>0&&n<o.times)brow=Math.max(0,Math.min(1,w/.14,(.72-w)/.14));hx-=.12*brow}
+     if(o.look<=0)o.foe=null
+     if(o.look<=0){o.picks=5;o.k=0}}
    else{
      // Each hand takes its turn to pluck and carry the grass to the mouth.
      o.k+=dt/.62
@@ -5085,7 +5093,10 @@ function geladaGrazer(g,free,lawn){
      hx=.72+.1*up+.04*Math.sin(t*15)*(1-up)
      if(n>=o.picks){
        if(ending)o.out+=dt
-       else if(Math.random()<.18){o.look=1.5+Math.random()*2.5}
+       else if(Math.random()<.24){o.look=1.5+Math.random()*2.5
+         if(Math.random()<.55){for(const a of ACTORS){const q=a.g;if(q===g||!q.userData.lids||!q.visible)continue;const dx=q.position.x-p.x,dz=q.position.z-p.z
+           if(Math.hypot(dx,dz)<5&&Math.abs(wrapA(Math.atan2(dx,dz)-g.rotation.y))<1.25){o.foe=q;break}}
+           if(o.foe){o.stare=0;o.times=2+(Math.random()<.5?1:0);o.look=1.2+.55*o.times}}}
        else{
          const h=g.rotation.y,way=[0,.35,-.35,.8,-.8,1.4,-1.4,2.2,-2.2,3.1].find(d=>open(h+d))
          if(way===undefined){o.picks=n+5}
@@ -5100,7 +5111,7 @@ function geladaGrazer(g,free,lawn){
    bl.rotation.z=-.16;br.rotation.z=.16
    const w=Math.min(1,dt*16);set(fl.rotation,'x',a,w);set(fr.rotation,'x',b,w);set(fl.rotation,'z',az,w);set(fr.rotation,'z',bz,w)
    set(u.head.rotation,'x',hx);set(u.head.rotation,'y',hy);u.tail.rotation.x=.12;set(u.tail.position,'y',.2+rise)
-   u.shuffling=o.hop>0
+   u.shuffling=o.hop>0;geladaBrow(u,o.out<.5?brow:0)
    return o.out<.5
  }
 }

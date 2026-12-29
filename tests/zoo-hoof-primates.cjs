@@ -265,7 +265,7 @@ vm.runInContext(`{
  const lawn=[0,0,4.6,2.9],yard=[[-12,-12],[12,-12],[12,12],[-12,12],[-12,-12]]
  baboonTroop(yard,(x,z)=>Math.hypot(x,z)<11,[],[],[[8,0,'gelada'],[-8,2,'gelada'],[3,8,'gelada'],[0,-8,'gelada']],lawn)
  const L=[...ACTORS];assert.equal(L.length,4)
- const last=L.map(a=>a.g.position.clone());let sat=0,moved=0,near=9,plucks=0,together=0
+ const last=L.map(a=>a.g.position.clone());let sat=0,moved=0,near=9,plucks=0,together=0,flashes=0,bare=0;const lit=[0,0,0,0]
  for(let n=0;n<60*900;n++){
    let k=0
    L.forEach((a,i)=>{
@@ -277,11 +277,13 @@ vm.runInContext(`{
        assert.ok(Math.hypot(g.position.x/4.6,g.position.z/2.9)<1.1,'grazing on the lawn')
        if(u.blade.some(b=>b.visible))plucks++
      }
+     const on=u.lids.visible;if(on){bare++;assert.ok(u.low,'eyelid flash away from a meal')}if(on&&!lit[i])flashes++;lit[i]=on
      for(let j=0;j<i;j++)near=Math.min(near,last[i].distanceTo(last[j]))
    })
    if(k>2)together++
  }
- console.log('Gelada grazing s',sat/60|0,'shuffled m',moved.toFixed(1),'three together s',together/60|0,'closest m',near.toFixed(2))
+ console.log('Gelada grazing s',sat/60|0,'shuffled m',moved.toFixed(1),'three together s',together/60|0,'closest m',near.toFixed(2),'eyelid flashes',flashes)
+ assert.ok(flashes>15&&bare/flashes>10&&bare/flashes<35,'gelada eyelid flash')
  assert.ok(sat>60*600&&moved>10&&plucks>5000&&together>60*60&&near>.3)
 }`,context)
 seedRandom(+process.env.ZOO_SEED||2718)

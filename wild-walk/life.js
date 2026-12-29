@@ -2218,6 +2218,33 @@ function flamingoDisplay(g,t,dt,a){
  neck.rotation.y=a.sk*mix(.8*Math.sin(t*2.2+a.seed*.11)*(1-sal),0,(a.ts||0)*.3)
  u.skull.rotation.x=.08*k+1.6*env*back*a.sk
 }
+// Neighbours squabble: they face each other with necks stretched out, jab at each other's heads, and one gives way.
+// Sources and guesses are in habitats/flamingo.md. q is shared by the pair: k time in the stage, stage, loser.
+const SPAT_GAP=1.75
+function flamingoSpat(g,t,dt,a,ground){
+ const q=a.sq,me=q.birds[0]===a?0:1,o=q.birds[1-me].g.position,u=g.userData,p=g.position,neck=u.head,e=Math.min(1,dt*6)
+ const dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz),lost=q.stage==='part'&&q.loser===me
+ let want=Math.atan2(dx,dz),go=0,curve=0,pitch=0,yaw=0,wing=0
+ if(q.stage==='meet'){curve=.35;pitch=.2;if(d>SPAT_GAP)go=Math.min(.35,(d-SPAT_GAP)*2+.04)}
+ else if(q.stage==='threat'){curve=.8;pitch=.58+.05*Math.sin(t*4+me*2);yaw=.07*Math.sin(t*3+me);wing=.12}
+ else if(q.stage==='fight'){
+   // They jab by turns; the one being jabbed at draws its head back and aside.
+   const w=q.k*5.4+.9*Math.sin(q.k*1.7),jab=i=>Math.max(0,Math.sin(w+i*Math.PI))**1.5,mine=jab(me),his=jab(1-me)
+   curve=.72+.28*mine-.2*his;pitch=.56+.4*mine-.24*his;yaw=.1+.08*Math.sin(t*2.3+me*2)-.2*his;wing=.16+.14*mine
+ }else if(lost){want=q.away;curve=0;pitch=-.05;if(q.walk>0&&Math.abs(wrapA(want-g.rotation.y))<.7)go=.5}
+ else if(q.k<2.2){curve=.75;pitch=.12;wing=.12}
+ const off=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-1.7*dt,Math.min(1.7*dt,off))
+ a.go=(a.go||0)+(go*Math.max(0,Math.cos(off))-(a.go||0))*Math.min(1,dt*5)
+ if(a.go>.01){const v=a.go*dt;p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=ground(p.x,p.z);if(lost)q.walk-=v}
+ a.lg=Math.max(0,(a.lg||0)-dt*3);a.fd=a.sl=a.pk=a.pr=a.nx=0
+ a.cv+=(curve-a.cv)*e;u.curve(a.cv)
+ neck.rotation.x+=(pitch-neck.rotation.x)*e;neck.rotation.y+=(yaw-neck.rotation.y)*e
+ // Keep the bill level while the neck leans out.
+ u.skull.rotation.x+=(-.8*Math.max(0,neck.rotation.x)*Math.min(1,a.cv*2)-u.skull.rotation.x)*Math.min(1,dt*12)
+ u.wings.forEach((w,i)=>{w.rotation.z+=((i?1:-1)*wing-w.rotation.z)*e;w.rotation.x*=1-e;w.rotation.y*=1-e})
+ u.tail.rotation.x*=1-e
+ u.step(dt,true,a.lg*a.lg*(3-2*a.lg),0,ground)
+}
 function flock(poly,n,ground,starts=[]){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.2))return [x,z]}return null}
  // The Zoo describes the flock marching together and reversing direction.
@@ -2282,6 +2309,32 @@ function flock(poly,n,ground,starts=[]){
      wl.rotation.x=wr.rotation.x=.27*k
    }else if(!(a.pk>0)){wl.rotation.z*=.8;wr.rotation.z*=.8}
  }
+ // Every minute or so two neighbours that aren't asleep or walking fall out.
+ const birds=[],spat={next:20+Math.random()*50,on:null}
+ const roomy=(x,z,X,Z,skip)=>insideBy(X,Z,poly,.6)&&!birds.some(b=>{if(skip.includes(b))return false
+   const p=b.g.position,l=(X-x)**2+(Z-z)**2||1,k=Math.max(0,Math.min(1,((p.x-x)*(X-x)+(p.z-z)*(Z-z))/l));return Math.hypot(x+(X-x)*k-p.x,z+(Z-z)*k-p.z)<.7})
+ const quarrel=dt=>{
+   const q=spat.on
+   if(!q){spat.next-=dt;if(spat.next>0)return
+     spat.next=4
+     if(show.on>0||show.next<25)return
+     const idle=birds.filter(a=>a.g.visible&&(a.fm==='look'||a.fm==='graze')&&!(a.sl>0)&&!(a.sk>.02)),pairs=[]
+     for(const A of idle)for(const B of idle)if(A!==B){const p=A.g.position,o=B.g.position,d=Math.hypot(p.x-o.x,p.z-o.z);if(d>SPAT_GAP&&d<3&&roomy(p.x,p.z,o.x,o.z,[A,B]))pairs.push([A,B])}
+     if(!pairs.length)return
+     const pair=pairs[Math.floor(Math.random()*pairs.length)]
+     spat.on={birds:pair,stage:'meet',k:0,loser:Math.random()<.5?0:1,threat:1.6+Math.random()*1.4,fight:3.5+Math.random()*4.5}
+     for(const a of pair){const f=a.fd||0;a.cv=f*f*(3-2*f);a.go=0;a.sq=spat.on}
+     return}
+   q.k+=dt
+   const [A,B]=q.birds,p=A.g.position,o=B.g.position,to=(s)=>{q.stage=s;q.k=0}
+   if(q.stage==='meet'){const face=(a,m,n)=>Math.abs(wrapA(Math.atan2(n.x-m.x,n.z-m.z)-a.g.rotation.y))<.12
+     if(p.distanceTo(o)<SPAT_GAP+.05&&face(A,p,o)&&face(B,o,p))to('threat');else if(q.k>8){q.walk=0;q.loser=-1;to('part')}}
+   else if(q.stage==='threat'&&q.k>q.threat)to('fight')
+   else if(q.stage==='fight'&&q.k>q.fight){to('part')
+     const l=q.birds[q.loser],w=q.birds[1-q.loser].g.position,m=l.g.position,back=Math.atan2(m.x-w.x,m.z-w.z);q.away=back;q.walk=0
+     for(const far of [2.4,1.6,1])for(const c of [0,.5,-.5,1,-1])if(!q.walk&&roomy(m.x,m.z,m.x+Math.sin(back+c)*far,m.z+Math.cos(back+c)*far,q.birds)){q.away=back+c;q.walk=far}}
+   else if(q.stage==='part'&&q.k>3.4&&(!(q.walk>0)||q.k>9)){for(const a of q.birds)a.sq=null;spat.on=null;spat.next=45+Math.random()*60}
+ }
  const positions=[]
  function spawn(x,z,yaw,pink){
    // Do not spend extra random numbers on separation. Keep the original
@@ -2294,12 +2347,15 @@ function flock(poly,n,ground,starts=[]){
    let version=show.version
    const spot=()=>{version=show.version;return show.on>0?march(slot):rnd()}
    positions.push([x,z])
-   roam(()=>flamingoActor(x,ground(x,z),z,yaw,pink),poly,{speed:.4,leg:.705,swing:.3,bob:0,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&version!==show.version,atGoal:(at,g)=>{
+   const bird=roam(()=>flamingoActor(x,ground(x,z),z,yaw,pink),poly,{speed:.4,leg:.705,swing:.3,bob:0,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&version!==show.version,atGoal:(at,g)=>{
      if(show.on<=0)return 0
      // About one arrival in three, a bird stands to twist-preen.
      g.userData.twist=Math.random()<.35
      return g.userData.twist?-5:-(.3+Math.random()*1.2)
    }})
+   birds.push(bird)
+   const walk=bird.brain,first=birds.length===1
+   bird.brain=(a,t,dt)=>{if(first)quarrel(dt);if(a.sq){flamingoSpat(a.g,t,dt,a,ground);return true}return walk(a,t,dt)}
  }
  for(let i=0,k=0;i<60&&k<n;i++){
    const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs))

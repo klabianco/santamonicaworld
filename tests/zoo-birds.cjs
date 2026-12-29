@@ -279,6 +279,7 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
    section(life,'function roamer(','function roam(build'),
    section(life,'function roam(build','\nfunction '),
    section(life,'function lifeTick(','function insideBy('),
+   section(life,'const wrapA=','\n'),
    section(life,'const FLAMINGO_LAGOON','// Scripps Aviary:'),
    section(read('grounds'),'const lagoonStarts=','function barrier('),
    read('path-plunge'),
@@ -315,11 +316,23 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
    const camera={position:new T.Vector3(100,90,265)}
    for(const t of [6,5.9,6.1])rig.lifeTick(t,camera)
    for(const bird of birds)assert(Number.isFinite(bounds(bird.g).getCenter(new T.Vector3()).y),'lagoon pose after out-of-order animation frame')
-   const events=new Set()
-   for(let j=0;j<(pass?100:2100);j++)for(const bird of birds){
+   const events=new Set(),bout={stages:new Set(),bite:9,gap:[9,0]}
+   for(let j=0;j<(pass?100:3600);j++)for(const bird of birds){
      bird.brain(bird,j*.1,.1)
      const {x,y,z}=bird.g.position
      assert(Math.abs(y-rig.lagoonFooting(x,z))<=.00001)
+     // Two neighbours square up, jab at each other's heads without closing in, and part.
+     const q=bird.sq
+     if(q){
+       bout.stages.add(q.stage)
+       if(q.stage==='fight'){
+         const other=q.birds[q.birds[0]===bird?1:0],d=bird.g.position.distanceTo(other.g.position)
+         bout.gap=[Math.min(bout.gap[0],d),Math.max(bout.gap[1],d)]
+         bird.g.updateMatrixWorld(true);other.g.updateMatrixWorld(true)
+         bout.bite=Math.min(bout.bite,bird.g.userData.skull.localToWorld(new T.Vector3(0,-.02,.14)).distanceTo(other.g.userData.skull.getWorldPosition(new T.Vector3())))
+         events.add('squabble')
+       }
+     }
      if(j%10===0){
        const u=bird.g.userData
        bird.g.updateMatrixWorld(true)
@@ -334,7 +347,12 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
        }
      }
    }
-   if(!pass)assert.deepEqual([...events].sort(),['feed','fold','march','salute'])
+   if(!pass)assert.deepEqual([...events].sort(),['feed','fold','march','salute','squabble'])
+   if(!pass){
+     assert.deepEqual([...bout.stages].sort(),['fight','meet','part','threat'])
+     assert(bout.gap[0]>1.6&&bout.gap[1]<1.85&&bout.bite<.35,'squabbling flamingos stand off and jab at the head')
+     console.log('Flamingo squabble: apart',bout.gap.map(v=>v.toFixed(2)).join('-'),'m, bill to head',bout.bite.toFixed(2),'m')
+   }
    rig.dropActors(birds)
    assert.equal(rig.ACTORS.size,0)
  }

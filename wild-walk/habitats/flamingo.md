@@ -10,6 +10,7 @@ Animal behaviour notes for the flamingos in `wild-walk/life.js` (flamingo sectio
 | F3 | Same fact sheet, Behavior & Ecology, breeding displays. Twist-preening: "rapidly alternating between stretching neck forward and twisting head around to the back, bill touching shoulders". Wing salute: "wings are spread for a few seconds, showing a flash of color; the neck is stretched out and the tail is flipped up. Usually followed by head twist to the back". Marching: "tight group marches together in one direction, then suddenly flips around". | 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior |
 | F4 | San Diego Zoo flamingo page: lists head-flagging, wing salute, twist-preen and marching. No timings. | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/flamingo |
 | F5 | Woodland Park Zoo (Seattle) keeper's post, a different flock: a wing salute spreads: "One does it, then another, and as it progresses through the flock it gets faster and faster". | 2009-04-09 | https://blog.zoo.org/2009/04/flamingo-courtship-begins.html |
+| F6 | Same fact sheet as F2, displays of aggression (after Rooth 1965). Threatening: "face each other with outstretched necks and open mouths, sometimes with growling vocalizations". Bill-fighting: "both individuals aggressive; face each other and try to bite the head/beak area of opponent". Also: they "tend to not defend their nest or area around themselves very aggressively". | 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior |
 
 ## Changelog
 ### 2026-12-16: feeding with the head upside down, sweeping, and stamping
@@ -28,3 +29,20 @@ Animal behaviour notes for the flamingos in `wild-walk/life.js` (flamingo sectio
 - Check: from the lagoon path 5.3 m from the display, the spreading salutes and twists read clearly, before and after compared. Frame rate was 60 both ways. Close views and `tests/zoo-birds.cjs` confirm the bill rests on the back. Path and signs untouched.
 - Verified: the moves, their order, and that salutes spread (F5, another zoo's flock).
 - Estimates: every duration (F3 says only "a few seconds"), the twist's pace (~1.2 s a cycle), how many birds twist, how fast salutes spread, and how often the flock displays. The display runs all year here; the sources tie it to breeding. No dated footage of San Diego Zoo's own flock displaying was found.
+
+### 2026-12-29: neighbours squabble
+- Source: F6.
+- Before: flamingos never took any notice of the bird next to them outside the group display.
+- Change:
+  - Every minute or two, two neighbours turn to face each other and stretch their necks out.
+  - They jab at each other's heads by turns. The one being jabbed at pulls its head back and aside.
+  - After a few seconds one gives way and walks off, while the other stands tall and then settles.
+  - It happens at Flamingo Lagoon and in the Urban Jungle yard, never during the group display, and never with a sleeping bird.
+- Check:
+  - From the lagoon path the crossed necks stand out from the flock, 4.6 m and 8.8 m away in two visits.
+  - 15 simulated minutes at the lagoon, twice: 6 squabbles each, no jumps, nobody out of the water's outline, and the group displays still ran.
+  - 60 fps before and after, no page errors.
+  - `tests/zoo-birds.cjs` checks the distance between them, the reach of the bill, and every stage.
+- Verified for the species: facing off with necks stretched, and going for the head and beak.
+- Estimates: how often, how long, taking turns, the distance, who gives way, and the raised wings.
+- Not shown: the open mouths and the growling (F6). No footage of San Diego Zoo's own flock squabbling was found.

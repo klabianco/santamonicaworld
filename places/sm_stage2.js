@@ -3573,6 +3573,30 @@ export function* buildOcean1000(g, P3){ const grp = new THREE.Group(), mat = mat
   yield;
   g.add(grp); mergeStatic(grp); }
 
+/* Ocean Ave's 800 block, facing Palisades Park. 833 Ocean (1976 condos), from a listing photo (hellocondo/CRMLS, 2025): four floors of white stucco
+   over a garden level, two wings of stacked balconies with dark glass rails and black-framed sliding glass, white fins at the wing ends, the narrow
+   recessed stair and entry stack between the wings, a lawn out front with steps up. (Guesses: the window count, the wing split, the entry spot.) */
+export function* buildOcean800(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
+  let G = 0;
+  const bx = streetBox(grp, P3, mat, () => G), palmAt = streetPalm(grp, P3), GL = 0x2b3439, BK = 0x161616, WH = 0xf3f2ee;
+  const railM = std(0x3a4248, .15, .3); railM.transparent = true; railM.opacity = .55;
+  // ---- 833 Ocean ----
+  { const S = 423.2, t0 = -1565.0, t1 = -1536.8, H = 12.5; G = landH(S, (t0 + t1)/2);
+    const wings = [[t0 + .6, t0 + 12.2], [t0 + 16.2, t1 - .6]];
+    bx(S - .05, S, t0, t1, 0, H, WH);
+    for (let y = .6; y < H - 2; y += 3){ const up = y > 1;
+      for (const [a, b] of wings){ bx(S - .14, S - .04, a + .3, b - .3, y + .15, y + 2.75, GL); for (let t = a + .3; t <= b - .29; t += 1.48) bx(S - .18, S - .04, t - .04, t + .04, y + .15, y + 2.75, BK);
+        if (!up) continue; bx(S - 1.7, S, a, b, y - .1, y + .15, WH); bx(S - 1.68, S - 1.62, a, b, y + .15, y + 1.2, null, railM); bx(S - 1.7, S - 1.6, a, b, y + 1.2, y + 1.25, BK);
+        for (const e of [a, b]) bx(S - 1.7, S, e - .25, e + .25, y + .15, y + 3, WH); }
+      bx(S - .35, S - .05, t0 + 12.2, t0 + 16.2, y + .15, y + 2.75, 0x3c464c); for (const e of [t0 + 12.4, t0 + 16]) bx(S - .9, S, e - .2, e + .2, y, y + 3, WH); }
+  yield;
+    bx(S - 1.8, S, t0, t1, H - .5, H, WH); bx(S - 1.85, S - 1.75, t0, t1, H - .55, H - .45, 0xd8d6d0);
+    bx(S - 1.4, S - .4, t0 + 12.6, t0 + 15.8, 0, .9, WH); for (let k = 0; k < 4; k++) bx(S - 5 + k*.9, S - 4.1 + k*.9, t0 + 13, t0 + 15.4, 0, .2 + k*.2, 0xd8d4ca);
+    bx(S - 4.5, S - 2, t0 + .5, t0 + 12, 0, .12, 0x5d9442); bx(S - 4.5, S - 2, t0 + 16.5, t1 - .5, 0, .12, 0x5d9442);
+    for (const t of [t0 + 2, t1 - 2]) palmAt(S - 3.2, t, 11); }
+  yield;
+  g.add(grp); mergeStatic(grp); }
+
 export function* buildAz4th(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
   const bx = streetBox(grp, P3, mat, () => G);

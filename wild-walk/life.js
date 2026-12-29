@@ -5230,27 +5230,50 @@ function okapiActor(x,z,a){
    B(n,'#674535',0,.49,.487,.105,.11,.158,round).rotation.x=.29
    B(n,'#28211c',0,.46,.601,.091,.065,.071,round)
    for(const k of [-1,1]){
-     B(n,c,k*.138,.755,.271,.083,.159,.048,round).rotation.z=-k*.56
-     B(n,'#bd8f71',k*.147,.772,.305,.055,.116,.022,round).rotation.z=-k*.56
      B(n,'#d8c0a2',k*.108,.516,.421,.035,.069,.157,round).rotation.x=.225
      B(n,'#251917',k*.13,.573,.408,.023,.028,.046)
      B(n,'#100c09',k*.147,.574,.416,.014,.018,.021)
      B(n,'#ead9bf',k*.159,.58,.418,.004)
      B(n,'#0f0c09',k*.045,.476,.657,.018,.011,.012)
    }})
- g.userData.tongue=limb(g.userData.head,.03,.424,.643,p=>L(p,'#3d3f5a',[0,0,0],[0,0,.3],.025));g.userData.tongue.scale.z=.01
+ // Each ear turns about its own length, on a base that leans outwards.
+ g.userData.ears=[-1,1].map(k=>{const e=limb(g.userData.head,k*.069,.645,.271,p=>{
+   B(p,c,0,.13,0,.083,.159,.048,round);B(p,'#bd8f71',0,.149,.034,.055,.116,.022,round)});e.rotation.order='ZYX';e.rotation.z=-k*.56;return e})
+ // The tongue is a chain of short tapering pieces laid along a curve (okapiTongue).
+ g.userData.tongue=Array.from({length:8},(_,i)=>{const q=limb(g.userData.head,0,.43,.6,p=>L(p,'#3d3f5a',[0,0,0],[0,0,1],.023-.0014*i));q.visible=false;return q})
  g.userData.legs=[[-.171,.444],[.171,.444],[-.171,-.418],[.171,-.418]].map(([x,z])=>stripedLeg(g,x,z,.95,c,w,false))
  g.userData.species='okapi'
  return g
 }
-// The okapi's party trick: its blue-grey tongue is long enough (about 35 cm) to wash its own eyelids and ears. Every couple
-// of minutes, standing, an okapi turns its head to one side and runs its tongue up over its eye and toward its ear a few
-// times. Guesses: how often and the timing.
-function okapiGroom(g,t,dt,mode,a){const u=g.userData,tg=u.tongue,h=u.head;u.gr=(u.gr??60+Math.random()*90)-dt
- if(mode==='walk'||u.gr>0){tg.scale.z=Math.max(.01,tg.scale.z-dt*3);if(u.gr<0)u.gr=u.gr<-.5?90+Math.random()*90:0;return}
- const k=-u.gr,e=Math.min(1,k*1.5,(6-k)*1.5);if(k>6){u.gr=90+Math.random()*90;return}
- const sd=a.seed>4.5?1:-1;h.rotation.y=.9*sd*e;h.rotation.x=-.35*e
- const lick=Math.max(0,Math.sin(k*Math.PI*1.2));tg.scale.z=Math.max(.01,e*(.3+.9*lick));tg.rotation.x=-1.2*lick*e;tg.rotation.y=sd*(.6+.4*lick)*e}
+// The okapi's party trick: a dark tongue that "can be extended 25 cm beyond snout to groom whole body, even wiping the
+// eyes, cleaning the ears and nostrils". Sources and guesses are in habitats/okapi.md. okapiTongue lays the tongue from
+// the mouth round the cheek (sd = side) to a point sweeping up from under the eye (up 0) over it (.5) to the ear (1).
+const okapiZ=typeof THREE==='undefined'?null:new THREE.Vector3(0,0,1)
+function okapiTongue(u,sd,out,up){
+ const T0=u.tongue;if(out<=.02){for(const q of T0)q.visible=false;return}
+ const mix=(a,b,k)=>a+(b-a)*k,k=Math.max(0,Math.min(1,up)),a=k<.5?k*2:k*2-1
+ const end=k<.5?[mix(.145,.168,a),mix(.5,.583,a),mix(.475,.42,a)]:[mix(.168,.15,a),mix(.583,.7,a),mix(.42,.315,a)]
+ const from=[.05,.425,.625],bend=[.225,.42,.62],at=v=>{const w=1-v;return [0,1,2].map(i=>w*w*from[i]+2*w*v*bend[i]+v*v*end[i])}
+ const d=new V();let p=at(0)
+ T0.forEach((q,i)=>{const n=at((i+1)/T0.length*out);d.set(sd*(n[0]-p[0]),n[1]-p[1],n[2]-p[2]);const l=d.length();q.visible=true
+   q.position.set(sd*p[0],p[1],p[2]);q.scale.set(1,1,Math.max(.001,l*1.12));q.quaternion.setFromUnitVectors(okapiZ,d.divideScalar(l||1));p=n})
+}
+// Its big ears turn separately, "so they can listen for sounds both in front and behind" (sources and guesses are in
+// habitats/okapi.md). Each picks its own direction every few seconds; now and then both swing forward together.
+function okapiEars(g,t,dt,mode){const u=g.userData,q=u.eq||(u.eq=[{at:0,left:1},{at:0,left:2}])
+ u.both=(u.both??8)-dt;if(u.both<=0){u.both=9+Math.random()*14;for(const e of q){e.at=0;e.left=1.5+Math.random()*2}}
+ q.forEach((e,i)=>{const k=i?1:-1,ear=u.ears[i];e.left-=dt
+   if(e.left<=0){const w=Math.random();e.left=(mode==='walk'?1.8:1)+Math.random()*3.2;e.at=w<.42?Math.random()*.35:w<.72?.9+Math.random()*.6:1.9+Math.random()*.55;e.flick=Math.random()<.2?.45:0}
+   e.now=(e.now||0)+(e.at-(e.now||0))*Math.min(1,dt*6.5);if(e.flick>0)e.flick-=dt
+   ear.rotation.y=k*(e.now+(e.flick>0?.35*Math.sin(e.flick*42):0));ear.rotation.x=-.16*Math.sin(Math.min(Math.PI/2,e.now*.7))})}
+// Every couple of minutes, standing or lying, an okapi turns its head and washes an eye with four slow licks. The last
+// two run on up to the ear.
+function okapiGroom(g,t,dt,mode,a){const u=g.userData,h=u.head;u.gr=(u.gr??60+Math.random()*90)-dt
+ if(mode==='walk'||u.gr>0){okapiTongue(u,1,0,0);if(u.gr<0)u.gr=u.gr<-.5?90+Math.random()*90:0;return}
+ const k=-u.gr,dur=8.6,e=Math.min(1,k*1.5,(dur-k)*1.5);if(k>dur){okapiTongue(u,1,0,0);u.gr=90+Math.random()*90;return}
+ const sd=a.seed>4.5?1:-1,ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};h.rotation.y=.7*sd*e;h.rotation.x=-.2*e
+ const q=(k-.7)/1.8,n=Math.floor(q),c=q-n,on=q>=0&&n<4
+ if(on){h.rotation.z=-sd*.1*Math.sin(Math.PI*c)*e;okapiTongue(u,sd,ease(c/.28)*ease((1-c)/.22),ease((c-.26)/.5)*(n<2?.62:1))}else{h.rotation.z*=.9;okapiTongue(u,1,0,0)}}
 // Okapis mark by rubbing their necks on trees (SDZWA fact sheet "Okapi", Behavior & Ecology, updated 2026-01-14,
 // Territorial Behavior: "Mark territory by rubbing necks on trees"). Now and then one walks up to a trunk, stands with the
 // side of its neck against it and rubs, sliding the neck up and down the bark with a slow rocking of the body, for a few
@@ -5282,14 +5305,14 @@ function okapis(poly,starts){
      const L=E.distanceTo(O);rc.set(E,O.clone().sub(E).normalize());rc.far=L-.6
      if(!rc.intersectObjects(habitatObjects(),true).some(h=>!(h.object.material&&h.object.material.transparent)&&!gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([tx,tz,Math.atan2(n.X-tx,n.Z-tz)])}return out}
  for(const [x,z,yaw] of starts){const me={g:null}
-   roam(()=>okapiActor(x,z,yaw??Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2,
+   roam(()=>okapiActor(x,z,yaw??Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,gait:'pace',graze:.5,pause:[4,12],space:2.5,turn:1.2,
    spot:()=>{const g=me.g;if(g&&!vis)vis=seen();const tr=vis||[]
      if(g&&tr.length&&Math.random()<.15){const [tx,tz,va]=tr[Math.floor(Math.random()*tr.length)],side=Math.random()<.5?1:-1,an=va+side*Math.PI/2+(Math.random()-.5)*.6,f=[Math.sin(an),Math.cos(an)],sv=[Math.cos(an),-Math.sin(an)]
        const X=tx-f[0]*.75-sv[0]*.32*side,Z=tz-f[1]*.75-sv[1]*.32*side;if(insideBy(X,Z,poly,1)){g.userData.rub={at:[X,Z],an,side,k:0,dur:5+Math.random()*4};return [X,Z]}}
      for(let i=0;i<40;i++){const X=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),Z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(X,Z,poly,1))return [X,Z]}return null},
    atGoal:(at,g)=>g.userData.rub&&at&&Math.hypot(at[0]-g.userData.rub.at[0],at[1]-g.userData.rub.at[1])<.1?-(g.userData.rub.dur+.5):okapiLieHold(g),
-   rise:g=>g.userData.lk>.05?2.8:0,
-   extra:(g,t,dt,mode,a)=>{if(!me.g){me.g=g;gs.push(g)}if(okapiRub(g,t,dt,mode))return;if(!okapiLie(g,t,dt,mode))plantHooves(g);okapiGroom(g,t,dt,mode,a)}})}
+   rise:g=>g.userData.gr<0?8.8+g.userData.gr+(g.userData.lk>.05?2.8:0):g.userData.lk>.05?2.8:0,
+   extra:(g,t,dt,mode,a)=>{if(!me.g){me.g=g;gs.push(g)}okapiEars(g,t,dt,mode);if(okapiRub(g,t,dt,mode))return;if(!okapiLie(g,t,dt,mode))plantHooves(g);okapiGroom(g,t,dt,mode,a)}})}
 }
 function tapirActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),k='#1c1b1a',w='#ecebe6'

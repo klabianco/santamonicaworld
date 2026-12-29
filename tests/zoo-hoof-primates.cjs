@@ -36,6 +36,17 @@ for(const [kind,min,max] of [['zebra',1.3,1.5],['eland',1.6,1.8],['gazelle',.8,.
 check(measure('okapi',okapiActor(0,0,0)).back,1.45,1.57)
 // Sweep the same opposing diagonal swings used by roamer. Verify baked
 // sole vertices after pitch and global foal scaling, independent of the solver.
+// An okapi's tongue wipes over its eye and reaches its ear, then goes away; its ears turn separately.
+for(const seed of [1,8]){
+ const o=okapiActor(0,0,0),u=o.userData,a={seed},sd=seed>4.5?1:-1,tip=new THREE.Vector3(),q=new THREE.Vector3();u.gr=.01
+ let eye=9,ear=9,split=0,n=0
+ for(let i=0;i<60*8.5;i++){okapiGroom(o,i/60,1/60,'look',a);if(!u.tongue[7].visible)continue
+   o.updateMatrixWorld(true);u.tongue[7].localToWorld(tip.set(0,0,1));eye=Math.min(eye,tip.distanceTo(u.head.localToWorld(q.set(sd*.147,.574,.416))));ear=Math.min(ear,tip.distanceTo(u.head.localToWorld(q.set(sd*.069,.645,.271))))}
+ assert.ok(eye<.03&&ear<.13,'okapi tongue reach '+eye+' '+ear)
+ okapiGroom(o,9,1/60,'walk',a);assert.ok(u.tongue.every(p=>!p.visible),'tongue left out')
+ for(let i=0;i<60*120;i++){okapiEars(o,i/60,1/60,'look');const [l,r]=u.ears.map(e=>Math.abs(e.rotation.y));assert.ok(Number.isFinite(l+r)&&l<2.9&&r<2.9);n++;if(Math.abs(l-r)>.8)split++}
+ assert.ok(split/n>.2&&split/n<.8,'okapi ears '+split/n)
+}
 for(const [animal,swing,scale] of [[okapiActor(0,0,0),.35,1],[hoofedActor(0,0,'zebra',0),.32,1],[hoofedActor(0,0,'zebra',0),.36,.62]]){
  bake(animal);animal.scale.setScalar(scale)
  for(let step=0;step<=24;step++){

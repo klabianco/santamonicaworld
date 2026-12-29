@@ -5358,10 +5358,19 @@ function baboonActor(x,y,z,a,kind){
    for(const side of [-1,1]){
      B(h,'#271811',side*.044,.018,.106,.015);B(h,'#271e1a',side*.024,-.043,gel?.193:.237,.009)
      B(h,face,side*.095,.012,-.018,.022,.032,.018)
-   }})
+     // Hair sweeps back from the brow. The male's silver cheeks stand out wide.
+     if(!gel)B(h,male?'#d2cdc2':c,side*(male?.098:.074),-.03,-.045,male?.062:.04,male?.098:.07,male?.088:.07,round).rotation.z=side*(male?.25:.1)
+   }
+   if(!gel)B(h,male?'#a9a398':c,0,.036,-.035,.096,.069,.105,round)})
  if(gel){const lip=g.userData.lip=limb(g.userData.head,0,-.04,.19,p=>{B(p,'#d98c8c',0,-.015,.006,.052,.03,.014,round);B(p,'#eeeadc',0,-.048,.008,.044,.011,.009,round);for(const e of [-1,1])L(p,'#f2efe6',[e*.032,-.05,.01],[e*.03,-.085,.012],.008,cone)});lip.visible=false
    // Pale eyelids, bared when the brow is pulled back.
    const lids=g.userData.lids=limb(g.userData.head,0,.026,.093,p=>{for(const e of [-1,1]){const q=B(p,'#ecc3b3',e*.043,.017,0,.031,.021,.009,round);q.rotation.set(-.42,e*.38,-e*.16)}});lids.visible=false}
+ if(male){
+   // The mouth of a yawning male: roof and upper canines, and a lower jaw that swings down. Hidden while it is shut.
+   const m=g.userData.maw=limb(g.userData.head,0,-.085,.05,p=>{B(p,'#7d2f35',0,-.018,.1,.054,.026,.092,round);for(const e of [-1,1])L(p,'#f4efdc',[e*.034,-.012,.135],[e*.037,-.082,.143],.0105,cone)})
+   m.userData.jaw=limb(m,0,-.012,0,p=>{B(p,face,0,-.022,.082,.054,.026,.096,round);B(p,'#8f3b42',0,-.008,.084,.045,.02,.083,round);B(p,'#c9727a',0,.002,.075,.027,.014,.062,round);for(const e of [-1,1])L(p,'#f4efdc',[e*.029,-.004,.138],[e*.03,.04,.142],.0085,cone)})
+   m.visible=false
+ }
  const front=[-1,1].map(k=>limb(body,k*.1,0,.4,p=>monkeyLeg(p,c,.4,true)))
  const back=[-1,1].map(k=>limb(g,k*.1,.4,-.2,p=>monkeyLeg(p,c,.4,false)))
  g.userData.legs=[front[0],front[1],back[0],back[1]]
@@ -5381,7 +5390,7 @@ function baboonActor(x,y,z,a,kind){
 function geladaLip(g,t,dt,mode,troop,st){
  const u=g.userData;if(u.lipNext===undefined)u.lipNext=30+Math.random()*120
  if(u.lipT>0){u.lipT-=dt;const k=Math.max(0,Math.min(1,(1.7-u.lipT)/.15,u.lipT/.2));if(u.lipTo)g.rotation.y+=wrapA(u.lipTo-g.rotation.y)*Math.min(1,dt*6)
-   u.lip.visible=k>.02;u.lip.scale.set(1,Math.max(.05,k),1);u.head.rotation.x=-.3*k;u.head.rotation.y*=.8;if(u.lipT<=0){u.lip.visible=false;u.lipT=0}return}
+   u.lip.visible=k>.02;u.lip.scale.set(1,Math.max(.05,k),1);u.head.rotation.x-=.4*k;u.head.rotation.y*=.8;if(u.lipT<=0){u.lip.visible=false;u.lipT=0}return}
  u.lipNext-=dt;if(mode==='walk'||u.lipNext>0)return
  const p=g.position,o=troop.find(q=>q!==st&&q.g&&q.g.userData.lip&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<6)
  if(!o){u.lipNext=10;return}
@@ -5455,28 +5464,65 @@ function geladaGrazer(g,free,lawn){
    return o.out<.5
  }
 }
-function baboonTroop(poly,free,seats,kinds,grd,lawn){
+// The males' tension yawn, a threat that shows off the canines. Sources and guesses are in habitats/hamadryas-baboon.md.
+// A sitting male looks at another male, tips his head back, opens his jaw wide, holds it and shuts it again.
+const BABOON_YAWN=4.4
+function baboonYawn(g,k,face,dt){
+ const u=g.userData,m=u.maw,s=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ const open=s((k-.9)/1)*s((3.7-k)/.55)
+ m.visible=open>.01;m.scale.set(1,Math.max(.05,Math.min(1,open*2.5)),1);m.userData.jaw.rotation.x=.95*open
+ const e=Math.min(1,dt*5);u.head.rotation.y+=(face-u.head.rotation.y)*e;u.head.rotation.x+=((.8-.75*open)-u.head.rotation.x)*e
+ u.yawn=open;return k<BABOON_YAWN
+}
+// The rock piles in the yard: {x,y,z,s,h} is the middle, ground height, radius and height. The troop walks round them, and
+// climbs to the flat top in two leaps. Leaps, timing and footholds are guesses.
+function rockYard(rocks,free,seats){
+ const near=r=>r.s*.97+.22
+ const top=(x,z)=>{let y=-1e9;for(const r of rocks)for(let k=0;k<3;k++)if(Math.hypot(x-r.x-k*.08*r.s,z-r.z+k*.07*r.s)<.84*r.s*(1-.16*k))y=Math.max(y,r.y+r.h*((k+.35)/3+.21));return y}
+ const open=(x,z)=>free(x,z)&&rocks.every(r=>Math.hypot(x-r.x,z-r.z)>near(r)-.01)
+ // Slide an animal round a rock it has walked into.
+ const out=(p,a)=>{let hit=false;for(const r of rocks){const dx=p.x-r.x,dz=p.z-r.z,d=Math.hypot(dx,dz)||.01,q=near(r)-d;if(q<=0)continue;hit=true
+   const side=Math.sin(a)*dz-Math.cos(a)*dx>0?1:-1,m=Math.min(q,.04);p.x+=dx/d*m+dz/d*side*m*.8;p.z+=dz/d*m-dx/d*side*m*.8}
+   if(hit)p.y=H(p.x,p.z);return hit}
+ const settle=(x,z)=>{for(let q=0;q<60;q++){const a=q*2.4,d=.35*Math.sqrt(q)*1.6;if(open(x+Math.cos(a)*d,z+Math.sin(a)*d))return [x+Math.cos(a)*d,z+Math.sin(a)*d]}return null}
+ // Ground, foothold and rim for each seat. A seat buried in a taller neighbour has none.
+ const ways=new Map
+ seats.forEach((s,i)=>{const r=rocks[i];if(!r||top(s[0],s[2])>s[1]+.1)return
+   for(let k=0;k<16;k++){const a=2.42+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8,c=Math.cos(a),n=Math.sin(a),bx=r.x+c*(near(r)+.1),bz=r.z+n*(near(r)+.1),mx=s[0]+c*.68*r.s,mz=s[2]+n*.68*r.s,ex=s[0]+c*.4*r.s,ez=s[2]+n*.4*r.s,my=r.y+r.h*.66
+     if(open(bx,bz)&&top(mx,mz)<my+.1&&top(ex,ez)<s[1]+.1){ways.set(s,[[bx,H(bx,bz),bz],[mx,my,mz],[ex,s[1],ez],s]);break}}})
+ return {open,out,settle,ways,top}
+}
+function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
+ const yard=rocks&&rockYard(rocks,free,seats)
+ if(yard){free=yard.open
+   // Anyone whose place is inside a rock starts on open ground beside it.
+   grd=grd.map(([x,z,k])=>{const q=yard.settle(x,z);return q&&[...q,k]}).filter(Boolean)
+   seats.forEach((s,i)=>{if(!yard.ways.has(s)){const q=yard.settle(s[0],s[2]);if(q)grd.push([...q,kinds[i]])}})
+   kinds=kinds.filter((k,i)=>i>=seats.length||yard.ways.has(seats[i]));seats=seats.filter(s=>yard.ways.has(s))}
  const taken=new Set(),troop=[]
  const sitPose=(g,on,dt,pick,t)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-.95:0)-u.body.rotation.x)*Math.min(1,dt*5);u.body.position.y+=((on?.25:.4)-u.body.position.y)*Math.min(1,dt*5)
    if(u.low){u.tail.position.y+=(.44-u.tail.position.y)*Math.min(1,dt*6);for(const l of [bl,br]){l.position.y+=(.4-l.position.y)*Math.min(1,dt*6);l.rotation.z*=1-Math.min(1,dt*6)}fl.rotation.z*=.9;fr.rotation.z*=.9;if(bl.position.y>.399){u.tail.position.y=.44;bl.position.y=br.position.y=.4;for(const l of u.legs)l.rotation.z=0;u.low=0}}
    if(!on)return;const hip=u.low?Math.min(1,dt*7):1;bl.rotation.x+=(-1.3-bl.rotation.x)*hip;br.rotation.x+=(-1.3-br.rotation.x)*hip;u.tail.rotation.x=.3
-   if(pick){const c=Math.sin(t*2.2);fl.rotation.x=c>0?-.2+1.6*c:-.2;fr.rotation.x=.5;u.head.rotation.x=.35-.25*Math.max(0,c)}else{fl.rotation.x=fr.rotation.x=.6;u.head.rotation.x=0}}
+   // The head levels out as the back comes upright, so a sitting animal looks ahead and not at the sky.
+   const up=u.level=Math.min(1,-u.body.rotation.x/.95)
+   if(pick){const c=Math.sin(t*2.2);fl.rotation.x=c>0?-.2+1.6*c:-.2;fr.rotation.x=.5;u.head.rotation.x=(1.15-.25*Math.max(0,c))*up}else{fl.rotation.x=fr.rotation.x=.6;u.head.rotation.x=.85*up}}
  const spot=()=>{for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
  const one=(x,y,z,kind,seat)=>{const hold={},st={g:null,mode:'',req:0,kind,food:0};troop.push(st);if(seat)taken.add(seat)
    actor(()=>baboonActor(x,y,z,Math.random()*6.3,kind),g=>{
      const u=g.userData;st.g=g;let mate=null
-     const roam=roamer(g,poly,{speed:kind==='gelada'?.7:.9,leg:.4,swing:.5,bob:.03,graze:.5,pause:[4,12],space:1.2,turn:2,
+     const roam=roamer(g,poly,{speed:kind==='gelada'?.7:.9,leg:.4,swing:.5,bob:.03,graze:.5,pause:[4,12],space:1.2,turn:2,ground:H,
        spot:()=>st.want||spot(),interrupt:()=>st.now&&!(st.now=0),atGoal:at=>{if(at===st.want){st.want=null;st.start=1}return 0},
        extra:(g,t,dt,mode,a)=>{u.tail.rotation.x=mode==='walk'?-.1:.3;sitPose(g,mode!=='walk',dt,mode==='graze',t);if(mode==='look')u.head.rotation.y=.7*Math.sin(t*.5+a.seed);if(u.lip)geladaLip(g,t,dt,mode,troop,st)}})
      let grazer=null,meal=kind==='gelada'?4+Math.random()*25:1e9,at=seat,mode=seat?'seat':'ground',left=(seat?40:30)+Math.random()*60,from=null,to=null,uu=0,dur=.7,base=null
      const groomStart=p=>{const P=troop.find(q=>q!==st&&q.mode==='ground'&&q.g&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<10);if(!P)return false
        const ry=P.g.rotation.y,bx=P.g.position.x-Math.sin(ry)*.6,bz=P.g.position.z-Math.cos(ry)*.6;if(!free(bx,bz))return false
        P.req=P.dur=45+Math.random()*40;mate=P;base=[bx,bz];mode='togroom';left=15;return true}
-     return (a,t,dt)=>{
+     let way=[],leap=false,hold=0,face0=null,stuck=0
+     const brain=(a,t,dt)=>{
        const p=g.position;left-=dt;st.mode=mode
        if(kind==='male'&&(mode==='ground'||mode==='seat')){
          if(st.stare>0){st.stare-=dt;const F=st.tgt,q=F.g.position;g.rotation.y+=wrapA(Math.atan2(q.x-p.x,q.z-p.z)-g.rotation.y)*Math.min(1,dt*4);sitPose(g,true,dt,false,t)
-           u.head.rotation.x+=(-.22-u.head.rotation.x)*Math.min(1,dt*6);u.head.rotation.y*=.85;u.herd=1;if(!F.call||F.call.m!==st)st.stare=Math.min(st.stare,1);if(st.stare<=0)u.herd=0;return}
+           u.head.rotation.x=.72*u.level;u.head.rotation.y*=.85;u.herd=1;if(!F.call||F.call.m!==st)st.stare=Math.min(st.stare,1);if(st.stare<=0)u.herd=0;return}
          st.hn=(st.hn===undefined?20+Math.random()*40:st.hn)-dt
          if(st.hn<=0){st.hn=40+Math.random()*60;const dd=q=>Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)
            const F=troop.find(q=>q.kind==='female'&&q.g&&q.mode==='ground'&&!q.call&&dd(q)>7&&dd(q)<25&&!troop.some(m=>m!==st&&m.kind==='male'&&m.g&&Math.hypot(m.g.position.x-q.g.position.x,m.g.position.z-q.g.position.z)<Math.hypot(p.x-q.g.position.x,p.z-q.g.position.z)))
@@ -5489,7 +5535,7 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn){
          const ph=t*10;u.legs.forEach((l,i)=>l.rotation.x=.6*Math.sin(ph+((i===0||i===3)?0:Math.PI)));u.tail.rotation.x=-.1;return}
        if(mode==='near'){sitPose(g,true,dt,true,t);if(left<=0){mode='ground';left=20+Math.random()*40}return}
        if(st.req&&mode==='ground'){mode=st.mode='groomed';left=st.req;st.req=0}
-       if(mode==='groomed'){sitPose(g,true,dt,false,t);u.head.rotation.x=.45;u.head.rotation.y*=.95;if(left<=0){mode='ground';left=20+Math.random()*40}return}
+       if(mode==='groomed'){sitPose(g,true,dt,false,t);u.head.rotation.x=1.3*u.level;u.head.rotation.y*=.95;if(left<=0){mode='ground';left=20+Math.random()*40}return}
        if(mode==='togroom'){let dx=base[0]-p.x,dz=base[1]-p.z;const d=Math.hypot(dx,dz)
          // Walk round the partner, not through it, to get behind it.
          const mx=mate.g.position.x-p.x,mz=mate.g.position.z-p.z,md=Math.hypot(mx,mz)
@@ -5498,8 +5544,8 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn){
          if(left<=0||mate.mode!=='groomed'&&mate.req===0){mode='ground';left=20;return}
          if(d<.12){mode='groom';left=mate.dur-(15-left);g.rotation.y=mate.g.rotation.y;return}
          const v=Math.min(d,.8*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);const ph=t*7;u.legs.forEach((l,i)=>l.rotation.x=.5*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return}
-       if(mode==='groom'){sitPose(g,true,dt,false,t);const [fl,fr]=u.legs;fl.rotation.x=.75+.3*Math.sin(t*3.1);fr.rotation.x=.75+.3*Math.sin(t*2.3+2);u.head.rotation.x=.5;u.head.rotation.y=.25*Math.sin(t*.7)
-         if(Math.sin(t*.9+a.seed)>.97){fr.rotation.x=1.5;u.head.rotation.x=.1}
+       if(mode==='groom'){sitPose(g,true,dt,false,t);const [fl,fr]=u.legs;fl.rotation.x=.75+.3*Math.sin(t*3.1);fr.rotation.x=.75+.3*Math.sin(t*2.3+2);u.head.rotation.x=1.2*u.level;u.head.rotation.y=.25*Math.sin(t*.7)
+         if(Math.sin(t*.9+a.seed)>.97){fr.rotation.x=1.5;u.head.rotation.x=.9*u.level}
          if(left<=0||mate.mode!=='groomed'){mode='ground';left=30+Math.random()*60}return}
        if(mode==='shuffle'){if(!grazer(t,dt)){mode='ground';left=20+Math.random()*30;meal=20+Math.random()*30;u.blade.forEach(m=>m.visible=false)}return}
        if(mode==='ground'&&kind==='gelada'){
@@ -5518,17 +5564,46 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn){
          if(st.start){st.start=0;mode=st.mode='shuffle';grazer=geladaGrazer(g,free,lawn);return}
        }
        if(mode==='ground'){roam(a,t,dt);if(left<=0){if(Math.random()<.5&&groomStart(p))return;if(!seats.length)left=30+Math.random()*60}if(left<=0&&seats.length){const s=seats.filter(q=>!taken.has(q)).sort((A,B)=>Math.hypot(A[0]-p.x,A[2]-p.z)-Math.hypot(B[0]-p.x,B[2]-p.z))[0]
-           if(s){const d=Math.hypot(p.x-s[0],p.z-s[2])||1;base=[s[0]+(p.x-s[0])/d*1.8,s[2]+(p.z-s[2])/d*1.8];if(free(base[0],base[1])){taken.add(s);at=s;mode='go'}else left=20}else left=30}return}
+           if(s){const b=yard.ways.get(s)[0];base=[b[0],b[2]];taken.add(s);at=s;mode='go';left=40}else left=30}return}
        if(mode==='go'){const dx=base[0]-p.x,dz=base[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4)
-         sitPose(g,false,dt);if(d<.15){from=[p.x,p.y,p.z];to=at;uu=0;dur=.75;mode='air';g.rotation.y=Math.atan2(at[0]-p.x,at[2]-p.z);return}
+         sitPose(g,false,dt);if(left<=0){taken.delete(at);mode='ground';left=20;return}
+         if(d<.15){way=[...yard.ways.get(at)].slice(1);from=null;mode='climb';return}
          const v=Math.min(d,.9*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);const ph=t*7;u.legs.forEach((l,i)=>l.rotation.x=.5*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return}
-       if(mode==='air'){uu=Math.min(1,uu+dt/dur);p.set(from[0]+(to[0]-from[0])*uu,from[1]+(to[1]-from[1])*uu+Math.sin(Math.PI*uu)*.7,from[2]+(to[2]-from[2])*uu)
-         u.body.rotation.x=(to[1]>from[1]?-.4:.3)*Math.sin(Math.PI*uu);u.legs.forEach((l,i)=>l.rotation.x=i<2?-.8:.8)
-         if(uu>=1){if(to===at){mode='seat';left=40+Math.random()*80;g.rotation.y=Math.random()*6.3}else{mode='ground';left=30+Math.random()*60}}return}
+       if(mode==='climb'){
+         if(!from){from=[p.x,p.y,p.z];to=way.shift();uu=0;const d=Math.hypot(to[0]-p.x,to[2]-p.z),y=Math.abs(to[1]-p.y);leap=y>.25;dur=leap?.3+.13*Math.hypot(d,y):Math.max(.1,d/.8);hold=leap?.3:0}
+         const face=Math.atan2(to[0]-from[0],to[2]-from[2]),off=wrapA(face-g.rotation.y);if(Math.hypot(to[0]-from[0],to[2]-from[2])>.05)g.rotation.y+=off*Math.min(1,dt*7)
+         sitPose(g,false,dt);u.head.rotation.y*=.9
+         if(hold>0||Math.abs(off)>.5&&uu===0){hold-=dt;for(const l of u.legs)l.rotation.x*=.85;return}
+         uu=Math.min(1,uu+dt/dur)
+         // Going up, the leap rises before it moves in. Going down, it clears the edge first.
+         const up=to[1]>from[1],flat=leap?(up?uu**1.6:1-(1-uu)**1.6):uu,tall=leap?(up?1-(1-uu)**1.9:uu**1.9):uu
+         p.set(from[0]+(to[0]-from[0])*flat,from[1]+(to[1]-from[1])*tall+(leap?.12*Math.sin(Math.PI*uu):0),from[2]+(to[2]-from[2])*flat)
+         if(leap){u.body.rotation.x=(up?-.4:.3)*Math.sin(Math.PI*uu);u.legs.forEach((l,i)=>l.rotation.x+=((i<2?-.8:.8)-l.rotation.x)*Math.min(1,dt*14))}
+         else{const ph=t*7;u.legs.forEach((l,i)=>l.rotation.x=.5*Math.sin(ph+((i===0||i===3)?0:Math.PI)))}
+         if(uu>=1){from=null;if(!way.length){if(p.y>H(p.x,p.z)+.3){mode='seat';left=40+Math.random()*80;face0=Math.random()*6.3}else{mode='ground';left=30+Math.random()*60}}}
+         return}
        if(mode==='seat'){sitPose(g,true,dt,false,t);u.head.rotation.y=.8*Math.sin(t*.35+a.seed)
-         if(left<=0){let q=null;for(let k=0;k<10&&!q;k++){const an=Math.random()*6.3,X=at[0]+Math.cos(an)*2.2,Z=at[2]+Math.sin(an)*2.2;if(free(X,Z))q=[X,H(X,Z),Z]}
-           if(q){taken.delete(at);from=[p.x,p.y,p.z];to=q;uu=0;dur=.65;mode='air';u.body.rotation.x=0;u.head.rotation.y=0;g.rotation.y=Math.atan2(q[0]-p.x,q[2]-p.z)}else left=30}}
+         if(face0!==null){const o=wrapA(face0-g.rotation.y);g.rotation.y+=Math.max(-1.6*dt,Math.min(1.6*dt,o));if(Math.abs(o)<.03)face0=null}
+         if(left<=0){const w=yard.ways.get(at);if(troop.some(q=>q!==st&&q.g&&Math.hypot(q.g.position.x-w[0][0],q.g.position.z-w[0][2])<.7))left=8;else{taken.delete(at);way=[w[2],w[1],w[0]];from=null;mode='climb'}}}
      }
+     const live=yard?(a,t,dt)=>{brain(a,t,dt)
+       if(mode==='seat'||mode==='climb')return
+       // Give up on a place that a rock keeps the animal from reaching.
+       if(yard.out(g.position,g.rotation.y)){stuck+=dt;if(stuck>5){stuck=0;st.now=1}}else stuck=Math.max(0,stuck-dt*.5)}:brain
+     if(kind!=='male')return live
+     let next=10+Math.random()*40,k=-1,look=0,back=0
+     return (a,t,dt)=>{
+       if(k>=0){k+=dt;sitPose(g,true,dt,false,t);u.head.rotation.x=st.hx
+         if(!baboonYawn(g,k,look,dt)){k=-1;back=1;u.yawn=0;u.maw.visible=false}st.hx=u.head.rotation.x;return}
+       const hx=u.head.rotation.x,hy=u.head.rotation.y;live(a,t,dt)
+       // Ease from the yawn into whatever comes next.
+       if(back>0){back=Math.max(0,back-dt);const w=Math.min(1,dt*5+(1-back)*.2);u.head.rotation.x=hx+(u.head.rotation.x-hx)*w;u.head.rotation.y=hy+(u.head.rotation.y-hy)*w}
+       next-=dt
+       if(next>0||(mode!=='seat'&&mode!=='ground')||st.stare>0||u.body.rotation.x>-.9||u.legs[0].rotation.x!==.6)return
+       const o=troop.filter(q=>q!==st&&q.kind==='male'&&q.g).sort((A,B)=>A.g.position.distanceTo(g.position)-B.g.position.distanceTo(g.position))[0]
+       look=o?wrapA(Math.atan2(o.g.position.x-g.position.x,o.g.position.z-g.position.z)-g.rotation.y):0
+       if(Math.abs(look)>1.7){next=2+Math.random()*4;return}
+       look=Math.max(-1.05,Math.min(1.05,look));k=0;st.hx=u.head.rotation.x;next=45+Math.random()*60}
    })}
  seats.forEach((s,k)=>one(s[0],s[1],s[2],kinds[k],s))
  grd.forEach(([x,z,kind])=>one(x,H(x,z),z,kind,null))

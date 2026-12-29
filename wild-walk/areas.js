@@ -1793,18 +1793,18 @@ function ethiopianHighlands(){
  // drops away from the public path, so carry the screen above the wall.
  glassRun(ethiopianHighlands,poly.slice(15,22),.76,2.55)
  const free=(x,z)=>inside(x,z,poly)&&nearest(x,z).d>2.5,rock=['#9c806a','#ad9078','#8c7260']
- const sit=[]
+ const sit=[],rocks=ethiopianHighlands.rocks=[]
  for(let i=0,n=0;i<200&&n<9;i++){const x=46+R()*31,z=-117+R()*62;const s=2.5+R()*2.2;if(!free(x,z)||nearest(x,z).d<s+2.5)continue;n++;const y=H(x,z)
    const h=s*(x>67?.39:.82)
    for(let k=0;k<3;k++){
      const ledge=add(scene,new T.CylinderGeometry(.84,1,1,7),rock[(n+k)%3],x+k*.08*s,y+h*(k+.35)/3,z-k*.07*s,s*(1-k*.16),h*.42,s*(.86-k*.1))
      ledge.rotation.y=n+.06*k
    }
-   sit.push([x+.16*s,y+h*.993,z-.14*s])}
+   sit.push([x+.16*s,y+h*.993,z-.14*s]);rocks.push({x,y,z,s,h})}
  for(let i=0;i<160;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#769134','#a6b95a','#859948']),[x,g,z],[x+(R()-.5)*.6,g+.45+R()*.4,z+(R()-.5)*.6],.05,cone)}
  const kinds=['male','female','female','gelada','female','male','gelada','female','gelada']
  const grd=[];for(let i=0,n=0;i<120&&n<7;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;grd.push([x,z,['female','gelada','male','female','gelada','female','female'][n++]])}
- baboonTroop(poly,free,sit,kinds,grd)
+ baboonTroop(poly,free,sit,kinds,grd,null,rocks)
 }
 AREA_HOOKS.push([62,-90,ethiopianHighlands])
 

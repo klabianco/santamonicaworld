@@ -3626,6 +3626,17 @@ export function* buildOcean800(g, P3){ const grp = new THREE.Group(), mat = mate
     bx(S - 3.2, S - 1.9, t0 + 1, t1 - 1, 0, 1.2, 0x3f6b34); bx(S - 6, S - 3.2, t0 + 1, t1 - 1, 0, .1, 0x5d9442);
     for (const t of [t0 + 14, t1 - 16]) palmAt(S - 5, t, 14); }
   yield;
+  // ---- 757 Ocean (1958), from listing photos (CRMLS, 2025): a yellow stucco apartment block round a courtyard pool, four floors of open walkways
+  //   and balconies with white pipe-and-panel rails, flat roof with stair heads. (Guesses: the Ocean Ave front repeats the courtyard look; the
+  //   courtyard isn't open to the street.)
+  { const S = 423.8, t0 = -1717.2, t1 = -1683.0, H = 12.6, YE = 0xe2bf6e, FH = 3; G = landH(S, (t0 + t1)/2);
+    bx(S - .05, S, t0, t1, 0, H, YE);
+    for (let y = .4; y < H - 1; y += FH){ for (let t = t0 + 2; t < t1 - 2; t += 3.6){ bx(S - .14, S - .04, t + .3, t + 1.4, y + .9, y + 2.2, GL); bx(S - .12, S - .04, t + 1.9, t + 3, y + .2, y + 2.4, 0xe9e2d0); }
+      if (y > 1){ bx(S - 1.4, S, t0 + 1.5, t1 - 1.5, y - .15, y + .1, YE); bx(S - 1.4, S - 1.3, t0 + 1.5, t1 - 1.5, y + .1, y + .55, 0xf6f4ee); bx(S - 1.4, S - 1.32, t0 + 1.5, t1 - 1.5, y + .95, y + 1.02, 0xf6f4ee); for (let t = t0 + 1.6; t < t1 - 1.5; t += 1.6) bx(S - 1.4, S - 1.32, t - .03, t + .03, y + .1, y + 1, 0xf6f4ee); } }
+    for (let y = .4; y < H - 1; y += FH) for (let s2 = S + 2.5; s2 < S + 53; s2 += 3.4) bx(s2, s2 + 1.4, t1 - .02, t1 + .1, y + .9, y + 2.2, GL);   // (the Montana Ave side)
+    bx(S - .2, S, t0, t1, H - .2, H + .2, 0xd9b45c); bx(S + 14, S + 18, t0 + 15, t0 + 19, H, H + 2.4, YE);
+    bx(S - .6, S, t0 + 15.2, t0 + 18.8, 0, 2.6, 0xd9b45c); bx(S - .3, S - .1, t0 + 16, t0 + 18, .1, 2.3, 0xf2efe6); palmAt(S - 4, t1 - 4, 12); }
+  yield;
   g.add(grp); mergeStatic(grp); }
 
 export function* buildAz4th(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);

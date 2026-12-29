@@ -6,6 +6,7 @@ Behaviour notes for the two California condors (`kind 'cal'`, `perchFlier` in `w
 | ID | What | Date | Where |
 |---|---|---|---|
 | C1 | San Diego Zoo Wildlife Alliance Library fact sheet "California Condor", Behavior & Ecology. Gathering the Sun: "During the morning hours, California Condors are often observed with their wings open, oriented towards the sun. This is thought to help dry their feathers and warm their bodies after cool nights." Activity Cycle: "Before flying ... Preen; Extend wings in the morning sun; Dry feathers"; "Begin foraging by mid-morning". | Last Updated 2026-05-01 | https://ielc.libguides.com/sdzg/factsheets/californiacondor/behavior |
+| C2 | C1's page, Social Interactions: "Adult breeding pair members engage in mutual preening (Finkelstein et al. 2015a)"; "Intertwine necks, rub heads, nipping"; "Condors commonly interact at close range (often without aggression)". | Last Updated 2026-05-01, read 2026-12-29 | as C1 |
 
 ## Changelog
 ### 2026-12-17: wings open to the morning sun
@@ -25,3 +26,14 @@ Behaviour notes for the two California condors (`kind 'cal'`, `perchFlier` in `w
   - How much less they fly.
   - Facing the sun with the chest rather than the back: C1 says only "oriented towards the sun".
   - The Andean condors and eagles (same code) are unchanged.
+
+### 2026-12-29: the two condors preen each other
+- Source: C2. About condors in general; nothing found says these two are a pair.
+- Before: they always sat on separate perches and never met. The head sat straight on the body, with no neck to move.
+- Change (`condorPose`, `condorNeck`): every 2.5-5 minutes, when neither is sunning or flying, one flies in beside the other on the low rock nearer the path. They turn to face each other. One nibbles through the other's neck while it bows its head, they rub heads with necks crossed, then they swap. After 27 s the guest flies off. The bare neck shows only while it is stretched out.
+- Check:
+  - 50 simulated minutes at 13:00: 13 meetings. Before: none.
+  - From the path 10.5 m away the heads together can be seen between the aviary posts. The first version used the other rock, where a building hid one bird.
+  - 60 fps before and after, no page errors. `tests/zoo-birds.cjs` checks that the bill reaches the neck, that they keep apart, and that nothing jumps.
+- Estimates: that these two are a pair, how often, how long, the order, the neck's length and colour.
+- Not shown: nipping. In the morning they mostly sun themselves instead, so they meet less.

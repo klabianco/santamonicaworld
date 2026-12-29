@@ -8,9 +8,10 @@ function section(source,start,end){
  assert(i>=0&&j>i,start)
  return source.slice(i,j)
 }
-const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoDisplay','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','penguinBow','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','flitter','gharialActor','perchFlier']
+const names=['condorNeck','condorPose','skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoDisplay','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','penguinBow','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','flitter','gharialActor','perchFlier']
 const source=[section(walk,'let seed=','function animal('),section(life,'const ACTORS=','function dropActors('),
  ...names.map(name=>section(life,'function '+name+'(','\nfunction ')),
+ section(life,'const CONDOR_MEET=','\nfunction condorNeck('),
  section(life,'function porpoiser(','AREA_HOOKS.push('),
  section(areas,'function perchedBird(','function scrippsAviary('),
  section(areas,'function raptor(','\n}'),'}',
@@ -163,6 +164,25 @@ for(const [species,min,max] of [['condor',2.9,3.2],['cal',2.5,3],['sea',2.37,2.5
  for(let i=0;i<160;i++)fly({seed:0},0,1/60)
  g.rotation.y=g.userData.head.rotation.y=0
  check(species+' spread',size(g).x,min,max)
+}
+// The California condors meet on a rock: they preen by turns, the bill reaches the other's neck, and nobody jumps.
+{
+ const perches=[[4,3,0],[-4,1,0],[0,1,0]],busy=new Set([0]);busy.pair={rock:2,birds:[],next:5,seats:[[-.36,.985,0],[.36,.985,0]]}
+ const G=[0,1].map(i=>build('raptor',...perches[i],0,'cal'));busy.add(1)
+ const B=G.map((g,i)=>m.perchFlier(g,perches,busy,i,0,'cal')),A=G.map((g,i)=>({seed:i})),last=G.map(g=>g.position.clone())
+ let meets=0,on=false,step=0,head=0,near=9,reach=[9,9],apart=0;const old=G.map(g=>g.userData.head.position.clone())
+ for(let i=0;i<60*1500;i++){
+   B.forEach((b,j)=>b(A[j],i/60,1/60))
+   const k=Math.max(...G.map(g=>g.userData.meet||0));if(k>0&&!on)meets++;on=k>0
+   G.forEach((g,j)=>{step=Math.max(step,g.position.distanceTo(last[j]));last[j].copy(g.position);head=Math.max(head,g.userData.head.position.distanceTo(old[j]));old[j].copy(g.userData.head.position)})
+   near=Math.min(near,G[0].position.distanceTo(G[1].position))
+   if(k>5&&k<9||k>20&&k<24){const w=busy.pair.on,[y,z]=w.host.role===0?[w.host.g,w.guest.g]:[w.guest.g,w.host.g],a=k<9?y:z,b=k<9?z:y
+     if(i%20===0){a.updateWorldMatrix(true,true);b.updateWorldMatrix(true,true)
+       const bill=a.userData.head.localToWorld(new T.Vector3(0,-.03,.26)),h=b.userData.head.getWorldPosition(new T.Vector3()),n=b.userData.neck.getWorldPosition(new T.Vector3()),line=new T.Line3(n,h).closestPointToPoint(bill,true,new T.Vector3())
+       const q=k<9?0:1;reach[q]=Math.min(reach[q],bill.distanceTo(line));apart=Math.max(apart,bill.distanceTo(line))}}
+ }
+ console.log('Condor pair: meetings',meets,'nearest',near.toFixed(2),'bill to neck',reach.map(v=>v.toFixed(2)).join(),'to',apart.toFixed(2),'largest step',step.toFixed(3),'head',head.toFixed(3))
+ assert(meets>=4&&near>.6&&apart<.24&&step<.2&&head<.03,'condors preen each other')
 }
 check('Gharial',size(build('gharialActor',0,0,0,0)).z,4,4.6)
 

@@ -2729,7 +2729,26 @@ const wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d))
 function condorMorning(){const sp=habitatClock().sun
  if(sp&&isFinite(sp.alt))return sp.alt>.03&&sp.alt<.6&&Math.sin(sp.az)>0?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
  const h=habitatClock().hour;return h>=7.5&&h<10.5?1.9:null}
+// The two California condors meet on the low rock: one flies in beside the other, they preen each other's necks by
+// turns and rub heads with necks crossed, then one leaves. Sources and guesses are in habitats/california-condor.md.
+const CONDOR_MEET=27
+function condorNeck(g,q,dt){
+ const u=g.userData,h=u.head,c=u.nk||(u.nk=[0,0,0,0,0,0]),e=Math.min(1,dt*3.2);let far=0
+ for(let i=0;i<6;i++){c[i]+=((q?q[i]:0)-c[i])*e;far=Math.max(far,Math.abs(c[i]))}
+ if(!q&&far<.004){h.position.set(0,.914,.089);h.rotation.z=0;u.neck.visible=false;u.nk=null;return}
+ h.position.set(c[0],.914+c[1],.089+c[2]);h.rotation.set(c[3],c[4],c[5])
+ const n=u.neck,d=u.nd||(u.nd=new V());d.set(c[0],.914+c[1]-.79,.089+c[2]-.05);n.visible=true;n.scale.set(1,Math.max(.05,d.length()),1);n.quaternion.setFromUnitVectors(u.up||(u.up=new V(0,1,0)),d.normalize())
+}
+// i: which seat, 0 or 1. Each preens while the other bows its head, with the crossed necks in between.
+function condorPose(i,k,t){
+ const turn=k>2&&k<10?0:k>=17.5&&k<25?1:-1,n=Math.sin(t*13)
+ if(turn===i)return [.03,.015+.03*Math.sin(t*.9),.175+.012*n,.62+.09*n,.22*Math.sin(t*.7),.3]
+ if(turn===1-i)return [-.035,-.055,.055,.75+.05*Math.sin(t*.8),.15,-.42+.1*Math.sin(t*.7)]
+ if(k>=10&&k<17.5){const w=Math.sin(t*1.7);return [.085,.05+.035*w*(i?1:-1),.2,.18+.12*w,-.25,.16*w]}
+ return null
+}
 function perchFlier(g,perches,busy,at,face,kind){
+ const pair=busy.pair,me=pair&&{g,i:pair.birds.length,fly:null,at:()=>at};if(me)pair.birds.push(me)
  const [wl,wr]=g.userData.legs,head=g.userData.head,big=kind==='condor'||kind==='cal'
  let rest=8+Math.random()*30,sun=0,spread=0,fly=null,u=0,yaw=g.rotation.y
  const wings=(o,flap)=>{spread+=(o-spread)*Math.min(1,flap?1:.05);const f=flap||0
@@ -2738,6 +2757,32 @@ function perchFlier(g,perches,busy,at,face,kind){
    wl.rotation.y=-g.rotation.x;wr.rotation.y=g.rotation.x;head.rotation.x=-.85*g.rotation.x}
  return (a,t,dt)=>{
    const p=g.position
+   if(me){
+     // The first bird keeps the time for both.
+     const D=pair,o=D.birds[1-me.i];me.free=!fly&&sun<=0&&spread<.05
+     if(me.i===0&&o){
+       if(D.on){const m=D.on;m.k+=dt;if(m.ph==='come'&&m.here===2){m.ph='meet';m.k=0}else if(m.ph==='meet'&&m.k>CONDOR_MEET){D.on=null;D.next=140+Math.random()*160;m.guest.go=true}else if(m.ph==='come'&&m.k>40){D.on=null;D.next=30;for(const b of D.birds){b.role=null;b.go=true}}}
+       else if((D.next-=dt)<=0){if(me.free&&o.free){const host=o.at()===D.rock?o:me.at()===D.rock?me:!busy.has(D.rock)?D.birds[Math.random()*2|0]:null;if(host){const guest=D.birds[1-host.i];D.on={k:0,ph:'come',here:0,host,guest};const w=guest.g.position,away=q=>Math.hypot(q[0]-w.x,q[2]-w.z);guest.role=away(D.seats[0])<away(D.seats[1])?0:1;host.role=1-guest.role}else D.next=10}else D.next=3}
+     }
+     if(D.on&&me.role!=null&&!fly){
+       const m=D.on,seat=D.seats[me.role],dx=seat[0]-p.x,dz=seat[2]-p.z,d=Math.hypot(dx,dz)
+       if(d>1){ // The host lands first.
+         if(me===m.host||m.landed){if(me===m.host)busy.add(D.rock);busy.delete(at);at=me===m.host?D.rock:-1;fly={from:[p.x,p.y,p.z],to:seat,len:Math.max(1,d)};u=0}
+         else{wings(0);condorNeck(g,null,dt);return}
+       }else{
+         if(me===m.host&&d<.01)m.landed=true
+         if(d>.004){const v=Math.min(d,.3*dt);p.x+=dx/d*v;p.z+=dz/d*v}p.y=seat[1]+(d>.02?.03*Math.abs(Math.sin(t*7)):0)
+         const q=D.seats[1-me.role],off=wrapA(Math.atan2(q[0]-seat[0],q[2]-seat[2])-g.rotation.y);g.rotation.y+=Math.max(-1.1*dt,Math.min(1.1*dt,off));g.rotation.x*=.9;wings(0)
+         if(!me.set&&d<.01&&Math.abs(off)<.05&&spread<.1){me.set=true;m.here++}
+         condorNeck(g,m.ph==='meet'?condorPose(me.role,m.k,t):null,dt);g.userData.meet=m.ph==='meet'?m.k:0
+         return}}
+     else if(!D.on&&me.role!=null&&!fly){ // The guest flies off. The host steps back to the middle.
+       g.userData.meet=0;me.set=false
+       if(g.userData.neck.visible||!me.go&&o.role!=null){condorNeck(g,null,dt);wings(0);return}
+       if(me.go){const free=perches.map((q,i)=>i).filter(i=>!busy.has(i));if(!free.length)free.push(0);const to=free[Math.random()*free.length|0];me.go=false;me.role=null;busy.delete(at);busy.add(to);fly={from:[p.x,p.y,p.z],to:perches[to],len:Math.hypot(perches[to][0]-p.x,perches[to][2]-p.z)};at=to;u=0;rest=40+Math.random()*70}
+       else{const q=perches[D.rock],dx=q[0]-p.x,dz=q[2]-p.z,d=Math.hypot(dx,dz),v=Math.min(d,.25*dt);if(d>.004){p.x+=dx/d*v;p.z+=dz/d*v;p.y=q[1]+.03*Math.abs(Math.sin(t*7));wings(0);return}p.set(...q);me.role=null;rest=Math.max(rest,20)}
+     }
+   }
    if(!fly){
      head.rotation.y=.9*Math.sin(t*.23+a.seed)*Math.max(0,Math.sin(t*.07+a.seed*2))
      if(kind==='cal'&&(a.mc=(a.mc||0)-dt)<=0){a.mc=5;a.mo=condorMorning()}

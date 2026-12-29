@@ -609,6 +609,8 @@ function raptor(x,y,z,a,kind){
      if(!condor)B(h,c[0],s*.095,.123,.116,.036,.012,.072).rotation.x=.18
      if(kind==='crowned')for(let j=0;j<2;j++)B(h,c[1],s*(.025+.025*j),.192,-.044,.025,.095-j*.012,.022).rotation.x=-.65}
    if(kind==='condor')B(h,'#925950',0,.173,.127,.026,.056,.081)})
+ // The bare neck, one unit long, drawn only while a California condor stretches it out.
+ if(kind==='cal'){g.userData.neck=limb(g,0,.79,.05,n=>{L(n,c[2],[0,0,0],[0,1,0],.078);B(n,'#c46f42',0,.05,0,.105,.09,.1,round)});g.userData.neck.visible=false}
  g.userData.legs=[-1,1].map(s=>{
    const w=limb(g,s*.27,.78,-.05,l=>{
      B(l,c[1],0,-.146,.02,.074,.294,.208,round)
@@ -680,7 +682,11 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
    for(const [dx,dz,s] of [[2.5,2,1.3],[-2.6,-1.5,1.6],[-1,3,1]])B(scene,rock[s>1.2?0:1],x+dx,H(x+dx,z+dz)+s*.3,z+dz,s*1.2,s*.6,s,round)
    const fa=Math.atan2(face[0]-x,face[1]-z),perches=[[x+2.3,y+4.515,z-.55],[x-2.6,H(x-2.6,z-1.5)+1.44,z-1.5],[x+2.5,H(x+2.5,z+2)+1.17,z+2]].filter(q=>inside(q[0],q[2],p))
    if(!perches.length)continue
-   const busy=new Set([0]);actor(()=>raptor(...perches[0],fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
+   const busy=new Set([0])
+   // The low rock nearer the path has room for two condors, seen in profile.
+   if(kind==='cal'&&perches.length>2){const [px,py,pz]=perches[2],h=.36,s=[Math.cos(fa),-Math.sin(fa)]
+     busy.pair={rock:2,birds:[],next:30+Math.random()*50,seats:[-1,1].map(e=>[px+s[0]*e*h,py-.015,pz+s[1]*e*h])}}
+   actor(()=>raptor(...perches[0],fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
    if((kind==='sea'||kind==='cal')&&perches.length>2){busy.add(1);actor(()=>raptor(perches[1][0],perches[1][1],perches[1][2],1.2,kind),g=>perchFlier(g,perches,busy,1,fa,kind))}
  }
 }

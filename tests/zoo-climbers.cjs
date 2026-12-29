@@ -1,0 +1,44 @@
+// Sun bears, macaques and bonobos climb onto their platforms and back without jumping, and the bears walk pigeon-toed.
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
+const read=f=>fs.readFileSync(__dirname+'/../wild-walk/'+f+'.js','utf8')
+const walk=read('walk'),ctx=vm.createContext({assert,console})
+vm.runInContext(read('three'),ctx)
+vm.runInContext(`{let k=${+process.env.ZOO_SEED||2718};Math.random=()=>((k=k*16807%2147483647)/2147483647)}
+const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true,gameHost=null,AREA_HOOKS=[],GiraffeView={rim:[]}
+function H(x,z){return .06*x}
+function detail(m){return m}
+${walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal('))}
+${read('life')}
+trunkGap=()=>9;inside=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[d,e]=p[j];if((b>z)!==(e>z)&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c};lifeCam=null
+const nobody=()=>{for(const a of [...ACTORS])ACTORS.delete(a)}
+function watch(label,deck,secs,body){
+ const A=[...ACTORS],last=A.map(a=>a.g.position.clone()),yaw=A.map(a=>a.g.rotation.y),tilt=A.map(a=>a.g.userData.body.rotation.x),up=A.map(()=>false)
+ let step=0,turn=0,lean=0,climbs=0,downs=0,groomed=0
+ for(let n=0;n<60*secs;n++)A.forEach((a,i)=>{
+   a.brain(a,n/60,1/60);const g=a.g,p=g.position
+   if(n>60){step=Math.max(step,p.distanceTo(last[i]));turn=Math.max(turn,Math.abs(wrapA(g.rotation.y-yaw[i])));lean=Math.max(lean,Math.abs(g.userData.body.rotation.x-tilt[i]))}
+   last[i].copy(p);yaw[i]=g.rotation.y;tilt[i]=g.userData.body.rotation.x;if(g.userData.grooming)groomed++
+   const y=deck(p);if(Math.abs(p.y-y)<.01){if(!up[i]){up[i]=true;climbs++}}else if(p.y<y-1&&up[i]){up[i]=false;downs++}
+   assert.ok([p.x,p.y,p.z,g.rotation.y].every(Number.isFinite),label+' lost its place')
+ })
+ console.log(label+':',A.length,'animals, up',climbs,'down',downs,'largest step',step.toFixed(3),'turn',turn.toFixed(3),'lean',lean.toFixed(3),'grooming s',groomed/60|0)
+ assert.ok(climbs>3&&downs>2,label+' climbs up and down')
+ assert.ok(step<.13&&turn<.13&&lean<.2,label+' jumped')
+ return groomed
+}
+const ANDEAN_YARD=[[55,161],[80,134],[65,121],[43,138],[55,161]]
+const BONOBO_YARD=[[-77.3,343.7],[-80.6,350.1],[-79.4,355.5],[-77.9,356.7],[-75.8,358.3],[-74.9,357.2],[-64.3,363.5],[-60.8,364.5],[-55.5,364.5],[-48.2,362.6],[-40.9,344.4],[-46.2,347.6],[-52.6,350.3],[-54.5,353.7],[-61.4,352.6],[-65.1,348.9],[-66.3,346.3],[-77.3,343.7]]
+const near=(x,z)=>x>-57&&x<-21&&z>144&&z<166
+sunBears([-39.1,H(-40)+3.6,150,-40],near)
+for(const a of ACTORS){a.g.updateMatrixWorld(true)
+ // Where the claws are, compared with the middle of the leg.
+ const claws=a.g.userData.legs.map(l=>{let x=0,n=0;l.children.forEach(m=>{const q=m.geometry.attributes.position,v=new V();m.updateMatrix();for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(m.matrix);if(v.y<-.45&&Math.hypot(v.x,v.z)>.19){x+=v.x;n++}}});return x/n})
+ console.log('Claws turned in, m:',claws.map(v=>v.toFixed(3)).join())
+ assert.ok(claws[0]>.05&&claws[1]<-.05&&claws[2]>.03&&claws[3]<-.03,'the feet turn in')}
+watch('Sun bears',()=>H(-40)+3.6,1200);nobody()
+const plats=[[-29.1,H(-30)+3.3,150,-30],[-49.1,H(-50)+4,158,-50]]
+assert.ok(watch('Macaques',(macaqueTroop(plats,near),p=>p.x>-40?plats[0][1]:plats[1][1]),1200)>60,'macaques groom');nobody()
+const frame={x:-66,z:356.5,y:H(-66),poles:[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]]}
+for(const [x,z] of [[-56,358],[-71,352]])actor(()=>apeActor(x,z,0,.62,false,true),g=>climberApe(g,BONOBO_YARD,frame,null))
+watch('Bonobos',()=>frame.y+3.08,1200)
+`,ctx)

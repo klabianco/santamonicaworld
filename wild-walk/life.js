@@ -3144,7 +3144,7 @@ function bonoboCarry(g,dt,t,c,poly){const body=g.userData.body,[al,ar,ll,lr]=g.u
    return true}
  if(c.ph==='eat'){body.rotation.z=0;body.position.x=0;const sit=Math.min(1,c.k/.6);body.rotation.x=-.75*sit;body.position.y=-.1*sit;ll.rotation.x=lr.rotation.x=-1.2*sit;al.rotation.x=.55*sit
    const r=Math.max(0,Math.sin(c.k*1.2));ar.rotation.x=(.3-2.1*r)*sit;g.userData.head.rotation.x=.25*sit
-   if(c.k>=c.end){u.food[0].visible=false;body.rotation.x=0;body.position.y=0;return false}return true}
+   if(c.k>=c.end){u.food[0].visible=false;return false}return true}
  return false}
 // The zoo describes a game "where young bonobos cover their eyes with their hands and run around chasing each other".
 // The two youngsters meet, one lays a hand over its eyes and gropes after the other on three limbs, and the other
@@ -3243,35 +3243,43 @@ function climberApe(g,poly,frame,game,me){
  if(game)game.kids[me]=g
  const ground=roamer(g,poly,{speed:.7,leg:1,swing:.4,bob:.04,pause:[5,15],graze:.2,turn:1.2,space:1.2,extra:apeLife(false)})
  const sitPose=apeLife(false),body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,s=g.scale.x
- let state='ground',timer=8+Math.random()*30,pole=null,h=0,carry=null,carryN=40+Math.random()*150
+ let state='ground',timer=8+Math.random()*30,pole=null,h=0,over=null,seat=null,look=0,carry=null,carryN=40+Math.random()*150
+ // Blend from the climb into sitting or walking.
+ let ease=1
+ const blend=(dt,pose)=>{if(ease>=1){pose();return}
+   ease=Math.min(1,ease+dt*1.2);const w=Math.min(1,dt*5+ease**3),L=g.userData.legs,x=body.rotation.x,y=body.position.y,q=L.map(l=>l.rotation.x);pose()
+   body.rotation.x=x+(body.rotation.x-x)*w;body.position.y=y+(body.position.y-y)*w;L.forEach((l,i)=>l.rotation.x=q[i]+(l.rotation.x-q[i])*w)}
  return (a,t,dt)=>{
    const p=g.position
-   if(state==='carry'){if(!bonoboCarry(g,dt,t,carry,poly)){state='ground';carry=null;carryN=120+Math.random()*240};return}
+   if(state==='carry'){let on;const was=carry.ph;blend(dt,()=>{on=bonoboCarry(g,dt,t,carry,poly)});if(carry.ph!==was)ease=0;if(!on){state='ground';ease=0;carry=null;carryN=120+Math.random()*240};return}
    if(game){
      if(me===0)bonoboGameClock(game,dt)
      g.userData.free=state==='ground'
      if(game.ph){bonoboGame(g,dt,t,game,me,poly,frame);timer=Math.max(timer,6);carryN=Math.max(carryN,20);return}
    }
-   if(state==='ground'){ground(a,t,dt);timer-=dt;carryN-=dt
-     if(carryN<=0&&timer>3){for(let i=0;i<12;i++){const an=Math.random()*6.283,L_=3+Math.random()*4,x=p.x+Math.sin(an)*L_,z=p.z+Math.cos(an)*L_;if(insideBy(x,z,poly,1.2)&&Math.hypot(x-frame.x,z-frame.z)>3.5&&Math.hypot((x+p.x)/2-frame.x,(z+p.z)/2-frame.z)>3.5){carry=g.userData.carry={ph:'pick',k:0,to:[x,z],bi:Math.random()<.5};state='carry';break}}
+   if(state==='ground'){blend(dt,()=>ground(a,t,dt));timer-=dt;carryN-=dt
+     if(carryN<=0&&timer>3){for(let i=0;i<12;i++){const an=Math.random()*6.283,L_=3+Math.random()*4,x=p.x+Math.sin(an)*L_,z=p.z+Math.cos(an)*L_;if(insideBy(x,z,poly,1.2)&&Math.hypot(x-frame.x,z-frame.z)>3.5&&Math.hypot((x+p.x)/2-frame.x,(z+p.z)/2-frame.z)>3.5){carry=g.userData.carry={ph:'pick',k:0,to:[x,z],bi:Math.random()<.5};state='carry';ease=0;break}}
        if(!carry)carryN=20;return}
      if(timer<=0){const [dx,dz]=pick(frame.poles);pole=[frame.x+dx*1.12,frame.z+dz*1.12,Math.atan2(-dx,-dz)];state='go'}
      return}
    if(state==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz)
      const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,off))
-     if(d<.15){state='up';h=0;g.rotation.y=pole[2];return}
+     if(d<.15){const o=wrapA(pole[2]-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,o))-Math.max(-1.5*dt,Math.min(1.5*dt,off));if(Math.abs(o)<.04){state='up';h=0}return}
      const v=Math.min(d,.7*dt*Math.max(.2,Math.cos(off)));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
      const ph=t*4.4;body.rotation.x*=.9;[al,ar,ll,lr].forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return}
    if(state==='up'||state==='down'){const top=frame.y+3.08-H(pole[0],pole[1]);h+=(state==='up'?1:-1)*.45*dt
      body.rotation.x+=(-1.45-body.rotation.x)*Math.min(1,dt*4);const ph=h/.35*Math.PI
      al.rotation.x=-2.7+.45*Math.sin(ph);ar.rotation.x=-2.7-.45*Math.sin(ph);ll.rotation.x=lr.rotation.x=.9+.35*Math.sin(ph+1)
-     p.set(pole[0],H(pole[0],pole[1])+Math.max(0,h)-.3*s,pole[1])
-     if(state==='up'&&h>=top){state='top';timer=12+Math.random()*30;const c=Math.atan2(frame.x-pole[0],frame.z-pole[1])
-       p.set(pole[0]+Math.sin(c)*1.1,frame.y+3.08,pole[1]+Math.cos(c)*1.1);g.rotation.y=c+Math.PI*(Math.random()-.5)}
-     if(state==='down'&&h<=0){state='ground';timer=30+Math.random()*60;p.y=H(p.x,p.z);body.rotation.x=0}
+     p.x+=(pole[0]-p.x)*Math.min(1,dt*5);p.z+=(pole[1]-p.z)*Math.min(1,dt*5);p.y=H(pole[0],pole[1])+Math.max(0,h)-.3*s*Math.min(1,Math.max(0,h)*2)
+     if(state==='up'&&h>=top){const c=Math.atan2(frame.x-pole[0],frame.z-pole[1]);seat=[pole[0]+Math.sin(c)*1.1,frame.y+3.08,pole[1]+Math.cos(c)*1.1]
+       state='over';over=overEdge([pole[0],p.y,pole[1]],seat,pole[2],-1.45,2.2,.6,false)}
+     if(state==='down'&&h<=0)state='land'
      return}
-   if(state==='top'){sitPose(g,t,dt,'look',a);g.userData.head.rotation.y=.8*Math.sin(t*.4+a.seed);timer-=dt
-     if(timer<=0){state='down';h=frame.y+3.08-H(pole[0],pole[1]);g.rotation.y=pole[2]}}
+   if(state==='land'){if(climbDown(g,H(pole[0],pole[1]),dt)){state='ground';ease=0;timer=30+Math.random()*60}return}
+   if(state==='over'){g.userData.standY=0;if(climbOver(g,over,t,dt,6)){if(over.out){state='down';h=frame.y+3.08-H(pole[0],pole[1])}else{state='top';ease=0;timer=12+Math.random()*30;look=g.rotation.y+Math.PI*(Math.random()-.5)}}return}
+   if(state==='top'){blend(dt,()=>sitPose(g,t,dt,'look',a));g.userData.head.rotation.y=.8*Math.sin(t*.4+a.seed);timer-=dt
+     const o=wrapA(look-g.rotation.y);g.rotation.y+=Math.max(-dt,Math.min(dt,o))
+     if(timer<=0){state='over';over=overEdge([pole[0],frame.y+3.08-.3*s,pole[1]],seat,pole[2],-1.45,2.4,.6,true)}}
  }
 }
 AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),poles:[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]]}
@@ -3812,6 +3820,9 @@ function bearActor(x,z,a,andean,sun,polar){
    }
  })
  g.userData.legs=[foot(body,-.21,true),foot(body,.21,true),foot(g,-.21,false),foot(g,.21,false)]
+ // A sun bear walks pigeon-toed, front feet most of all.
+ // The turn is built into the leg, so the foot still meets the ground exactly.
+ if(sun)g.userData.legs.forEach((l,i)=>{for(const m of l.children)m.geometry=m.geometry.clone().rotateY((i%2?-1:1)*(i<2?.5:.28))})
  return g
 }
 // Panda Ridge: the two giant pandas that were statues. Like real pandas they spend most of the day eating: one sits back
@@ -4818,6 +4829,31 @@ function sunBearForage(g,t,dt,mode,a){const u=g.userData,[fl,fr]=u.legs
  a.sfk=(a.sfk+dt)%7;const rake=a.sfk<3
  if(rake){a.sfr=1;fl.rotation.x=-.5+.55*Math.sin(t*8);fr.rotation.x=-.5-.55*Math.sin(t*8);u.tg.visible=false}
  else{if(a.sfr){fl.rotation.x=fr.rotation.x=0;a.sfr=0}const f=Math.max(0,Math.sin(t*19));u.tg.visible=f>.05;u.tg.scale.z=Math.max(.01,f);u.head.rotation.x+=.05*f}}
+// From the trunk onto a platform and back. The climber swings round the trunk, pulls itself over the edge and levels out.
+// It leaves tail first the same way, turning to line up before it backs off. Used by the bears, monkeys and bonobos.
+// a: place on the trunk, b: place on the platform, bow: how far round it swings, yaw: heading on the trunk.
+function overEdge(a,b,yaw,lean,dur,bow,out){const dx=b[0]-a[0],dz=b[2]-a[2],d=Math.hypot(dx,dz)||1
+ return {k:0,a,b,c:[a[0]+dx*.45-dz/d*bow,a[2]+dz*.45+dx/d*bow],yaw,lean,dur,out,by:null}}
+function climbOver(g,m,t,dt,pace){
+ const u=g.userData,p=g.position,body=u.body,e=Math.min(1,dt*6),{a,b,c}=m
+ const head=f=>Math.atan2((1-f)*(c[0]-a[0])+f*(b[0]-c[0]),(1-f)*(c[1]-a[2])+f*(b[2]-c[1]))
+ const turn=(to,v)=>{const off=wrapA(to-g.rotation.y);g.rotation.y+=Math.max(-v*dt,Math.min(v*dt,off));return Math.abs(off)}
+ u.legs.forEach((l,i)=>l.rotation.x+=(.38*Math.sin(t*pace+((i===0||i===3)?0:Math.PI))-l.rotation.x)*e)
+ u.head.rotation.x*=1-e;u.head.rotation.y*=1-e;u.over=1
+ if(u.standY!==undefined)body.position.y+=(u.standY-body.position.y)*e
+ if(m.out&&m.k===0){body.rotation.x*=1-e;if(turn(head(1),1.7)>.06||Math.abs(body.rotation.x)>.05)return false}
+ m.k=Math.min(1,m.k+dt/m.dur)
+ const q=m.out?1-m.k:m.k,f=q*q*(3-2*q),w=1-f,y=Math.min(1,f*2.4)
+ p.set(w*w*a[0]+2*w*f*c[0]+f*f*b[0],a[1]+(b[1]-a[1])*y*y*(3-2*y),w*w*a[2]+2*w*f*c[1]+f*f*b[2])
+ body.rotation.x+=(m.lean*Math.max(0,1-f*1.7)-body.rotation.x)*Math.min(1,dt*9)
+ const on=Math.min(1,f*2.5);turn(m.yaw+wrapA(head(f)-m.yaw)*on,4)
+ if(m.k<1)return false
+ u.over=0;return true
+}
+// Settle onto all fours at the foot of the trunk. Returns true when done.
+function climbDown(g,base,dt){const u=g.userData,e=Math.min(1,dt*7);u.body.rotation.x*=1-e;u.legs.forEach(l=>l.rotation.x*=1-e);g.position.y+=(base-g.position.y)*e
+ if(Math.abs(u.body.rotation.x)>.03)return false
+ u.body.rotation.x=0;g.position.y=base;return true}
 function sunBears(plat,inH){
  const [px,py,pz,poleX]=plat,poly=[[-57,144],[-21,144],[-21,166],[-36,166],[-36,169.8],[-43,169.8],[-43,166],[-57,166],[-57,144]],pole=[poleX-.35,pz],base=H(...pole)
  const shared={on:false}
@@ -4829,24 +4865,27 @@ function sunBears(plat,inH){
    const hold={},a=actor(()=>bearActor(x,z,yaw??Math.random()*6.3,false,true),g=>{
      const o=bearRoam(true);o.spot=null;delete o.spot;o.speed=.6;o.pause=[5,15];{const ex=o.extra;o.extra=(g,t,dt,mode,a)=>{if(ex)ex(g,t,dt,mode,a);sunBearForage(g,t,dt,mode,a)}}
      const ground=roamer(g,poly,o),body=g.userData.body,[fl,fr,bl,br]=g.userData.legs,head=g.userData.head
-     let mode='ground',left=20+Math.random()*40,h=0
+     let mode='ground',left=20+Math.random()*40,h=0,over=null,look=0
      return (a,t,dt)=>{
        const p=g.position;left-=dt
-       if(mode==='ground'){ground(a,t,dt);if(left<=0){if(!shared.on){shared.on=true;mode='go'}else left=20}return}
+       if(mode==='ground'){ground(a,t,dt);if(left<=0){if(shared.on)left=20;else if(Math.abs(body.rotation.x)>.03||Math.abs(body.position.y-.45)>.03)left=.3;else{shared.on=true;mode='go'}}return}
        if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,off))
-         if(d<.15){mode='up';h=0;g.rotation.y=Math.PI/2;return}
+         if(d<.15){const o=wrapA(Math.PI/2-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,o))-Math.max(-1.5*dt,Math.min(1.5*dt,off));if(Math.abs(o)<.04){mode='up';h=0}return}
          const v=Math.min(d,.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
          const ph=t*4.5;[fl,fr,bl,br].forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+((i===0||i===1)?0:Math.PI)+(i%2)*.4));return}
        if(mode==='up'||mode==='down'){const top=py-base-.1;h+=(mode==='up'?1:-1)*.35*dt
          body.rotation.x+=(-1.4-body.rotation.x)*Math.min(1,dt*4);const ph=h/.3*Math.PI
          fl.rotation.x=1.6+.5*Math.sin(ph);fr.rotation.x=1.6-.5*Math.sin(ph);bl.rotation.x=br.rotation.x=.5+.3*Math.sin(ph+1)
-         p.set(pole[0],base+Math.max(0,h)-.2,pole[1])
-         if(mode==='up'&&h>=top){mode='top';left=30+Math.random()*60;p.set(px,py,pz);body.rotation.x=0;g.rotation.y=Math.random()*6.3}
-         if(mode==='down'&&h<=0){mode='ground';left=40+Math.random()*60;shared.on=false;body.rotation.x=0;p.y=base}
+         p.x+=(pole[0]-p.x)*Math.min(1,dt*5);p.z+=(pole[1]-p.z)*Math.min(1,dt*5);p.y=base+Math.max(0,h)-.2*Math.min(1,Math.max(0,h)*2)
+         if(mode==='up'&&h>=top){mode='over';over=overEdge([pole[0],p.y,pole[1]],[px,py,pz],Math.PI/2,-1.4,3.4,1.15,false)}
+         if(mode==='down'&&h<=0)mode='land'
          return}
-       if(mode==='top'){body.position.y+=(.27-body.position.y)*Math.min(1,dt*2);fl.rotation.x=-1.3;fr.rotation.x=-1.3;bl.rotation.x=-1.2;br.rotation.x=.4+.1*Math.sin(t*.8)
-         head.rotation.y=.8*Math.sin(t*.3+a.seed);head.rotation.x=.1
-         if(left<=0){body.position.y=.45;mode='down';h=py-base-.1;g.rotation.y=Math.PI/2;p.set(pole[0],py-.2,pole[1])}}
+       if(mode==='land'){if(climbDown(g,base,dt)){mode='ground';left=40+Math.random()*60;shared.on=false}return}
+       if(mode==='over'){g.userData.standY=.45;if(climbOver(g,over,t,dt,5)){if(over.out){mode='down';h=py-base-.1}else{mode='top';left=30+Math.random()*60;look=g.rotation.y+(Math.random()-.5)*2.4}}return}
+       if(mode==='top'){{const e=Math.min(1,dt*2.5),to=(o,k,v)=>o[k]+=(v-o[k])*e;to(body.position,'y',.27);to(body.rotation,'x',0);to(fl.rotation,'x',-1.3);to(fr.rotation,'x',-1.3);to(bl.rotation,'x',-1.2);to(br.rotation,'x',.4+.1*Math.sin(t*.8))
+         to(head.rotation,'y',.8*Math.sin(t*.3+a.seed));to(head.rotation,'x',.1)}
+         const o=wrapA(look-g.rotation.y);g.rotation.y+=Math.max(-.6*dt,Math.min(.6*dt,o))
+         if(left<=0){mode='over';over=overEdge([pole[0],py-.3,pole[1]],[px,py,pz],Math.PI/2,-1.4,3.8,1.15,true)}}
      }
    })
  }
@@ -4897,15 +4936,18 @@ function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
 // part. Estimates: how often (each monkey tries every 1-3 minutes), how long, the poses; no turn-taking.
 function monkeyGroomPair(m,t,dt){const g=m.g,G=m.gr,o=G.o.g,p=g.position,body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs,e=Math.min(1,dt*3)
  if(G.lead){const q=o.position,bk=o.rotation.y,tx=q.x-Math.sin(bk)*.42,tz=q.z-Math.cos(bk)*.42,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)
-   if(!G.on){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*6);const v=Math.min(d,.7*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}p.y=(m.floor||H)(p.x,p.z)
+   if(!G.on){const o=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-5*dt,Math.min(5*dt,o));const v=Math.min(d,.7*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}p.y=(m.floor||H)(p.x,p.z)
      const ph=t*8;fl.rotation.x=fr.rotation.x=.5*Math.sin(ph);bl.rotation.x=br.rotation.x=-.5*Math.sin(ph);if(d<.03||(G.go-=dt)<0)G.on=1;return}
-   g.rotation.y+=wrapA(bk-g.rotation.y)*Math.min(1,dt*4)}
+   g.rotation.y+=Math.max(-5*dt,Math.min(5*dt,wrapA(bk-g.rotation.y)*Math.min(1,dt*20)))}
  if(!G.on)return
+ // Both stand up again before they go their ways.
+ if(G.out){G.w-=dt*2.2;const w=Math.max(0,G.w);p.y=(m.floor||H)(p.x,p.z)-.2*w;for(const l of g.userData.legs)l.rotation.x*=1-Math.min(1,dt*7);body.rotation.x*=1-Math.min(1,dt*7);head.rotation.x*=1-e;head.rotation.y*=1-e
+   if(w===0&&Math.abs(body.rotation.x)<.03){m.gr=null;body.rotation.x=0}return}
  G.k+=dt;G.w=Math.min(1,(G.w||0)+dt*1.5);p.y=(m.floor||H)(p.x,p.z)-.2*G.w;body.rotation.x+=((G.lead?-.85:-.75)-body.rotation.x)*e;bl.rotation.x+=(-1.3-bl.rotation.x)*e;br.rotation.x=bl.rotation.x
  if(G.lead){const c=Math.sin(t*5);fl.rotation.x+=(-.7+.3*c-fl.rotation.x)*e;fr.rotation.x+=(-.7-.3*c-fr.rotation.x)*e;head.rotation.x+=(.55-head.rotation.x)*e;head.rotation.y=.25*Math.sin(t*.7);g.userData.grooming=1}
  else{fl.rotation.x+=(.75-fl.rotation.x)*e;fr.rotation.x=fl.rotation.x;head.rotation.x+=(.6-head.rotation.x)*e;head.rotation.y*=.95;g.userData.groomed=1}
  g.userData.tail.rotation.x=-.6
- if(G.k>=G.dur){for(const x of [m,G.o]){x.gr=null;const u=x.g.userData;u.grooming=u.groomed=0;u.body.rotation.x=0;x.g.position.y=H(x.g.position.x,x.g.position.z);u.head.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0)}}}
+ if(G.k>=G.dur){G.out=1;g.userData.grooming=g.userData.groomed=0}}
 // A monkey stands still and watches an otter come up, then lowers its face to the otter's nose and reaches out a hand.
 // me.meet = {at:[x,z] of the otter, k: how close to touching, 0 to 1, done}. Sources: habitats/swamp-monkeys-otters.md.
 function monkeyMeet(me,t,dt){const g=me.g,m=me.meet,u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*4)
@@ -4925,7 +4967,7 @@ function macaqueTroop(plats,inH,o={}){
  for(const [x,z] of starts)actor(()=>(o.build||macaqueActor)(x,z,Math.random()*6.3),g=>{
    const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot,ground:o.floor})
    const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
-   let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0
+   let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0,over=null,aim=0
    const me={g,floor,gr:null,gn:15+Math.random()*30,get mode(){return mode}};troop.push(me)
    return (a,t,dt)=>{
      const p=g.position;left-=dt
@@ -4938,20 +4980,23 @@ function macaqueTroop(plats,inH,o={}){
      if(mode==='ground'){ground(a,t,dt);if(left<=0){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
      const pole=[pl[3]-.18,pl[4]??pl[2]]
      if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
-       if(d<.1){mode='up';h=0;base=H(...pole);g.rotation.y=Math.PI/2;return}
+       if(d<.1){const o=wrapA(Math.PI/2-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,o))-Math.max(-4*dt,Math.min(4*dt,off));if(Math.abs(o)<.07){mode='up';h=0;base=H(...pole)}return}
        const v=Math.min(d,1.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=floor(p.x,p.z)
        const ph=t*11;fl.rotation.x=fr.rotation.x=.6*Math.sin(ph);bl.rotation.x=br.rotation.x=-.6*Math.sin(ph);body.position.y=.3+.03*Math.abs(Math.sin(ph));look(g,t,dt,'walk',a);return}
      if(mode==='up'||mode==='down'){const top=pl[1]-base-.05;h+=(mode==='up'?1.1:-.9)*dt
        body.rotation.x+=(-1.45-body.rotation.x)*Math.min(1,dt*6);const ph=h/.18*Math.PI
        fl.rotation.x=2.6+.5*Math.sin(ph);fr.rotation.x=2.6-.5*Math.sin(ph);bl.rotation.x=.9+.4*Math.sin(ph+1);br.rotation.x=.9-.4*Math.sin(ph+1)
-       p.set(pole[0],base+Math.max(0,h)-.15,pole[1])
-       if(mode==='up'&&h>=top){mode='top';left=15+Math.random()*30;p.set(pl[0],pl[1],pl[2]);g.rotation.y=Math.random()*6.3}
-       if(mode==='down'&&h<=0){mode='ground';left=20+Math.random()*40;busy.delete(pl);body.rotation.x=0;[fl,fr,bl,br].forEach(l=>l.rotation.x=0);p.y=base}
+       p.x+=(pole[0]-p.x)*Math.min(1,dt*8);p.z+=(pole[1]-p.z)*Math.min(1,dt*8);p.y=base+Math.max(0,h)-.15*Math.min(1,Math.max(0,h)*2)
+       if(mode==='up'&&h>=top){mode='over';over=overEdge([pole[0],p.y,pole[1]],[pl[0],pl[1],pl[2]],Math.PI/2,-1.45,1.3,.85,false)}
+       if(mode==='down'&&h<=0)mode='land'
        return}
+     if(mode==='land'){if(climbDown(g,base,dt)){mode='ground';left=20+Math.random()*40;busy.delete(pl)}return}
+     if(mode==='over'){g.userData.standY=.3;if(climbOver(g,over,t,dt,11)){if(over.out){mode='down';h=pl[1]-base-.05}else{mode='top';left=15+Math.random()*30;aim=g.rotation.y+(Math.random()-.5)*4}}return}
      if(mode==='top'){body.rotation.x+=(-.9-body.rotation.x)*Math.min(1,dt*3);bl.rotation.x=br.rotation.x=-1.3
        const groom=Math.sin(t*.4+a.seed)>.3;fl.rotation.x=groom?1.6+.3*Math.sin(t*6):.9;fr.rotation.x=.9
        head.rotation.y=groom?.2:.8*Math.sin(t*.5+a.seed);head.rotation.x=groom?.6:0;g.userData.tail.rotation.x=-.6
-       if(left<=0){head.rotation.x=0;mode='down';h=pl[1]-base-.05;g.rotation.y=Math.PI/2;p.set(pole[0],pl[1]-.2,pole[1])}}
+       const o=wrapA(aim-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,o))
+       if(left<=0){mode='over';over=overEdge([pole[0],pl[1]-.2,pole[1]],[pl[0],pl[1],pl[2]],Math.PI/2,-1.45,1.5,.85,true)}}
    }
  })
 }

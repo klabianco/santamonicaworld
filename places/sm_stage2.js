@@ -1545,7 +1545,20 @@ export function* buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mat
     add(new THREE.BoxGeometry(4.4, .02, 11), 0xc8ad83, s, t, .02); }
   yield;
   // the Idaho Gate (1912): two rough fieldstone pillars with brick caps either side of the path in from Idaho Ave
-  { const t = XST.idaho - 14, s = parkCurb(t) - 3; for (const dt of [-2.2, 2.2]){ add(new THREE.CylinderGeometry(.7, .8, 2.6, 7), 0x8f8578, s, t + dt, 1.3, 0, .3); add(new THREE.BoxGeometry(1.5, .3, 1.5), 0x9c4a32, s, t + dt, 2.75); } }
+  /* From Commons photos (Santa Monica and Venice, Sept 2022, 152, 164 and 165): square pillars of big rounded gray fieldstones, wide at the foot
+     and tapering up; a ring of jutting red bricks near the top, a short brick head with a dark square plaque on each face, and a sloped brick cap.
+     The inner pair is tied by a dark timber beam that runs through both heads; a third pillar stands alone nearer the curb.
+     (Guesses: the spacing, the lone pillar's spot, the heights, about 3.2 m by the people beside them.) */
+  { const t = XST.idaho - 14, s = parkCurb(t) - 7, brick = mat(0x7a3526), dark = mat(0x4b3a2c);
+    const fs = canvasTex(256, 256, (x, w, h) => { const r = mulberry(1912); x.fillStyle = '#6e6a63'; x.fillRect(0, 0, w, h); const C = ['#a8a59c', '#bdb8ac', '#8f8c85', '#c9c2b2', '#9a958a', '#b3ab9c'];
+      for (let y = 10; y < h + 20; y += 30) for (let xx = (y/30 % 2)*18 - 10; xx < w + 20; xx += 36){ x.fillStyle = C[(r()*C.length) | 0]; x.beginPath(); x.ellipse(xx + r()*8, y + r()*6, 15 + r()*5, 11 + r()*4, r()*.6 - .3, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.ellipse(xx + r()*4 - 3, y - 4, 8, 4, 0, 0, TAU); x.fill(); } });
+    fs.wrapS = fs.wrapT = THREE.RepeatWrapping; fs.repeat.set(2, 2.2); const stoneM = new THREE.MeshStandardMaterial({ map: fs, roughness: .95 });
+    const sq = (rt, rb, h) => { const ge = new THREE.CylinderGeometry(rt*Math.SQRT2, rb*Math.SQRT2, h, 4); ge.rotateY(Math.PI/4); return ge; };
+    const pillar = (ps, pt) => { add(sq(.42, .68, 2.3), 0, ps, pt, 1.15, 0, 0, 0, stoneM); add(new THREE.BoxGeometry(1.02, .16, 1.02), 0, ps, pt, 2.36, 0, 0, 0, brick); add(sq(.42, .44, .56), 0, ps, pt, 2.72, 0, 0, 0, brick);
+      for (const [a, b, ry] of [[.45, 0, Math.PI/2], [-.45, 0, Math.PI/2], [0, .45, 0], [0, -.45, 0]]) add(new THREE.BoxGeometry(ry ? .03 : .3, .3, ry ? .3 : .03), 0, ps + a, pt + b, 2.72, 0, 0, 0, dark);
+      add(new THREE.BoxGeometry(1.08, .14, 1.08), 0, ps, pt, 3.07, 0, 0, 0, brick); add(sq(.05, .5, .22), 0, ps, pt, 3.25, 0, 0, 0, brick); addSolid(ps, pt, .65); };
+    for (const dt of [-1.35, 1.35]) pillar(s, t + dt); add(new THREE.BoxGeometry(.22, .3, 4.4), 0, s, t, 2.7, 0, 0, 0, dark);
+    pillar(parkCurb(t + 7) - 3, t + 7); }
   // the Rose Garden past Montana: half rings of rose beds, paths out like spokes, the bronze bust of Arcadia Bandini de Baker
   { const tc = XST.montana - 122, f = fenceS(tc, 1), sc = isNaN(f) ? parkCurb(tc) - 34 : f + 6, R = mulberry(41), roses = [0xd81b60, 0xf06292, 0xffffff, 0xfdd835, 0xe53935, 0xff8a65], rose = new THREE.SphereGeometry(.13, 6, 5), bush = new THREE.SphereGeometry(.35, 7, 5);
     for (const rad of [6, 10, 14, 17.5]) for (let a = -Math.PI/2 + .12; a < Math.PI/2 - .1; a += .2){ if (Math.abs(((a + Math.PI/2) % .6) - .3) < .09) continue; const s = sc + Math.cos(a)*rad, t = tc + Math.sin(a)*rad;
@@ -1668,10 +1681,18 @@ export function* buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mat
   yield;
     spot(sc + 1.7, tc + 1.7, 3.4, '♟️ The chess tables', '♟️ Chess in the park', 'Sit down at a stone table: the board is built right in. Players meet here to play in the sea breeze'); }
   yield;
-  // Gestation III (Baile Oakes): a wooden sphere-like sculpture at the end of Palisades Ave, lined up with the winter-solstice sunset (its look is a guess from descriptions)
-  { const t = XST.palisades - 4, f = fenceS(t, 1), s = isNaN(f) ? parkCurb(t) - 26 : f + 4, wood = std(0x8a6340, .8);
-    add(new THREE.CylinderGeometry(.6, .7, .6, 12), 0x9a948a, s, t, .3); for (let k = 0; k < 7; k++){ const r = new THREE.Mesh(new THREE.TorusGeometry(1.1, .09, 6, 28), wood); r.position.set(...P3(s, t, landH(s, t) + 1.75)); r.rotation.set(Math.PI/2, k/7*Math.PI, 0); grp.add(r); }
-    addSolid(s, t, 1.1); spot(s + 1.8, t, 2.4, '🌅 Gestation III', '🌅 Gestation III', 'A wooden sculpture by Baile Oakes, lined up with where the sun sets on the shortest day of the year'); }
+  // Gestation III (Baile Oakes, 1990): a cedar sculpture lined up with the winter-solstice sunset
+  //   Rebuilt from a Commons photo (Sept 2022, 163) and its OpenStreetMap point (between Montana and Palisades Ave, by the bluff fence, just south of the
+  //   Rose Garden): a ball about 3.3 m tall of curved dark cedar staves meeting top and bottom, with a slice open on one side so you can step in.
+  //   (Guesses: which way the opening faces, the gap's width.)
+  { const t = XST.montana - 103, s = 354.5, gap = 1.5;   // (s, t: the OSM point through geoToGame)
+   
+    const rib = canvasTex(512, 32, (x, w, h) => { x.fillStyle = '#4a4038'; x.fillRect(0, 0, w, h); for (let k = 0; k < 48; k++){ const x0 = k*w/48; x.fillStyle = '#2a241f'; x.fillRect(x0, 0, 2.5, h); x.fillStyle = 'rgba(160,140,115,.25)'; x.fillRect(x0 + 4, 0, 2, h); } });
+    rib.wrapS = THREE.RepeatWrapping; const outM = new THREE.MeshStandardMaterial({ map: rib, roughness: .85 }), inM = new THREE.MeshStandardMaterial({ color: 0x2c2520, roughness: .95, side: THREE.BackSide });
+    const geo = new THREE.SphereGeometry(1.68, 40, 20, Math.PI + gap/2, TAU - gap), A = new THREE.Vector3(...P3(s, t, 0)), B = new THREE.Vector3(...P3(s + 1, t, 0)), ry = Math.atan2(-(B.z - A.z), B.x - A.x);
+    for (const m of [outM, inM]){ const me = add(geo, 0, s, t, 1.55, 0, ry, 0, m); me.scale.set(1.04, .97, .92); }
+    for (const k of [-1, 1]) addSolid(s - .5, t + k*1.05, .75); addSolid(s - 1.25, t, .6);
+    spot(s + 1.4, t, 2.6, '🌅 Gestation III', '🌅 Gestation III', 'Baile Oakes carved it from cedar in 1990. It points at the winter solstice sunset.'); }
   // the totem pole at Ocean and San Vicente (given to the city in 1926; carved about 1925, said to be Tlingit work from Alaska): a wolf at the bottom
   //   (runners tap its nose for luck), a bear, a fish and a raven on top, about 5.5 m tall. (Its paint colors aren't documented: classic black, red and blue-green on cedar is a guess.)
   { const t = northT(9) + 6, s = parkS(t, 5, 2), cedar = 0x8a5a3a, tex = canvasTex(256, 1024, (x, w, h) => { x.fillStyle = '#8a5a3a'; x.fillRect(0, 0, w, h);

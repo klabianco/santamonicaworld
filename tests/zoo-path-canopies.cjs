@@ -29,11 +29,14 @@ program.push(`{
  let t=0,distance=0,missing=0,peak=0
  gameHost={zooHour:21}
  habitatTime=null
+ let digs=0,sand=0,was2=root.rotation.y,spin=0,dug=null,flash=0,rise0=0
  const tick=dt=>{
    const old=root.position.clone()
    t+=dt
    for(const a of animals)a.brain(a,t,dt)
-   const {x,y,z}=root.position
+   const {x,y,z}=root.position,D=root.userData.dig
+   if(D&&!dug)digs++;dug=D;if(D)spin=Math.max(spin,Math.abs(wrapA(root.rotation.y-was2))/dt);was2=root.rotation.y
+   if(D?.sand)sand++;if(D)flash=Math.max(flash,Math.abs(y-rise0)/dt);rise0=y
    jump=Math.max(jump,bg.position.distanceTo(was)/dt);was.copy(bg.position);seen.add(bg.userData.perch)
    close=Math.min(close,Math.hypot(was.x-x,was.z-z));const up=was.y-H(was.x,was.z)-.2;low=Math.min(low,up);high=Math.max(high,up)
    if(bg.userData.perch==='run'&&!fennecClear(was.x,was.z,was.x,was.z))missing++
@@ -55,6 +58,11 @@ program.push(`{
  habitatTime=null
  for(let i=0;i<900;i++)tick(1/30)
  for(let i=0;i<9000&&!(bg.position.distanceTo(perch)<.01&&seen.has('bask')&&seen.has('lie'));i++)tick(1/30)
+ for(let i=0;i<9000&&digs<3;i++)tick(1/30)
+ console.log('Digging spells',digs,'with sand flying',(sand/30).toFixed(1),'s, fastest turn',spin.toFixed(2),'rad/s, body rise',flash.toFixed(2),'m/s')
+ assert.ok(digs>2&&sand>300&&spin<2.3&&flash<.3,'He digs by day')
+ for(let i=0;i<900&&root.userData.dig;i++)tick(1/30)
+ assert.ok(!root.userData.dig&&root.userData.body.rotation.x===0&&root.children.every(m=>!m.isPoints),'Sand cleared away')
  console.log('Brother: back on the planter within',bg.position.distanceTo(perch).toFixed(3),'fastest',jump.toFixed(2),'m/s, closest to the other fox',close.toFixed(2),'height',low.toFixed(2),'to',high.toFixed(2),[...seen].join(' '))
  assert.ok(bg.position.distanceTo(perch)<.02&&jump<4.5&&close>.33&&low>-.03,'Brother climbs down and back')
  for(const s of ['run','hop','watch','bask','lie'])assert.ok(seen.has(s),'Never '+s)

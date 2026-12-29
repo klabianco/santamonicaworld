@@ -168,6 +168,7 @@ const ZooCanopies=(()=>{
      [222.4,450.45,.82],[222.5,447.84,1.28]])fan(x,H(x,z),z,r,true)
    prairieDogs([[209.86,444.07,3.1,true],[211.58,445.3,2.3,true],[209.17,446.44,1,false],
      [210.54,447.75,3.9,false],[212.1,448.97,.2,true]])
+   fennecHollow(221.15,451.2,.3)
    fennecBrother(fennecFox(221.15,451.2,.3,.2))
    const x=210.33,z=449.86,y=H(x,z)
    L(scene,bark,[x,y,z],[x,y+1.1,z],.085)

@@ -6274,7 +6274,7 @@ function gharialShoal(pool,w){
          l.set(...f.at).sub(p);const d=l.length(),v=Math.min(f.fast>0?1.7:f.cross?.42:.3,d*2);if(d>1e-4)l.multiplyScalar(v/d)
          // Give the gharials room, except the one fish that strays past.
          if(!f.cross)for(const g of big){const dx=p.x-g.position.x,dz=p.z-g.position.z,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),z=Math.max(-2,Math.min(2,dx*s+dz*c)),ex=dx-s*z,ez=dz-c*z,e=Math.hypot(ex,ez);if(e<.8&&e>.001){l.x+=ex/e*(.8-e);l.z+=ez/e*(.8-e)}}
-         f.v.lerp(l,Math.min(1,dt*(f.fast>0?9:3)))
+         l.clampLength(0,2);f.v.lerp(l,Math.min(1,dt*(f.fast>0?9:3)))
          const x=p.x+f.v.x*dt,z=p.z+f.v.z*dt;if(wet(x,z)){p.x=x;p.z=z}else if(!f.cross)f.at=null
          p.y=Math.max(H(p.x,p.z)+.07,Math.min(w-.07,p.y+f.v.y*dt));const g=Math.hypot(f.v.x,f.v.z);f.roll*=1-Math.min(1,dt*6)
          if(g>.02)f.yaw+=wrapA(Math.atan2(f.v.x,f.v.z)-f.yaw)*Math.min(1,dt*8);f.pit+=(Math.max(-.6,Math.min(.6,-Math.atan2(f.v.y,g+.05)))-f.pit)*Math.min(1,dt*5)}
@@ -6287,12 +6287,15 @@ function gharialLie(pool,w){let best=null
    if(![-2.1,-1,0,1,2.1].every(k=>insideBy(x+s*k,z+c*k,pool,.35)&&H(x+s*k,z+c*k)<w-.4))continue
    const N=nearest(x,z),d=N?.d??9,side=N?Math.abs(Math.sin(a-Math.atan2(N.X-x,N.Z-z))):1,k=d+3*(1-side)+Math.random()*1.5;if(!best||k<best[1])best=[[x,z,a],k]}
  return best&&best[0]}
-function gharialSplash(g){const n=26,geo=new T.BufferGeometry(),at=new Float32Array(n*3),v=[];geo.setAttribute('position',new T.BufferAttribute(at,3))
- const pts=new T.Points(geo,new T.PointsMaterial({color:'#dff0ea',size:.045,transparent:true,opacity:.85,depthWrite:false}));pts.visible=false;pts.frustumCulled=false;scene.add(pts)
- const ring=new T.Mesh(new T.RingGeometry(.9,1,40),new T.MeshBasicMaterial({color:'#e8f5ef',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring)
- let k=9
- return {go(x,y,z){k=0;for(let i=0;i<n;i++){const a=Math.random()*6.283,r=.3+Math.random()*1.1;at[i*3]=x;at[i*3+1]=y;at[i*3+2]=z;v[i]=[Math.cos(a)*r,1+Math.random()*1.9,Math.sin(a)*r]}ring.position.set(x,y+.012,z);pts.visible=ring.visible=true},
-   step(dt,y){if(k>2.4){pts.visible=ring.visible=false;return}k+=dt;const s=.15+k*.5;ring.scale.set(s,s,1);ring.material.opacity=Math.max(0,.5*(1-k/2.4))
+// Splash drops and a ring that stay put in the world. They live under the animal only while they show, then are freed.
+function gharialSplash(g){const n=26,v=[];let f=null,at,geo,pts,ring,k=0
+ return {go(x,y,z){if(!f){f=new T.Group();f.matrixAutoUpdate=false;at=new Float32Array(n*3);geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(at,3))
+     pts=new T.Points(geo,new T.PointsMaterial({color:'#dff0ea',size:.045,transparent:true,opacity:.85,depthWrite:false}));pts.frustumCulled=false
+     ring=new T.Mesh(new T.RingGeometry(.9,1,40),new T.MeshBasicMaterial({color:'#e8f5ef',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;f.add(pts,ring);g.add(f)}
+     k=0;pts.visible=true;for(let i=0;i<n;i++){const a=Math.random()*6.283,r=.3+Math.random()*1.1;at[i*3]=x;at[i*3+1]=y;at[i*3+2]=z;v[i]=[Math.cos(a)*r,1+Math.random()*1.9,Math.sin(a)*r]}ring.position.set(x,y+.012,z)},
+   step(dt,y){if(!f)return;if(k>2.4){g.remove(f);for(const m of f.children){m.geometry.dispose();m.material.dispose()}f=null;return}
+     g.updateMatrixWorld();f.matrix.copy(g.matrixWorld).invert();f.matrixWorldNeedsUpdate=true
+     k+=dt;const s=.15+k*.5;ring.scale.set(s,s,1);ring.material.opacity=Math.max(0,.5*(1-k/2.4))
      for(let i=0;i<n;i++){v[i][1]-=9.8*dt;for(let j=0;j<3;j++)at[i*3+j]+=v[i][j]*dt;if(at[i*3+1]<y)at[i*3+1]=y-1}geo.attributes.position.needsUpdate=true;if(k>1)pts.visible=false}}}
 // One spell of hunting: turn and sink, lie still, strike when the fish is beside the jaws, then swallow it or lose it.
 function gharialHunt(g,t,dt,w,shoal,splash){const u=g.userData,h=u.hunt,p=g.position,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},ease=(o,k,v,r)=>o[k]+=(v-o[k])*Math.min(1,dt*r)
@@ -7914,12 +7917,50 @@ function fennecBrother(first){
      look+=((mode==='bask'?Math.max(-1,Math.min(1,wrapA(sun-face))):lookT)-look)*Math.min(1,dt*(mode==='bask'?1.2:5))
      h.rotation.y=look;h.rotation.x+=(.55*sm(sit)+(mode==='bask'?-.3+.02*Math.sin(t*1.9):.08)-h.rotation.x)*e
      u.body.scale.x=1+.025*Math.sin(t*2.4)}})}
+// Digging: up on its feet, chest low and nose in the hollow, the forepaws go in turn and fling sand out behind. It stops to
+// listen, digs again, then turns round and lies down where it dug. Sources and guesses are in habitats/fennec-fox.md.
+const FENNEC_DIG=1.45
+function fennecSand(g){const n=130,at=new Float32Array(n*3).fill(-9),v=[],geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(at,3))
+ const m=new T.Points(geo,new T.PointsMaterial({color:'#e6cc96',size:.032}));m.frustumCulled=false;g.add(m);let i=0,due=0
+ return {step(dt,on){if(on)for(due+=dt*110;due>=1;due--){i=(i+1)%n;at[i*3]=(Math.random()-.5)*.12;at[i*3+1]=-.07;at[i*3+2]=.02;v[i]=[(Math.random()-.5)*1.1,1.3+Math.random()*1.5,-1.4-Math.random()*1.9]}
+     for(let k=0;k<n;k++){const q=v[k];if(!q)continue;q[1]-=15*dt;for(let j=0;j<3;j++)at[k*3+j]+=q[j]*dt;if(at[k*3+1]<-.085){at[k*3+1]=-.085;q[0]=q[2]=0;q[1]=0;q[3]=(q[3]||0)+dt;if(q[3]>2.5){at[k*3+1]=-9;v[k]=null}}}
+     geo.attributes.position.needsUpdate=true},
+   free(){g.remove(m);geo.dispose();m.material.dispose()}}}
+// The scrape itself: darker, damper sand with loose sand banked round the far side.
+function fennecHollow(x,z,a){const d=a+FENNEC_DIG,s=Math.sin(d),c=Math.cos(d),at=(f,r)=>[x+s*f+c*r,z+c*f-s*r],put=(col,f,r,w,h,l)=>{const [X,Z]=at(f,r),m=B(scene,col,X,H(X,Z)+.2,Z,w,h,l,round);m.rotation.y=d}
+ put('#b0905c',.13,0,.115,.012,.15);put('#94764a',.14,0,.075,.017,.1)
+ // Low, overlapping crumbs of sand: a bank round the far side and a spread fan behind.
+ for(let i=0;i<15;i++){const b=(i-7)*.23,w=.035+.012*(i*7%3);put(i%3?'#c9b07c':'#bfa470',.13+.17*Math.cos(b),.145*Math.sin(b),w,.007+.004*(i*5%3),w*.9)}
+ for(let i=0;i<26;i++){const q=.2+.42*((i*7%26)/26),b=((i*11%26)/26-.5)*.9,w=.03+.016*(i%3);put(i%3?'#cbb27e':'#c1a672',-q*Math.cos(b),q*Math.sin(b),w,.006+.003*(i%2),w*1.2)}}
+function fennecDig(g,t,dt,home,gy){const u=g.userData,D=u.dig,p=g.position,h=u.head,b=u.body,e=Math.min(1,dt*6),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ D.k+=dt;const stop=D.quit||fennecAwake()
+ const turn=to=>{const off=wrapA(to-g.rotation.y);g.rotation.y+=Math.max(-2.2*dt,Math.min(2.2*dt,off));return Math.abs(off)>.01}
+ let low=0,digging=false,step=false
+ if(D.at==='up'){u.st=Math.min(1,u.st+dt/.7);if(u.st>=1&&!(step=turn(home[2]+FENNEC_DIG))){D.at='dig';D.k=0;D.for=2.2+Math.random()*1.6}if(stop)D.at='down'}
+ else if(D.at==='dig'){low=1;digging=D.k>.45;if(D.k>D.for||stop){D.at='listen';D.k=0;D.for=1.1+Math.random()*1.3;D.n--}}
+ else if(D.at==='listen'){low=.25;if(D.k>D.for||stop){D.at=D.n>0&&!stop?'dig':'down';D.k=0;D.for=2.2+Math.random()*1.6}}
+ else if(!(D.low>.01)&&!(step=turn(stop?g.rotation.y:home[2]))){if(stop)u.st=1;else u.st=Math.max(0,u.st-dt/.8)}
+ D.low=(D.low||0)+(low-(D.low||0))*Math.min(1,dt*5);if(D.low<.01&&!low)D.low=0
+ const s=sm(u.st),a=.4*D.low,c=Math.cos(a),n=Math.sin(a),w=D.w=(D.w||0)+((digging?1:0)-(D.w||0))*Math.min(1,dt*9);D.ph=(D.ph||0)+dt*27
+ p.y=gy(p.x,p.z)+.09*s*g.scale.y;for(const l of u.legs){l.visible=s>.05;l.scale.y=Math.max(.05,s)}for(const q of u.paws)q.visible=s<.5
+ const gait=step?.35*Math.sin(t*13):0;for(const [i,l] of u.legs.entries())if(i>1)l.rotation.z=(i-2.5)*.5*D.low
+ u.legs.forEach((l,i)=>l.rotation.x+=((i===0||i===3?gait:-gait)-l.rotation.x)*Math.min(1,dt*14));mammalStep(u.legs,step,.35,.018,.09)
+ b.rotation.x=a;b.position.set(0,.1-.1*c-.12*n,-.12-.1*n+.12*c)
+ if(D.low>0)u.legs.slice(0,2).forEach((l,i)=>{l.position.y+=(.1+.06*c-.238*n-.16)*D.low;l.position.z=.118+(.06*n+.238*c-.238)*D.low;l.rotation.x=(-.45+.62*Math.sin(D.ph+i*Math.PI))*w+l.rotation.x*(1-w)})
+ else for(const l of u.legs.slice(0,2))l.position.z=.118
+ u.tail.rotation.x=-.25*D.low;const up=D.at==='listen'
+ h.rotation.x+=((up?-.3:low?.42+.05*Math.sin(D.ph)*w:.05)-h.rotation.x)*e;h.rotation.y+=((up?.5*Math.sin(D.k*2.2+D.n):0)-h.rotation.y)*e
+ if(digging&&!D.sand)D.sand=fennecSand(g);D.sand?.step(dt,digging)
+ if(D.at==='down'&&(stop?!D.low:u.st<=0)){D.sand?.free();u.dig=null;b.rotation.x=0;b.position.set(0,0,0);u.tail.rotation.x=0}
+}
 function fennecFox(x,z,a,floor=0){
  return actor(()=>fennecActor(x,H(x,z)+floor,z,a),
-  g=>{const u=g.userData,h=u.head,home=[g.position.x,g.position.z,g.rotation.y],y0=g.position.y-H(x,z),gy=(X,Z)=>H(X,Z)+y0;let gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
+  g=>{const u=g.userData,h=u.head,home=[g.position.x,g.position.z,g.rotation.y],y0=g.position.y-H(x,z),gy=(X,Z)=>H(X,Z)+y0;let dig=12+Math.random()*25,gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
    return (A,t,dt)=>{const e=Math.min(1,dt*3)
      en-=dt;if(en<=0){en=2+Math.random()*5;const i=Math.random()<.5?0:1;earT[i]=(i?1:-1)*(Math.random()*.7-.2)}
      for(let i=0;i<2;i++){ear[i]+=(earT[i]-ear[i])*Math.min(1,dt*6);u.ears[i].rotation.y=ear[i]}
+     if(u.dig){fennecDig(g,t,dt,home,gy);return}
+     dig-=dt;if(dig<=0&&gt<0&&!u.awake){dig=50+Math.random()*60;gn=Math.max(gn,12);u.dig={at:'up',k:0,n:3+Math.floor(Math.random()*3)}}
      if(fennecRun(g,u,t,dt,home,gy)){if(gt>=0){gt=-1;gn=30+Math.random()*40;for(const p of u.paws){p.rotation.x=0;p.rotation.z=0}h.rotation.z=0}return}
      h.scale.y=1+.03*Math.sin(t*2.4)
      if(gt<0){gn-=dt;h.rotation.x+=(-.05-h.rotation.x)*e;h.rotation.y+=(.25*Math.sin(t*.13)-h.rotation.y)*e;h.rotation.z*=1-e

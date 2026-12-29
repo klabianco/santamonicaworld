@@ -44,3 +44,7 @@
 - Verified: lying still just below the surface, the wait for a passing fish, and the split-second snap.
 - Estimates: that the Zoo's gharials get live fish in the pool, the kind and number of fish, how often a strike works, tossing the fish back to swallow it (how gharials are known to eat, not in G2), the depth and colour of the water.
 - Not shown: the turtles G2 says share the habitat.
+
+### 2026-12-29: splash clean-up
+- The splash drops and ring from the hunting change stayed in memory each time the area was left and reloaded. They are now freed when the splash ends or the area unloads.
+- A fleeing fish is capped at 2 m/s.

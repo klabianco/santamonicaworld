@@ -9,6 +9,7 @@ Behaviour notes for the fennec fox (`fennecFox` in `wild-walk/life.js`; placed i
 | F2 | Same fact sheet, Physical Characteristics: "Largest ears of any canid ... relative to body size"; tympanic bullae "Provide exceptional hearing". | Last Updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/fennec-fox/characteristics |
 | F3 | Same fact sheet, Behavior & Ecology, Activity Cycle: "Primarily nocturnal; use dens during the day"; "Peak activity period: 19:00 to 05:00"; "Very active after dusk"; "Also active before sunrise". | read 2026-12-18 | https://ielc.libguides.com/sdzg/factsheets/fennec-fox/behavior |
 | F4 | SDZWA Story Hub, "New 'Kits' on the Block" (Peggy Scott): "Last month, the Zoo's Denny Sanford Wildlife Explorers Basecamp welcomed two new fennec foxes. The one-year-old brothers, Pluto and Apollo"; in Desert Dunes; "The brothers have been choosing to spend their days in their habitat and can often be found in one of the high planters, where they can keep an eye on their surroundings"; "both enjoy digging and sunbathing". Its photos show a fox sitting upright on a rock ledge in the sun with its eyes shut and nose lifted, a tan back, a pale face and legs, and very wide ears. | 2026-12-08 | https://sandiegozoowildlifealliance.org/story-hub/2026/12/08/new-kits-block |
+| F5 | Fact sheet as F1, Locomotion: "Use front feet to push sand between spread hind feet (Gauthier-Pilters 1967)"; "Burrow quickly"; "Can leap vertically at least 0.6 m (2 ft)". | read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/fennec-fox/behavior |
 
 ## Changelog
 ### 2026-12-17: a live, grooming fox where visitors can see it
@@ -61,4 +62,17 @@ Behaviour notes for the fennec fox (`fennecFox` in `wild-walk/life.js`; placed i
   - `tests/zoo-path-canopies.cjs` follows both through a night and the next day: no rock or fence crossed, and he ends exactly where he started. It was run with six random seeds. Early versions left him stuck behind his resting brother, so the first fox now rests at (221.15, 451.2).
 - Verified: two brothers in Desert Dunes, days spent in the high planters, keeping watch, sunbathing, the sitting pose and coat.
 - Estimates: which planter, its shape, size and place, the boulder step, how long each spell lasts, and coming down at dusk. We do not show which brother is which.
-- Not shown: digging (F4), inside the burrows.
+- Not shown: inside the burrows. Digging came in the next change.
+
+### 2026-12-29: digging by day
+- Source: F4, F5.
+- Before: the fox on the sand only lay and groomed until dusk.
+- Change (`fennecDig`, `fennecSand`, `fennecHollow`):
+  - Every minute or two he stands, turns side-on to the rail and digs. His chest goes down and his nose into the hollow. The forepaws go in turn and throw sand back between his spread hind feet.
+  - He digs for 2 to 4 seconds, lifts his head to listen, and digs again, three to five times. Then he turns round and lies down.
+  - A shallow scrape stays in the sand, with loose sand round it and behind it.
+- Check:
+  - From the rail, about 3 m away, the digging, the flying sand and the scrape show.
+  - About 60 fps, no page errors. `tests/zoo-path-canopies.cjs` follows three digging spells and checks that the sand is cleared away.
+- Verified: both foxes enjoy digging (F4) and the paw technique (F5). F5 also supports the hops to the planter, which are about 0.5 m each.
+- Estimates: how often and how long he digs, the pauses, the size and place of the scrape.

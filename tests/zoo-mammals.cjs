@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -301,4 +301,21 @@ console.log('Elephant, calf, fossa, binturong and fennec stance passed')
  }
  ctx.H=flat
  console.log('Warty pig mud bath passed')
+}
+{
+ // The fishing cat walks out on its log, stares, dives in headfirst, swims a loop and shakes itself dry on the bank.
+ const g=ctx.catActor(0,0,0,'fishing',.45),py=.05,exit=[.1,-2.7],floor=(x,z)=>0
+ ctx.bake(g);g.rotation.order='YXZ';g.position.set(4,0,.6)
+ const dive=ctx.catDive(g,0,0,3,py,[[3.5,py+.4,.5],[-3.5,py+.2,-.5]],exit,floor,()=>true),u=g.userData,at={},nose=new T.Vector3(),rump=new T.Vector3()
+ let done='',t=0,step=0,was=g.position.clone(),n=0,head=9,low=9,prev=''
+ for(;!done&&n<60*90;n++){t+=1/60;done=dive(t,1/60);const s=u.diving;if(s)at[s]=(at[s]||0)+1/60
+  if(s!=='dive'&&s!=='under'&&prev!=='under')step=Math.max(step,g.position.distanceTo(was));was.copy(g.position)
+  assert(Number.isFinite(g.position.lengthSq()+g.rotation.x),'fishing cat position')
+  g.updateMatrixWorld(true);nose.set(0,.7,.95).applyMatrix4(g.matrixWorld);rump.set(0,.6,-.7).applyMatrix4(g.matrixWorld)
+  if(s==='dive'&&nose.y<py&&head===9)head=rump.y-nose.y
+  if(s==='swim'&&at.swim>1)low=Math.min(low,nose.y-py);prev=s}
+ assert.equal(done,'fish');for(const s of ['walk','log','stare','dive','under','swim','shake'])assert(at[s]>.4,'fishing cat '+s)
+ assert(head>.3,'fishing cat enters the water headfirst '+head);assert(low>0,'fishing cat swims with its nose out '+low)
+ assert(step<.06,'fishing cat moves smoothly '+step);assert(Math.hypot(g.position.x-exit[0],g.position.z-exit[1])<.15,'fishing cat climbs out')
+ console.log('Fishing cat dive: rump above nose on entry',head.toFixed(2),'m, nose clear of water by',low.toFixed(2),'m, largest step',step.toFixed(3),'m')
 }

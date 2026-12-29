@@ -5094,29 +5094,124 @@ function gharials(pool,w,banks){
 // its head low, and after a still wait scoops at the surface with a quick paw swipe that throws a splash. Sometimes it comes
 // up with a fish in its jaws and chews it down; after a few tries it wanders off. Fishing cats really do hunt this way.
 // Guesses: how often it fishes, the success rate, its size (about 0.8 m long).
+// It also walks out on the log over the pond, stares down and dives in headfirst, then swims ashore and shakes itself dry.
+// Sources and guesses are in habitats/fishing-cat.md.
 let fishGeo=null
-function fishingCat(poly,px,pz,r,py){
+function catDive(g,px,pz,r,py,log,exit,floor,catchFish){
+ const u=g.userData,p=g.position,body=u.body,head=u.head,legs=u.legs,o={k:0,step:'walk'},mid=.24
+ const at=q=>[log[0][0]+(log[1][0]-log[0][0])*q,log[0][1]+(log[1][1]-log[0][1])*q+.215,log[0][2]+(log[1][2]-log[0][2])*q]
+ const foot=at(0),from=[p.x,p.y,p.z],stop=.36+Math.random()*.08
+ let q=0,c=null,yaw=0,sx=0,sz=0
+ // Splash drops and the ring stay level in the world while the cat turns.
+ const fx=u.splash||(u.splash=(()=>{const f=group(g);f.matrixAutoUpdate=false
+   for(let i=0;i<22;i++){const m=new T.Mesh(new T.SphereGeometry(.013,5,4),new T.MeshLambertMaterial({color:'#b9d6da',transparent:true,opacity:.7}));m.visible=false;f.add(m)}
+   for(let i=0;i<2;i++){const m=new T.Mesh(new T.RingGeometry(.23,.24,36),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;f.add(m)}
+   return f})())
+ const burst=(x,y,z,up,n)=>fx.children.forEach((m,i)=>{const w=m.userData;if(i<22){if(i>=n)return;const a=Math.random()*6.283,v=.35+Math.random()*.7;w.v=[Math.cos(a)*v,up*(.6+Math.random()*.6),Math.sin(a)*v];m.position.set(x,y,z);w.k=0;m.visible=true}else if(up>1){m.position.set(x,py+.015,z);w.k=-(i-22)*.22;m.visible=true}})
+ const drops=dt=>{g.updateMatrixWorld();fx.matrix.copy(g.matrixWorld).invert();fx.matrixWorldNeedsUpdate=true
+   fx.children.forEach((m,i)=>{if(!m.visible)return;const w=m.userData;w.k+=dt;if(i<22){w.v[1]-=6*dt;m.position.x+=w.v[0]*dt;m.position.y+=w.v[1]*dt;m.position.z+=w.v[2]*dt;if(w.k>1.4||w.v[1]<0&&m.position.y<py)m.visible=false}
+     else{const n=1+Math.max(0,w.k)*2;m.scale.set(n,n,1);m.material.opacity=w.k<0?0:Math.max(0,.4*(1-w.k/1.6));if(w.k>1.6)m.visible=false}})}
+ const pose=(e,by,bx,hx,hy,l,tail)=>{body.position.y+=(by-body.position.y)*e;body.rotation.x+=(bx-body.rotation.x)*e;body.rotation.z*=1-e;head.rotation.x+=(hx-head.rotation.x)*e;head.rotation.y+=(hy-head.rotation.y)*e;legs.forEach((m,i)=>{m.rotation.x+=(l[i]-m.rotation.x)*e;m.position.y+=(.62-m.position.y)*e});u.tail.rotation.x+=(tail-u.tail.rotation.x)*e}
+ const gait=(t,rate,amp)=>[0,1,2,3].map(i=>amp*Math.sin(t*rate+(i===0||i===3?0:Math.PI)))
+ // Place the middle of the body, so that a dive turns about it and not about the feet.
+ const put=(x,y,z,pitch)=>{const s=Math.sin(pitch)*mid;g.rotation.x=pitch;p.set(x-Math.sin(g.rotation.y)*s,y-mid*Math.cos(pitch),z-Math.cos(g.rotation.y)*s)}
+ const next=n=>{o.step=n;o.k=0}
+ const turn=(want,rate,dt)=>{const d=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,d));return Math.abs(d)}
+ return (t,dt)=>{
+   o.k+=dt;const k=o.k,e=Math.min(1,dt*8);u.diving=o.step
+   if(o.step==='walk'){
+     // Spring up from the bank to the end of the log.
+     const n=Math.min(1,Math.max(0,k-.5)/.55);turn(Math.atan2(foot[0]-from[0],foot[2]-from[2]),6,dt)
+     pose(e,k<.5?-.12:0,n>0&&n<1?-.35:0,0,0,n>0&&n<1?[-.9,-.9,.7,.7]:[-.2,-.2,.3,.3],.1)
+     p.set(from[0]+(foot[0]-from[0])*n,from[1]+(foot[1]-from[1])*n+.22*Math.sin(Math.PI*n),from[2]+(foot[2]-from[2])*n);if(n>=1)next('log')
+   }else if(o.step==='log'){
+     const off=turn(Math.atan2(log[1][0]-log[0][0],log[1][2]-log[0][2]),3,dt),len=Math.hypot(log[1][0]-log[0][0],log[1][2]-log[0][2])
+     if(off<.3)q=Math.min(stop,q+.42*dt/len);p.set(...at(q));pose(e,-.03,0,.12,0,off<.3?gait(t,7,.36):[0,0,0,0],.05)
+     if(q>=stop){next('stare');yaw=g.rotation.y;o.wait=4+Math.random()*5}
+   }else if(o.step==='stare'){
+     // Turn to the water on the visitors' side and crouch, eyes down, only the tail moving.
+     o.face=Math.atan2(px+.05-p.x,pz-1.15-p.z);turn(o.face,1.6,dt)
+     const low=Math.min(1,k/1.6);pose(Math.min(1,dt*4),-.17*low,.2*low,.52*low,.12*Math.sin(t*.7),[-.35,-.3,.5,.45],-.25+.12*Math.sin(t*5))
+     if(k>o.wait){body.rotation.z=.05*Math.sin(k*22);if(k>o.wait+.6){next('dive');c=[p.x,p.y+mid,p.z];sx=px+.05;sz=pz-1.15;o.hit=0}}
+   }else if(o.step==='dive'){
+     const n=Math.min(1.25,k/.6),m=Math.min(1,n);turn(o.face,8,dt)
+     put(c[0]+(sx-c[0])*m,c[1]+.3*4*n*(1-n)*.6+(py-.12-c[1])*n*n,c[2]+(sz-c[2])*m,-.45+1.75*m)
+     pose(Math.min(1,dt*14),0,0,.1,0,n<.75?[-1.2,-1.2,1.05,1.05]:[-1.75,-1.75,1.2,1.2],-.2)
+     if(!o.hit&&n>.86){o.hit=1;burst(sx,py+.02,sz,2.1,22)}
+     if(n>=1.25){next('under');o.y=p.y;o.p=g.rotation.x}
+   }else if(o.step==='under'){
+     // Out of sight below the surface for a moment.
+     p.y+=(py-.95-p.y)*Math.min(1,dt*5);g.rotation.x+=(0-g.rotation.x)*Math.min(1,dt*4)
+     if(k>1.5){c=[sx+.35,0,sz+.05];g.rotation.y=Math.atan2(.9,.1);o.fish=catchFish();next('swim');o.leg=0}
+   }else if(o.step==='swim'){
+     // Paddle a loop on the visitors' side of the log with the head up, and climb out there.
+     const way=[[px+1.45,pz-.8],[px-1.1,pz-1.05],exit],w=way[o.leg],dx=w[0]-c[0],dz=w[1]-c[2],d=Math.hypot(dx,dz)
+     turn(Math.atan2(dx,dz),2.6,dt)
+     const v=Math.min(d,(k<.7?.15:.55)*dt*Math.max(.25,Math.cos(wrapA(Math.atan2(dx,dz)-g.rotation.y))));c[0]+=Math.sin(g.rotation.y)*v;c[2]+=Math.cos(g.rotation.y)*v
+     const rise=Math.min(1,k/.6)
+     const e2=Math.hypot((c[0]-px)/r,(c[2]-pz)/(r*.75)),land=Math.max(0,Math.min(1,(e2-.86)/.3)),swimY=py-.02-.4*(1-rise),gy=floor(c[0],c[2])+mid
+     put(c[0],swimY+(gy-swimY)*land,c[2],(-.24-.5*(1-rise))*(1-land))
+     pose(e,0,0,-.12*(1-land),0,gait(t,land>.5?8:10,land>.5?.4:.55),-.15)
+     if(k>.15&&!o.up){o.up=1;burst(c[0],py+.02,c[2],1.2,6)}
+     if(d<(o.leg<2?.3:.1)){if(o.leg<2)o.leg++;else{next('shake');g.rotation.x=0;p.set(c[0],floor(c[0],c[2]),c[2])}}
+   }else if(o.step==='shake'){
+     const v=Math.max(0,Math.min(1,(k-.35)/.2,(1.75-k)/.35)),w=Math.sin(k*46)
+     pose(e,-.03,0,.12,0,[-.12,-.12,.12,.12],0);p.y=floor(p.x,p.z);body.rotation.z=.16*v*w;head.rotation.z=.4*v*Math.sin(k*46+.7)
+     if(v>.5&&Math.random()<dt*9)burst(p.x,p.y+.3,p.z,1,5)
+     if(k>1.8){head.rotation.z=0;body.rotation.z=0;drops(9);u.diving=0;return o.fish?'fish':'done'}
+   }
+   head.userData.jaw.rotation.x=o.fish?.16:0
+   drops(dt);return ''
+ }
+}
+function fishingCat(poly,px,pz,r,py,log){
+ // Keep the walking route out of the pond, and stand on the rim and not under the water sheet.
+ YARD_SOLIDS.push([px,pz,r*.7])
+ const floor=(x,z)=>{const n=Math.hypot((x-px)/r,(z-pz)/(r*.75)),v=Math.max(0,Math.min(1,(1.32-n)/.2)),y=H(x,z);return y+(Math.max(y,py-.02)-y)*v}
+ // Leading away from the water, a trunk or the fence is always allowed, so the cat can't trap itself.
+ const clear=(x,z,X,Z)=>{let was=Math.hypot((x-px)/r,(z-pz)/(r*.75));for(let i=1;i<=12;i++){const a=x+(X-x)*i/12,b=z+(Z-z)*i/12,e=Math.hypot((a-px)/r,(b-pz)/(r*.75));if(e<1.04&&e<=was||i>2&&(trunkGap(a,b)<.2&&Math.hypot(a-px,b-pz)>r||!insideBy(a,b,poly,.3)))return false;was=e}return was>=1.04}
+ // The dive starts from the end of the log that reaches the far bank.
+ let foot=null,exit=null
+ if(log){const [a,b]=log,dx=(a[0]-b[0])/7,dz=(a[2]-b[2])/7;foot=[a[0]+dx*.55,a[2]+dz*.55]
+   let best=.25;for(let k=0;k<=10;k++){const an=-1.2-k*.08,x=px+Math.cos(an)*r*1.2,z=pz+Math.sin(an)*r*.75*1.2,free=insideBy(x,z,poly,.45)?Math.min(data.trees.reduce((m,q)=>Math.min(m,Math.hypot(q[0]-x,q[1]-z)-.3),9),1.2-.2*Math.abs(an+1.5)):0;if(free>best){best=free;exit=[x,z]}}}
  const st=[px+r*1.4,pz];if(!inside(...st,poly))return
  actor(()=>catActor(st[0],st[1],-1.6,'fishing',.45),g=>{
+   let dest=null,seek=false,hop=false,way=0
    const u=g.userData,body=u.body,head=u.head,jaw=head.userData.jaw,[fl]=u.legs
-   const roam=roamer(g,poly,{speed:.6,leg:.62,swing:.4,bob:0,turn:2,pause:[4,10],space:1,spot:()=>{for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1)&&Math.hypot(x-px,(z-pz)/.75)>r*1.2)return [x,z]}return null},extra:catLife()})
+   const roam=roamer(g,poly,{speed:.6,leg:.62,swing:.4,bob:0,turn:2,pause:[4,10],space:1,ground:floor,spot:()=>{
+     const p=g.position;hop=false
+     if(seek)dest=foot
+     else if(!dest||dest===foot||Math.hypot(dest[0]-p.x,dest[1]-p.z)<.6){dest=null;for(let i=0;i<40&&!dest;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1)&&Math.hypot(x-px,(z-pz)/.75)>r*1.2)dest=[x,z]}}
+     if(!dest||clear(p.x,p.z,...dest)){const d=dest;if(!seek)dest=null;return d}
+     // The pond is in the way: follow its edge round in short legs.
+     const at=Math.atan2((p.z-pz)/.75,p.x-px),to=Math.atan2((dest[1]-pz)/.75,dest[0]-px)
+     if(!way)way=wrapA(to-at)<0?-1:1
+     for(let k=0;k<2;k++){for(const st of [.8,.55,.35,.2])for(const e of [1.2,1.3,1.13]){const q=[px+Math.cos(at+way*st)*r*e,pz+Math.sin(at+way*st)*r*.75*e];if(clear(p.x,p.z,...q)&&Math.hypot(q[0]-p.x,q[1]-p.z)>.45){hop=true;return q}}way=-way}
+     dest=null;way=0;return null},atGoal:()=>{if(!hop)way=0;return hop?-.15:0},extra:catLife()})
    fishGeo=fishGeo||new T.SphereGeometry(.05,6,4)
    const fish=new T.Mesh(fishGeo,new T.MeshLambertMaterial({color:'#b9c3c6'}));fish.scale.set(1,.6,3);fish.visible=false;jaw.add(fish);fish.position.set(0,-.02,.2);fish.rotation.y=Math.PI/2
    const ring=new T.Mesh(new T.RingGeometry(.08,.14,12),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring)
-   let mode='roam',left=20+Math.random()*30,spot=null,tries=0,sw=0,eat=0
+   let mode='roam',left=12+Math.random()*18,spot=null,tries=0,sw=0,eat=0,dive=null,plunge=true
    return (a,t,dt)=>{
      const p=g.position;left-=dt
      if(ring.visible){ring.userData.k=(ring.userData.k||0)+dt;const k=ring.userData.k;ring.material.opacity=Math.max(0,.6*(1-k/1.2));const sc=1+k*4;ring.scale.set(sc,sc,1);if(k>1.2)ring.visible=false}
-     if(mode==='roam'){roam(a,t,dt);if(left<=0){const an=Math.random()*6.3;spot=[px+Math.cos(an)*r*1.12,pz+Math.sin(an)*r*.75*1.12];if(inside(...spot,poly)){mode='go';tries=2+Math.floor(Math.random()*3)}else left=10}return}
+     if(mode==='roam'){roam(a,t,dt);if(left<=0){
+       spot=null
+       if(foot&&exit&&plunge&&clear(p.x,p.z,...foot))spot=foot
+       else if(!plunge||!foot||!exit)for(let i=0;i<20&&!spot;i++){const an=Math.random()*6.3,q=[px+Math.cos(an)*r*1.12,pz+Math.sin(an)*r*.75*1.12];if(inside(...q,poly)&&clear(p.x,p.z,...q)&&(!log||Math.hypot(q[0]-foot[0],q[1]-foot[1])>1))spot=q}
+       if(!spot&&foot&&exit&&plunge)seek=true
+       if(spot){mode='go';seek=false;way=0;dest=null;tries=2+Math.floor(Math.random()*3)}else left=seek?.5:6}return}
+     if(mode==='dive'){const done=dive(t,dt);if(done){plunge=Math.random()<.5;eat=done==='fish'?5:0;mode=eat?'eat':'rise';left=1}return}
      if(mode==='go'){const dx=spot[0]-p.x,dz=spot[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4)
-       if(d<.08){mode='wait';left=4+Math.random()*8;g.rotation.y=Math.atan2(px-p.x,pz-p.z);return}
-       const v=Math.min(d,.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z);const ph=t*8;u.legs.forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return}
-     if(mode==='wait'){body.position.y+=(-.18-body.position.y)*Math.min(1,dt*3);body.rotation.x+=(.12-body.rotation.x)*Math.min(1,dt*3);head.rotation.x+=(.45-head.rotation.x)*Math.min(1,dt*3)
+       if(d<.08&&spot===foot){mode='dive';dive=catDive(g,px,pz,r,py,log,exit,floor,()=>fish.visible=Math.random()<.55);return}
+       if(d<.08){mode='wait';left=4+Math.random()*8;return}
+       const v=Math.min(d,.6*dt)*Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-g.rotation.y))),e=Math.min(1,dt*6);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=floor(p.x,p.z);body.position.y*=1-e;body.rotation.x*=1-e;body.rotation.z*=1-e;head.rotation.x*=1-e;head.rotation.y*=1-e;const ph=t*8;u.legs.forEach((l,i)=>{l.rotation.x+=(.4*Math.sin(ph+((i===0||i===3)?0:Math.PI))-l.rotation.x)*Math.min(1,dt*14);l.position.y+=(.62-l.position.y)*e});return}
+     if(mode==='wait'){g.rotation.y+=wrapA(Math.atan2(px-p.x,pz-p.z)-g.rotation.y)*Math.min(1,dt*4);body.position.y+=(-.18-body.position.y)*Math.min(1,dt*3);body.rotation.x+=(.12-body.rotation.x)*Math.min(1,dt*3);head.rotation.x+=(.45-head.rotation.x)*Math.min(1,dt*3)
        u.legs.forEach((l,i)=>l.rotation.x+=((i<2?-.3:.5)-l.rotation.x)*Math.min(1,dt*3));u.tail.rotation.x=.1*Math.sin(t*6)
        if(left<=0){mode='swipe';sw=0}return}
      if(mode==='swipe'){sw+=dt;fl.rotation.x=sw<.15?-.3-8*sw:sw<.35?-1.5+6*(sw-.15):-.3
        if(sw>=.2&&sw-dt<.2){const q=g.localToWorld(new V(-.17,0,1.1));ring.position.copy(g.worldToLocal(new V(q.x,py+.03,q.z)));ring.userData.k=0;ring.visible=true;if(Math.random()<.35){fish.visible=true;eat=4}}
-       if(sw>.6){tries--;if(eat>0){mode='eat'}else if(tries>0){mode='wait';left=3+Math.random()*6}else{mode='rise';left=1}}return}
+       if(sw>.6){tries--;if(eat>0){mode='eat';plunge=true}else if(tries>0){mode='wait';left=3+Math.random()*6}else{mode='rise';left=1;plunge=true}}return}
      if(mode==='eat'){eat-=dt;head.rotation.x+=(.1-head.rotation.x)*Math.min(1,dt*3);jaw.rotation.x=.25*Math.max(0,Math.sin(t*9));if(eat<=0){fish.visible=false;jaw.rotation.x=0;mode='rise';left=1}return}
      if(mode==='rise'){body.position.y*=.9;body.rotation.x*=.9;head.rotation.x*=.9;u.legs.forEach(l=>l.rotation.x*=.9);if(left<=0){body.position.y=0;body.rotation.x=0;mode='roam';left=40+Math.random()*60}}
    }

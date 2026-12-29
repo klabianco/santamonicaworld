@@ -7,10 +7,26 @@ Notes for `snowTail` and the `kind==='snow'` tail in `catActor` (`wild-walk/life
 |---|---|---|---|
 | S1 | San Diego Zoo snow leopard page: "Location: Center Street". The tail is "a built-in comforter when the cat wraps it around its body for added warmth." The cat's "smoky gray color and blurred black markings" set it apart from other leopards. | undated (seen 2026-12-17) | https://zoo.sandiegozoo.org/animals/snow-leopard |
 | S2 | SDZWA Animals & Plants, snow leopard: "The snow leopard's incredibly long, thick, and beautiful tail also helps with balance and is sometimes as long as the cat's body!" "Most active at dawn and dusk". | (c) 2026 | https://animals.sandiegozoo.org/animals/snow-leopard |
+| S3 | The same page as S2, family life: "scent marking and claw raking on boulders and tree trunks"; "Even cheek rubbing can spread scent". | (c) 2026, read 2026-12-29 | https://animals.sandiegozoo.org/animals/snow-leopard |
 
 Not found: an SDZWA fact sheet for snow leopards (the library's mammal list has none).
 
 ## Changelog
+### 2026-12-29: marking the boulder
+- Source: S3.
+- Before: the snow leopards never marked anything. (The tiger and another leopard already did.)
+- Change (`rockMark`, the end of `tigerMark`):
+  - Every few minutes the cat on the ground walks to the big boulder and pushes its cheek along it as it steps past, for 5-7 seconds.
+  - About two times in three it then squares up, rears onto its hind legs and rakes its forepaws down the rock for a few seconds.
+  - It won't start while the other cat is using the boulder to leap.
+- Best view: the path at (-184.4, 347.8), 4-7 m from the cat. Some marks are on the boulder's far side.
+- Check:
+  - 7, 8 and 9 marks in three runs of 20 simulated minutes, and the leaps still happen (10 or 11 in each).
+  - About 60 frames per second, no page errors.
+  - First tries: the paws stopped up to 23 cm short of the rock on the sloping ground, and the cat hurried in at 2 m/s. Both fixed.
+  - `tests/zoo-snow-leopard.cjs` checks that cheek and paws touch the rock.
+- Estimates: how often, the timing, the poses, and that they use this boulder. No scratch marks are left on the rock.
+
 ### 2026-12-29: the leap from the boulder
 - Source: S2, read again 2026-12-29 (still undated): "Snow leopards stalk their prey, then spring and grab onto it."; they "can jump and pounce on prey as far as six times their body length"; the tail "also helps with balance".
 - Before: the cats only hopped to and from the wooden shelf, and walked straight through the boulders.

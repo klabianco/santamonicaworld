@@ -3266,7 +3266,7 @@ AREA_HOOKS.push([-214,142,()=>{const life=catLife(),edge=edgeSpots(JAGUAR_YARD,1
 // the time it then rears up on its hind legs, forepaws on the trunk, and rakes them down the bark a few times before
 // dropping back down. Estimates: how often (about one walk in eight), the timing, the reach.
 function tigerMark(g,dt,t,m){
- const u=g.userData,k=m.k+=dt,s=g.scale.x,[tx,tz,tr]=m.tree,R1=tr+.9*s,R2=tr+.62*s
+ const u=g.userData,k=m.k+=dt,s=g.scale.x,[tx,tz,tr]=m.tree,R1=tr+.9*s,R2=tr+.62*s-(m.reach||0)
  const up=m.scr?Math.max(0,Math.min(1,(k-5)/.7,(m.end-k)/.6)):0,e=up*up*(3-2*up)
  const d=R1+(R2-R1)*e,an=m.an;g.position.x=tx+Math.sin(an)*d;g.position.z=tz+Math.cos(an)*d;g.position.y=H(g.position.x,g.position.z)
  g.rotation.y+=wrapA(an+Math.PI-g.rotation.y)*Math.min(1,dt*5)
@@ -4101,11 +4101,37 @@ function leapPlan(poly,o){
  const [x,z,s]=big,rest=rocks.filter(q=>q!==big),top=H(x,z)+s
  const log=(X,Z)=>ramps.reduce((m,[a,,b,c,,d])=>{const u=c-a,v=d-b,f=Math.max(0,Math.min(1,((X-a)*u+(Z-b)*v)/(u*u+v*v||1)));return Math.min(m,Math.hypot(X-a-u*f,Z-b-v*f))},9)
  const open=(X,Z,m)=>insideBy(X,Z,poly,m)&&firs.every(q=>Math.hypot(q[0]-X,q[1]-Z)>1)&&log(X,Z)>.7&&trunkGap(X,Z)>-9&&rockGap(rest,X,Z)>.45
- let up=null,down=null,ub=1e9,db=0
+ let up=null,down=null,ub=1e9,db=0;const posts=[]
  for(let k=0;k<48;k++){const a=k*.1309,sn=Math.sin(a),cs=Math.cos(a)
-   const bx=x+sn*s*1.42,bz=z+cs*s*1.42,n=nearest(bx,bz).d;if(open(bx,bz,.5)&&n<ub){ub=n;up=[bx,H(bx,bz),bz]}
+   const bx=x+sn*s*1.42,bz=z+cs*s*1.42,n=nearest(bx,bz).d;if(open(bx,bz,.5))posts.push([a,n]);if(open(bx,bz,.5)&&n<ub){ub=n;up=[bx,H(bx,bz),bz]}
    for(let d=6;d>=4;d-=.5){let ok=true;for(let e=1.5;e<=d+1.3&&ok;e+=.4)ok=open(x+sn*e,z+cs*e,e<d-1?.2:.6);if(ok){const X=x+sn*d,Z=z+cs*d,score=d-.12*nearest(X,Z).d;if(score>db){db=score;down=[X,H(X,Z),Z,d]}break}}}
- return up&&down?{top:[x,top,z],up,down}:null
+ return up&&down?{top:[x,top,z],up,down,big,posts:posts.filter(q=>q[1]<ub+1.6).map(q=>q[0])}:null
+}
+// The big boulder doubles as a scent post: the cat pushes its cheek along it as it steps past, and often then faces the
+// rock, rears up and rakes it. Sources and guesses are in habitats/snow-leopard.md.
+function rockMark(g,dt,t,m){
+ const u=g.userData,p=g.position,[x,z,S]=m.rock,cy=H(x,z)+.35*S,sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ const R=(a,y)=>Math.sqrt(Math.max(.05,1-((y-cy)/(.65*S))**2))/Math.hypot(Math.sin(a)/S,Math.cos(a)/(.85*S))
+ const step=v=>u.legs.forEach((l,i)=>l.rotation.x=v*Math.sin(t*6+(i===0||i===3?0:Math.PI)))
+ if(m.rake)return tigerMark(g,dt,t,m.rake)
+ // Walk to the place where the rub starts, then count the time from there.
+ const w=m.side,spot=a=>{const h=a+Math.PI+w*.95,sn=Math.sin(h),c=Math.cos(h),d=R(a,p.y+.5);return [x+Math.sin(a)*d+c*w*.15-sn*.56,z+Math.cos(a)*d-sn*w*.15-c*.56,h]}
+ if(!m.near){const q=spot(m.an+w*.45/S),dx=q[0]-p.x,dz=q[1]-p.z,d=Math.hypot(dx,dz),v=Math.min(d,.6*dt),off=wrapA((d>.35?Math.atan2(dx,dz):q[2])-g.rotation.y)
+   g.rotation.y+=Math.max(-1.6*dt,Math.min(1.6*dt,off));if(d>.01){p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z)}step(.3);if(d<.03&&Math.abs(off)<.05||(m.wait=(m.wait||0)+dt)>6)m.near=1;return true}
+ const k=m.k+=dt
+ const ease=(q,X,Z,yaw)=>{p.x=m.from[0]+(X-m.from[0])*q;p.z=m.from[1]+(Z-m.from[1])*q;g.rotation.y=m.from[2]+wrapA(yaw-m.from[2])*q;p.y=H(p.x,p.z)}
+ m.from=m.from||[p.x,p.z,g.rotation.y]
+ if(k<m.rub){
+   const f=sm((k-1)/(m.rub-1.6)),a=m.an+w*(.5-f)*.9/S,q=sm(k/.6),on=sm((k-.8)/.5)*sm((m.rub-k)/.5),v=Math.sin(k*3.1)
+   ease(q,...spot(a))
+   step(.16*Math.min(1,(m.rub-k)*3));u.head.rotation.set((.02+.16*v)*on,-w*(.12+.22*v)*on,w*.38*on);m.a=a;return true}
+ if(!m.scr)return false
+ // Step back and square up to the rock.
+ if(!m.turn){m.turn=1;m.from=[p.x,p.z,g.rotation.y]}
+ const q=sm((k-m.rub)/1.3),rad=R(m.a,p.y+.6),D=rad+.9*g.scale.x
+ ease(q,x+Math.sin(m.a)*D,z+Math.cos(m.a)*D,m.a+Math.PI);step(.3*(1-q));u.head.rotation.z=0
+ if(q>=1)m.rake={tree:[x,z,rad],reach:rad-R(m.a,p.y+1.2)+.13,an:m.a,k:4.9,scr:true,side:m.side,end:m.end-m.rub-1.3+4.9}
+ return true
 }
 function boulderLeap(g,plan,life){
  const u=g.userData,p=g.position,{body,legs,head}=u;let step='crouch',k=0,A=null,B2=null,T1=0,vy=0,stay=9+Math.random()*12,aim=0,run=0
@@ -4153,12 +4179,15 @@ const route=o.route||[[sx,sy,sz]]
  for(const up of [true,false]){
    const st=!up&&(o.start||o.spot?.()),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
    const hold={},a=actor(()=>catActor(x0,z0,o.start?(up?1.57:1.09):Math.random()*6.3,kind,s),g=>{
-     const sp0=o.spot||edgeSpots(poly,1.4),gl=catLife(),sp=rocks.length?()=>{for(let i=0;i<8;i++){const q=sp0();if(q&&rockGap(rocks,...q)>.4)return roundRocks(rocks,poly,g.position,q)}return null}:sp0;let mk=null,leap=null,via=null,away=false
+     const sp0=o.spot||edgeSpots(poly,1.4),gl=catLife(),sp=rocks.length?()=>{for(let i=0;i<8;i++){const q=sp0();if(q&&rockGap(rocks,...q)>.4)return roundRocks(rocks,poly,g.position,q)}return null}:sp0;let mk=null,want=null,leap=null,via=null,away=false
      const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:0,turn:1.4,space:2,pause:[10,30],
        interrupt:()=>{const was=away;away=false;return was}, // back from the shelf or boulder: the old destination no longer fits
-       spot:()=>{mk=null;if(o.tree&&Math.random()<.14){const [x,z,tr]=o.tree,an=(o.treeAn||0)+(Math.random()-.5)*1.2,d=tr+.9*g.scale.x,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,poly,.6)){mk={tree:o.tree,an,k:0};return [X,Z]}}return sp()},
-       atGoal:()=>mk?(mk.scr=Math.random()<.6,mk.side=Math.random()<.5?1:-1,mk.end=mk.scr?9.5+Math.random()*1.5:5.2,mk.end+.3):0,
-       extra:(g,t,dt,mode,a)=>{g.userData.mark=mk;if(mk&&mk.end&&mode!=='walk'){if(!tigerMark(g,dt,t,mk))mk=null;return}gl(g,t,dt,mode,a)}}),life=catLife()
+       spot:()=>{mk=null;if(shared.mark===hold)shared.mark=null
+         if(plan){if(!want&&Math.random()<.3&&!rockUse.by&&rockUse.next>30&&plan.posts.length)want={an:plan.posts[Math.floor(Math.random()*plan.posts.length)],n:0}
+           if(want){const [x,z,S]=plan.big,d=S+.8,to=[x+Math.sin(want.an)*d,z+Math.cos(want.an)*d],w=want.n++<8&&!rockUse.by?roundRocks(rocks,poly,g.position,to):null;if(!w)want=null;else{if(w===to){mk={rock:plan.big,an:want.an,k:0};shared.mark=hold;want=null}return w}}}
+         if(o.tree&&Math.random()<.14){const [x,z,tr]=o.tree,an=(o.treeAn||0)+(Math.random()-.5)*1.2,d=tr+.9*g.scale.x,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,poly,.6)){mk={tree:o.tree,an,k:0};return [X,Z]}}return sp()},
+       atGoal:()=>mk&&mk.rock?(mk.scr=Math.random()<.65,mk.side=Math.random()<.5?1:-1,mk.rub=5.5+Math.random()*1.5,mk.end=mk.rub+(mk.scr?6.1+Math.random():0),mk.end+7):want?-.05:mk?(mk.scr=Math.random()<.6,mk.side=Math.random()<.5?1:-1,mk.end=mk.scr?9.5+Math.random()*1.5:5.2,mk.end+.3):0,
+       extra:(g,t,dt,mode,a)=>{g.userData.mark=mk;if(mk&&mk.end&&mode!=='walk'){if(!(mk.rock?rockMark:tigerMark)(g,dt,t,mk)){mk=null;if(shared.mark===hold)shared.mark=null}else if(g.userData.tailSeg)snowTail(g,t,a);return}gl(g,t,dt,mode,a)}}),life=catLife()
      const body=g.userData.body,legs=g.userData.legs,head=g.userData.head
      let mode=up?'rest':'ground',left=up?30+Math.random()*60:20+Math.random()*40,u=0,from=null,to=null,step=0,path=null
      if(up){g.position.y=sy;shared.on=hold}
@@ -4168,8 +4197,8 @@ const route=o.route||[[sx,sy,sz]]
        if(mode==='leap'){if(leap(a,t,dt)){mode='ground';leap=null;rockUse.by=null;rockUse.next=50+Math.random()*60;left=Math.max(left,15)}return}
        if(plan&&rockUse.by===hold&&mode==='ground')rockUse.by=null
        if(plan&&up)rockUse.next-=dt
-       if(mode==='ground'&&plan&&rockUse.next<=0&&!rockUse.by&&!(mk&&mk.end)){rockUse.by=hold;via=null;mode='stalk'}
-       if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on&&!(mk&&mk.end)){shared.on=hold;via=null;mode='go'}else if(left<=0)left=20;return}
+       if(mode==='ground'&&plan&&rockUse.next<=0&&!rockUse.by&&!shared.mark&&!(mk&&mk.end)){rockUse.by=hold;via=null;mode='stalk'}
+       if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on&&!(mk&&mk.end)){mk=want=null;if(shared.mark===hold)shared.mark=null;shared.on=hold;via=null;mode='go'}else if(left<=0)left=20;return}
        if(mode==='go'||mode==='stalk'){const rock=mode==='stalk',end=rock?[plan.up[0],plan.up[2]]:[bx,bz];if(rocks.length&&(!via||Math.hypot(via[0]-p.x,via[1]-p.z)<.25))via=roundRocks(rocks,poly,p,end)||end;const to=via||end,dx=to[0]-p.x,dz=to[1]-p.z,d=Math.hypot(end[0]-p.x,end[1]-p.z),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,off))
          if(d<.2&&rock){leap=boulderLeap(g,plan,life);mode='leap';return}
          if(d<.2){path=route;step=0;g.rotation.y=Math.atan2(path[0][0]-p.x,path[0][2]-p.z);mode='crouch';left=.8;return}

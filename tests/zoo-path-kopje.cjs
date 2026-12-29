@@ -44,6 +44,24 @@ for(let i=0;i<pos.count;i++){
 const approach=new V(17.1,H(17.1,-198.95)+1.65,-198.95)
 const disc=new V(post.x,H(post.x,post.z)+3.9,post.z)
 assert.ok(EarthSight.clear(approach,disc,trailSolids,H,post),'Sign 10 is hidden behind a fixture')
+// Two of the mob play-fight: grapple, one goes down, chase. Nobody jumps, sinks into the sand, or is left lying askew.
+{
+ const real=Math.random,romp=meerkatRomp;let k=4242;Math.random=()=>((k=k*16807%2147483647)/2147483647)
+ const N=mob(),last=N.map(a=>a.g.position.clone()),phases=new Set(),games=new Set(),low={};let side=0,rise=0,R=null
+ meerkatRomp=(me,...x)=>{R=me.play;phases.add(R.ph);games.add(R);return romp(me,...x)}
+ for(let i=0;i<60*900;i++){R=null;for(const a of N)a.brain(a,i/60,1/60)
+   N.forEach((a,j)=>{const p=a.g.position;assert.ok(Number.isFinite(p.lengthSq()+a.g.rotation.z));side=Math.max(side,Math.hypot(p.x-last[j].x,p.z-last[j].z));rise=Math.max(rise,Math.abs(p.y-last[j].y));last[j].copy(p)})
+   if(R&&i%7===0)for(const m of [R.a,R.b]){m.g.updateMatrixWorld(true);const y=new THREE.Box3().setFromObject(m.g,true).min.y-H(m.g.position.x,m.g.position.z);low[R.ph]=Math.min(low[R.ph]??9,y);assert.ok(insideBy(m.g.position.x,m.g.position.z,MEERKAT_YARD,.3),'Play left the yard')}
+ }
+ while(R){R=null;for(const a of N)a.brain(a,0,1/60)}
+ for(let i=0;i<120;i++)for(const a of N)a.brain(a,i/60,1/60)
+ console.log('Meerkat games',games.size,[...phases].join(),'step',side.toFixed(3),'rise',rise.toFixed(3),'lowest',JSON.stringify(low))
+ assert.deepEqual([...phases],['come','grapple','down','up','chase'])
+ assert.ok(games.size>=3&&side<.05&&rise<.12,'meerkat play')
+ assert.ok(Object.values(low).every(v=>v>-.025),'meerkat sinks')
+ assert.ok(N.every(a=>a.g.rotation.z===0),'left lying askew')
+ Math.random=real;meerkatRomp=romp;dropActors(mob());parts=[];tileActors=[];tile[2]()
+}
 bake(scene)
 const rockery=scene.children.at(-1),sentry=mob().find(a=>a.brainLead)
 assert.ok(sentry)

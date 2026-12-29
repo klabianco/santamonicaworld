@@ -4671,22 +4671,72 @@ function meerkatActor(x,z,a){
 function meerkatSun(){const sp=habitatClock().sun
  if(sp&&isFinite(sp.alt))return sp.alt>.2?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
  const h=habitatClock().hour;return h>=9&&h<16?0:null}
+// Two of the mob play-fight. One runs up, both rear up and clasp each other, pushing until one goes over; the winner stands
+// over it, mouthing its throat, until it rolls free and is chased. Sources and guesses are in habitats/meerkat.md.
+// R holds the game: phases come, grapple, down, up, chase. me.play===R for both players; R.lead's turn moves the clock.
+function meerkatRomp(me,dt,t,ground,room){
+ const R=me.play,g=me.g,p=g.position,u=g.userData,b=u.body,h=u.head,[fl,fr,bl,br]=u.legs,o=(me===R.a?R.b:R.a).g.position,e=Math.min(1,dt*9)
+ const to=(part,key,v,q=e)=>{part.rotation[key]+=(v-part.rotation[key])*q},turn=(v,q=e)=>{g.rotation.y+=wrapA(v-g.rotation.y)*q},ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ const phase=v=>{R.ph=v;R.k=0},splay=v=>{to(fl,'z',-v);to(fr,'z',v)}
+ const run=(x,z,v)=>{const w=wrapA(Math.atan2(x-p.x,z-p.z)-g.rotation.y);g.rotation.y+=Math.max(-10*dt,Math.min(10*dt,w));v*=Math.max(.15,Math.cos(w));p.x+=Math.sin(g.rotation.y)*v*dt;p.z+=Math.cos(g.rotation.y)*v*dt
+   p.y=ground(p.x,p.z);to(b,'x',.08*Math.sin(t*24));to(h,'x',.1);to(h,'y',0);to(u.tail,'x',.35);splay(0);const q=t*24;fl.rotation.x=fr.rotation.x=.8*Math.sin(q);bl.rotation.x=br.rotation.x=-.8*Math.sin(q)}
+ if(me===R.lead)R.k+=dt
+ const d=Math.hypot(o.x-p.x,o.z-p.z),s=me===R.a?1:-1
+ if(R.ph==='come'){
+   if(me===R.a){run(o.x,o.z,1.2);if(d<.17||R.k>6){R.th=Math.atan2(p.x-o.x,p.z-o.z);R.mx=(p.x+o.x)/2;R.mz=(p.z+o.z)/2;R.for=3+Math.random()*2.5;R.spin=(Math.random()<.5?-1:1)*(.3+Math.random()*.4);phase('grapple')}}
+   else{turn(Math.atan2(o.x-p.x,o.z-p.z));to(b,'x',d<.8?-1.1:-.3);to(h,'x',-b.rotation.x);to(h,'y',0);to(u.tail,'x',0);for(const l of [fl,fr])to(l,'x',d<.8?.6:.2);for(const l of [bl,br])to(l,'x',0)}
+   return}
+ if(R.ph==='grapple'){
+   if(me===R.lead)R.th+=R.spin*dt
+   const nx=Math.sin(R.th),nz=Math.cos(R.th),push=.022*Math.sin(R.k*3.3)+.012*Math.sin(R.k*7.1),f=.034*s+push,l=.017*s
+   p.x+=(R.mx+nx*f+nz*l-p.x)*e;p.z+=(R.mz+nz*f-nx*l-p.z)*e;p.y=ground(p.x,p.z);turn(R.th+(s>0?Math.PI:0))
+   to(b,'x',-1.24-s*push*5);to(h,'x',1.1+.28*Math.sin(t*6.5+s));to(h,'y',.4+.2*Math.sin(t*2.3+s*2));to(u.tail,'x',.1+.12*Math.sin(t*5+s))
+   to(fl,'x',.1+.28*Math.sin(t*8+s));to(fr,'x',.1-.28*Math.sin(t*8+s));splay(.12);const w=.22*Math.sin(R.k*9);to(bl,'x',w);to(br,'x',-w)
+   if(me===R.lead&&R.k>R.for){R.win=Math.random()<.5?R.a:R.b;R.lose=R.win===R.a?R.b:R.a;R.for=2.2+Math.random()*2.2
+     const L=R.lose.g.position,W=R.win.g.position,q=Math.hypot(W.x-L.x,W.z-L.z)||1;R.dx=(W.x-L.x)/q;R.dz=(W.z-L.z)/q;phase('down')}
+   return}
+ if(R.ph==='down'||R.ph==='up'){
+   const lift=v=>{const y=.094-.022*ease(1-Math.abs(v/Math.PI-1));p.y=ground(p.x,p.z)+g.scale.y*(y-.094*Math.cos(v))}
+   if(me===R.lose){
+     const v=R.ph==='down'?Math.PI*ease(R.k/.55):Math.PI*(1+ease(R.k/.45));g.rotation.z=v;lift(v);turn(Math.atan2(-R.dz,R.dx));to(b,'x',0);splay(.25)
+     const kick=R.ph==='down'?.55:.2;[fl,fr,bl,br].forEach((l,i)=>to(l,'x',(i<2?-.1:.15)+kick*Math.sin(t*(i<2?10:8)+i*1.9)));to(h,'x',.5+.15*Math.sin(t*6));to(h,'y',.3*Math.sin(t*3.1));to(u.tail,'x',.17+.12*Math.sin(t*4))
+     if(R.ph==='up'&&R.k>=.45){g.rotation.z=0;p.y=ground(p.x,p.z)}
+   }else{
+     const y=R.lose.g.rotation.y,cx=o.x+Math.sin(y)*.06,cz=o.z+Math.cos(y)*.06;p.x+=(cx+R.dx*.125-p.x)*e;p.z+=(cz+R.dz*.125-p.z)*e;p.y=ground(p.x,p.z);turn(Math.atan2(cx-p.x,cz-p.z))
+     const on=R.ph==='down';to(b,'x',on?-.5:-.8);to(h,'x',on?.8+.22*Math.sin(t*8):.7);to(h,'y',on?.2*Math.sin(t*2.7):0);to(u.tail,'x',.3+.12*Math.sin(t*6));to(fl,'x',.4+.2*Math.sin(t*5));to(fr,'x',.4-.2*Math.sin(t*5));splay(.1);to(bl,'x',0);to(br,'x',0)
+   }
+   if(me===R.lead){if(R.ph==='down'&&R.k>R.for)phase('up');else if(R.ph==='up'&&R.k>.5){R.goal=room(R.lose,R);R.goal?phase('chase'):R.done=true}}
+   return}
+ if(me===R.lose){run(R.goal[0],R.goal[1],1.5);if(Math.hypot(R.goal[0]-p.x,R.goal[1]-p.z)<.2||R.k>4){if(--R.left>0){R.a=R.win;R.b=R.lose;phase('come')}else R.done=true}}
+ else run(o.x,o.z,R.k<.12?.2:Math.max(0,Math.min(1.6,(d-.24)*7)))
+}
 function meerkatMob(starts,mound){
  const mob={sentry:null,alarm:150+Math.random()*150,up:0,list:[],gn:30+Math.random()*40},[mx,my,mz]=mound
- const ground=(x,z)=>Math.hypot(x-mx,z-mz)<1.1?my:H(x,z)
+ // The ledge's side is a scramble 25 cm wide. Nobody stops on it.
+ const ground=(x,z)=>{const y=H(x,z),k=(1.35-Math.hypot(x-mx,z-mz))/.25;return k>=1?my:k<=0?y:y+(my-y)*k*k*(3-2*k)}
+ const steep=(x,z)=>Math.abs(Math.hypot(x-mx,z-mz)-1.25)<.2
+ // Somewhere to run in a game: open ground, off the mound, with nobody in the way.
+ const open=(x,z)=>insideBy(x,z,MEERKAT_YARD,.6)&&Math.hypot(x-mx,z-mz)>1.6
+ const room=(me,R)=>{const p=me.g.position;for(let k=0;k<30;k++){const an=Math.random()*tau,r=1.3+Math.random(),x=p.x+Math.sin(an)*r,z=p.z+Math.cos(an)*r
+   if([.25,.5,.75,1].every(q=>{const X=p.x+(x-p.x)*q,Z=p.z+(z-p.z)*q;return open(X,Z)&&mob.list.every(m=>m===R.a||m===R.b||Math.hypot(m.g.position.x-X,m.g.position.z-Z)>.5)}))return [x,z]}return null}
+ mob.pn=45+Math.random()*50
  starts.forEach(([x0,z0],i)=>{
    const hold={}
    const a=actor(()=>meerkatActor(x0,z0,Math.random()*6.3),g=>{
      const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs,tail=g.userData.tail
      let mode='pause',left=Math.random()*3,goal=null,look=0,lookT=0,upright=false,dig=false,duty=0
      if(i===0){mob.sentry=hold;g.position.set(mx,my,mz);mode='sentry';duty=30+Math.random()*30}
-     const me={g,gr:null,free:()=>(mode==='pause'||mode==='dash')&&mob.sentry!==hold};mob.list.push(me)
+     const me={g,gr:null,play:null,free:()=>!me.play&&(mode==='pause'||mode==='dash')&&mob.sentry!==hold&&!steep(g.position.x,g.position.z)};mob.list.push(me)
      const stand=(on,dt)=>{body.rotation.x+=((on?-1.45:0)-body.rotation.x)*Math.min(1,dt*10);tail.rotation.x+=((on?-.019:0)-tail.rotation.x)*Math.min(1,dt*8)
        if(on){fl.rotation.x=fr.rotation.x=1.2;bl.rotation.x=br.rotation.x=-.2}}
      const jerkLook=(t,dt)=>{lookT-=dt;if(lookT<=0){look=(Math.random()-.5)*2.6;lookT=.4+Math.random()*1.1}head.rotation.y+=(look-head.rotation.y)*Math.min(1,dt*18);head.rotation.x=-body.rotation.x}
      return (aa,t,dt)=>{
        const p=g.position;left-=dt
-       if(mob.up>0){stand(true,dt);head.rotation.x=-body.rotation.x-.15;head.rotation.y*=.9;return}
+       // The end of a game, or an alarm: let go, and roll the right way up.
+       if(me.play&&(me.play.done||mob.up>0)){me.play=null;mode='pause';goal=null;left=.6+Math.random()*2;upright=Math.random()<.5;dig=false;lookT=0;g.rotation.z=wrapA(g.rotation.z)}
+       if(!me.play&&me.fresh){let z=g.rotation.z,q=Math.min(1,dt*12);z-=Math.sign(z)*Math.min(Math.abs(z),dt*9);g.rotation.z=z;p.y=ground(p.x,p.z)+g.scale.y*.094*(1-Math.cos(z));fl.rotation.z*=1-q;fr.rotation.z*=1-q;if(!z&&Math.abs(fl.rotation.z)<.005){fl.rotation.z=fr.rotation.z=0;me.fresh=false}}
+       if(me.play){me.fresh=true;meerkatRomp(me,dt,t,ground,room);return}
+       if(mob.up>0&&!((mode==='dash'||mode==='toMound')&&steep(p.x,p.z))){stand(true,dt);head.rotation.x=-body.rotation.x-.15;head.rotation.y*=.9;return}
        if(me.gr){const G=me.gr,o=G.o.g,e=Math.min(1,dt*8)
          if(G.role==='p'){body.rotation.x+=(-.75-body.rotation.x)*e;tail.rotation.x+=(.4-tail.rotation.x)*e;fl.rotation.x=fr.rotation.x=.8;bl.rotation.x=br.rotation.x=-.1
            head.rotation.y+=(-.35*G.side-head.rotation.y)*e;head.rotation.x+=(-.25-head.rotation.x)*e;if(G.done){me.gr=null;mode='pause';left=.5+Math.random();head.rotation.y=0}return}
@@ -4716,14 +4766,18 @@ function meerkatMob(starts,mound){
        if(left<=0){upright=false;dig=false
          if(!mob.sentry&&Math.random()<.5){mob.sentry=hold;mode='toMound';return}
          {const sy=meerkatSun();if(sy!=null&&Math.random()<.17){mode='bask';goal=sy;left=30+Math.random()*50;return}}
-         for(let k=0;k<12;k++){const an=Math.random()*6.3,r=.5+Math.random()*2.5,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(insideBy(x,z,MEERKAT_YARD,.5)){goal=[x,z];mode='dash';break}}
+         for(let k=0;k<12;k++){const an=Math.random()*6.3,r=.5+Math.random()*2.5,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(insideBy(x,z,MEERKAT_YARD,.5)&&!steep(x,z)){goal=[x,z];mode='dash';break}}
          left=1}
      }
    })
    if(i===0)a.brainLead=true,a.brain=(f=>(aa,t,dt)=>{mob.alarm-=dt;if(mob.alarm<=0){mob.up=3+Math.random()*3;mob.alarm=180+Math.random()*240}
      mob.gn-=dt;if(mob.gn<=0&&mob.up<=0){mob.gn=60+Math.random()*80;const f=mob.list.filter(m=>!m.gr&&m.free());let best=null,bd=3
        for(const A of f)for(const B of f)if(A!==B){const d=A.g.position.distanceTo(B.g.position);if(d<bd){bd=d;best=[A,B]}}
-       if(best){const [A,B]=best,side=Math.random()<.5?1:-1;A.gr={role:'g',o:B,side,k:0,end:8+Math.random()*8,walk:0};B.gr={role:'p',o:A,side}}}if(mob.up>0)mob.up-=dt;f(aa,t,dt)})(a.brain)
+       if(best){const [A,B]=best,side=Math.random()<.5?1:-1;A.gr={role:'g',o:B,side,k:0,end:8+Math.random()*8,walk:0};B.gr={role:'p',o:A,side}}}
+     mob.pn-=dt;if(mob.pn<=0&&mob.up<=0){mob.pn=5;const q=mob.list.filter(m=>!m.gr&&m.free()&&open(m.g.position.x,m.g.position.z));let best=null,bd=5
+       for(const A of q)for(const B of q)if(A!==B){const d=A.g.position.distanceTo(B.g.position);if(d<bd){bd=d;best=[A,B]}}
+       if(best){mob.pn=90+Math.random()*90;const [A,B]=best;A.play=B.play={a:A,b:B,lead:A,ph:'come',k:0,left:2+(Math.random()<.5?1:0)}}}
+     if(mob.up>0)mob.up-=dt;f(aa,t,dt)})(a.brain)
  })
 }
 

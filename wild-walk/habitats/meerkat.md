@@ -7,6 +7,8 @@
 | M1 | San Diego Zoo, "Meerkat": "real meerkats live in underground burrows in a group—up to 30 individuals—called a gang or a mob and spend much of their time grooming and playing together to keep the family as a tight unit." Gives "Location: Africa Rocks". | undated, read 2026-12-17 | https://zoo.sandiegozoo.org/animals/meerkat |
 | M2 | SDZWA story "Social Science" (Lacy-Jean Pearson): the Africa Rocks mob; "These diurnal mammals spend most of their waking hours above ground sunning, foraging, grooming, and resting in the shade during the heat of the day." It also covers the sentry ("the watchman's song") and alarm calls. | 2025-03-17 | https://sandiegozoowildlifealliance.org/story-hub/2025/03/17/social-science |
 | MK2 | San Diego Zoo Animals & Plants "Meerkat": "Sun seekers extraordinaire, you'll often find the meerkats basking in a sunny spot, bellies fully exposed to the warming rays"; also "spend much of their time grooming and playing together" | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/meerkat |
+| MK3 | Palagi, Marchi, Cavicchio and Bandoli, "Sharing playful mood: rapid facial mimicry in Suricata suricatta", Table 2 (play patterns). 1,035 play sessions among 12 adults and 3 young. "Grappling": "Both animals stand bipedally, clasping each other with their forelegs and attempting to push one another over". "Knock down": pushes the playmate to the ground. "Over": "One animal stands over a playmate who adopts a submissive posture lying on its back". "Throat play bite". "Push with paws ... (usually the first player is in a supine position)". "Play run": "To chase the playmate". | filmed April-June 2016 at Pistoia Zoo, Italy; read 2026-12-29 (authors' manuscript) | https://arpi.unipi.it/bitstream/11568/995744/1/RFM%20suricati.pdf |
+| MK4 | San Diego Zoo Animals & Plants "Meerkat": the mob spends "a lot of their time grooming and playing together". Its "war dance" is aimed at rival mobs, so it isn't shown for this single mob. | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/meerkat |
 
 **Location verified 22 December 2026.** The five in-game meerkats now live beside the upper Kopje path at Africa Rocks. The [route and evidence notes](../../docs/zoo/path-kopje.md) cover the Zoo’s listing, the filmed sign and the named habitat on OpenStreetMap. The earlier behavior observations below used the former placement in Basecamp.
 
@@ -42,3 +44,21 @@
 - Estimates: how often, how long, the pose.
   - The bask is only a little different from the sentry's upright stance: it leans back more, the paws are loose and the head droops instead of scanning.
   - No lying flat on the back.
+
+### 2026-12-29: play-fighting
+- Sources: MK3, MK4.
+- Before: the mob groomed, basked, dug and kept watch, but never played. Going up or down the sentry's ledge, a meerkat jumped 60 cm in one frame.
+- Change:
+  - Every few minutes one of the mob runs up to another. Both rear up, clasp each other and shove.
+  - One goes over onto its back, paddling its paws. The other stands over it and mouths its throat.
+  - It rolls free and runs, with the other after it. Then they grapple again, two or three rounds in all.
+  - An alarm stops the game at once.
+  - Meerkats now scramble up and down the ledge's side.
+- Check:
+  - From the path, 4-5 m away, the pair are small but clear, upright together on the open sand.
+  - 7 games in each of two 25-minute runs. A later run at 14:00, when many bask, had 4. After that the distance at which two will pair up was raised from 3.5 to 5 m. A game lasts 20-30 s.
+  - 60 fps, no page errors.
+  - `tests/zoo-path-kopje.cjs` checks every stage, that nobody jumps, leaves the yard or sinks into the sand, and that nobody is left lying askew.
+- Verified for the species, in a zoo group of mostly adults: every move above.
+- Estimates: how often, how long, the order of the moves, the speeds and poses. Not verified for San Diego's own mob beyond "playing together".
+- Not shown: the open-mouthed play face, somersaults, games of three.

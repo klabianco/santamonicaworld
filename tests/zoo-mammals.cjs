@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','bearNest','andeanClimb','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','otterActor','otterPair','bearNest','andeanClimb','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -259,4 +259,26 @@ console.log('Elephant, calf, fossa, binturong and fennec stance passed')
  within('family viewing distance',Math.hypot(mom[0]+224.294,mom[1]-52.845),17,25)
  within('browse placement',Math.hypot(mom[0]-hay[0][0],mom[1]-hay[0][1]),2,2.3)
  console.log('Elephant Odyssey grade, browse and approach passed')
+}
+// The otters stay in their yard, dive for less than 20 seconds, never jump, and visit both water and bank.
+{
+ const before=ctx.actor,flat=ctx.H,pair=[];ctx.H=()=>0
+ Object.assign(ctx,{SWAMP_YARD:[],nearest:()=>({X:7,Z:0}),trunkGap:()=>9,actor:(build,brain)=>{const g=build();pair.push({g,step:brain(g),seed:1})}})
+ ctx.otterPair({x:0,z:0,r:3.8,y:.05})
+ assert.equal(pair.length,2)
+ const last=pair.map(o=>o.g.position.clone()),down=[0,0];let dives=0,land=0,lying=0
+ for(let n=0,t=0;n<60*600;n++){
+   t+=1/60;for(const o of pair)o.step(o,t,1/60)
+   pair.forEach((o,i)=>{
+     const p=o.g.position,e=Math.hypot(p.x/3.8,p.z/2.85)
+     assert(Number.isFinite(p.x+p.y+p.z)&&p.distanceTo(last[i])<.07,'otter jumped '+p.distanceTo(last[i]));last[i].copy(p)
+     assert(e<1.6,'otter left the pool side')
+     if(e<.8&&p.y<-.3){if(!down[i]++)dives++;assert(down[i]<20*60,'dive too long')}else down[i]=0
+     if(e>1.1)land++
+     if(o.g.userData.legs[0].position.y<.07)lying++
+   })
+ }
+ assert(dives>10&&land>600&&lying>600,'otter activities '+[dives,land,lying])
+ ctx.actor=before;ctx.H=flat
+ console.log('Otter dives, tag, bank rests and smooth movement passed')
 }

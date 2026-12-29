@@ -852,8 +852,8 @@ function owensAviary(){
    perchedBird(x,y,z,fa,body,wing,null,0)}
 }
 
-// The Allen's swamp monkey habitat (OpenStreetMap "Swamp Monkey") on Lower Park Way: a mesh-fenced yard with a shallow
-// pool and reeds, trees with climbing ropes, and a troop of small olive-grey monkeys with long tails. Guesses: the fence
+// The Allen's swamp monkey habitat (OpenStreetMap "Swamp Monkey") on Lower Park Way: a mesh-fenced yard with a
+// pool and reeds, trees with climbing ropes, a troop of small olive-grey monkeys with long tails and a pair of otters. Guesses: the fence
 // height, the pool, ropes and troop size.
 const SWAMP_YARD=[[-185.5,367.3],[-192.9,362.2],[-202.5,369.4],[-206.2,374.3],[-209.4,379.4],[-209.3,386.9],[-206.9,392.7],[-201.7,397.5],[-196.7,397.9],[-192.9,399],[-188.7,398.1],[-185.1,391.6],[-182.4,387.4],[-188.7,382.8],[-189.3,373.5],[-185.5,367.3]]
 function swampMonkey(x,y,z,a){
@@ -867,14 +867,17 @@ function swampMonkeys(){
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z),b=H(u,v)
    L(scene,'#3d443f',[x,a-.1,z],[x,a+3.2,z],.07);for(const h of [.05,1.1,2.2,3.15])L(scene,'#4b524d',[x,a+h,z],[u,b+h,v],.02)
    EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+3.2)}
- const sh=new T.Shape(),pool=[[-199,385],[-195,383.5],[-191.5,386],[-192.5,390],[-197,391],[-200,388.5]];sh.moveTo(pool[0][0],-pool[0][1]);for(const [x,z] of pool.slice(1))sh.lineTo(x,-z)
- const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);const pos=pg.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))+.06)
- add(scene,pg,'#5a8f86',0,0,0,1,1,1)
- for(let i=0;i<14;i++){const a=i/14*6.3,x=-195.6+Math.cos(a)*4.6,z=387.2+Math.sin(a)*3.9,y=H(x,z);for(let k=0;k<4;k++)L(scene,'#7e9a4a',[x,y,z],[x+(R()-.5)*.5,y+1+R()*.6,z+(R()-.5)*.5],.04,cone)}
+ // A level pool on the flattest ground in the yard, beside the path. The first pool was a sheet lying on the slope.
+ const pool={x:-193,z:369.5,r:3.8},path=nearest(pool.x,pool.z),toPath=Math.atan2(path.Z-pool.z,path.X-pool.x)
+ pool.y=pond(pool.x,pool.z,pool.r,'#4f7f74')
+ // Reeds stand on the far banks and leave the visitors' side open.
+ for(let i=0;i<14;i++){const a=i/14*6.3,x=pool.x+Math.cos(a)*4.6,z=pool.z+Math.sin(a)*3.6,y=H(x,z),open=Math.cos(a-toPath)>.1||!insideBy(x,z,p,.3)
+   for(let k=0;k<4;k++){const tip=[x+(R()-.5)*.5,y+1+R()*.6,z+(R()-.5)*.5];if(!open)L(scene,'#7e9a4a',[x,y,z],tip,.04,cone)}}
  const trees=[[-203,377],[-190,377],[-201,393.5]]
  for(const [x,z] of trees){const y=H(x,z);L(scene,'#6d5a45',[x,y,z],[x,y+5,z],.2);L(scene,'#6d5a45',[x,y+3,z],[x+1.6,y+4.2,z+.6],.1);B(scene,'#4f7a3a',x,y+5.6,z,2.6,1.4,2.6,round)}
  for(let k=0;k<3;k++){const [x,z]=trees[k],[u,v]=trees[(k+1)%3];L(scene,'#b9a27a',[x,H(x,z)+3.6,z],[u,H(u,v)+3.6,v],.04)}
- swampTroop(trees.map(([x,z])=>[x,H(x,z),z]),pool,(x,z)=>insideBy(x,z,p,1)&&trees.every(([u,v])=>Math.hypot(x-u,z-v)>1))
+ otterPair(pool)
+ swampTroop(trees.map(([x,z])=>[x,H(x,z),z]),pool,(x,z)=>insideBy(x,z,p,1)&&Math.hypot(x-pool.x,(z-pool.z)/.8)>pool.r+.7&&trees.every(([u,v])=>Math.hypot(x-u,z-v)>1))
 }
 
 // Golden lion tamarin, facing along a horizontal branch. Anchor the feet

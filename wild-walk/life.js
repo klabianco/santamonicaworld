@@ -4172,37 +4172,37 @@ function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
 // part. Estimates: how often (each monkey tries every 1-3 minutes), how long, the poses; no turn-taking.
 function monkeyGroomPair(m,t,dt){const g=m.g,G=m.gr,o=G.o.g,p=g.position,body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs,e=Math.min(1,dt*3)
  if(G.lead){const q=o.position,bk=o.rotation.y,tx=q.x-Math.sin(bk)*.42,tz=q.z-Math.cos(bk)*.42,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)
-   if(!G.on){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*6);const v=Math.min(d,.7*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}p.y=H(p.x,p.z)
+   if(!G.on){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*6);const v=Math.min(d,.7*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}p.y=(m.floor||H)(p.x,p.z)
      const ph=t*8;fl.rotation.x=fr.rotation.x=.5*Math.sin(ph);bl.rotation.x=br.rotation.x=-.5*Math.sin(ph);if(d<.03||(G.go-=dt)<0)G.on=1;return}
    g.rotation.y+=wrapA(bk-g.rotation.y)*Math.min(1,dt*4)}
  if(!G.on)return
- G.k+=dt;G.w=Math.min(1,(G.w||0)+dt*1.5);p.y=H(p.x,p.z)-.2*G.w;body.rotation.x+=((G.lead?-.85:-.75)-body.rotation.x)*e;bl.rotation.x+=(-1.3-bl.rotation.x)*e;br.rotation.x=bl.rotation.x
+ G.k+=dt;G.w=Math.min(1,(G.w||0)+dt*1.5);p.y=(m.floor||H)(p.x,p.z)-.2*G.w;body.rotation.x+=((G.lead?-.85:-.75)-body.rotation.x)*e;bl.rotation.x+=(-1.3-bl.rotation.x)*e;br.rotation.x=bl.rotation.x
  if(G.lead){const c=Math.sin(t*5);fl.rotation.x+=(-.7+.3*c-fl.rotation.x)*e;fr.rotation.x+=(-.7-.3*c-fr.rotation.x)*e;head.rotation.x+=(.55-head.rotation.x)*e;head.rotation.y=.25*Math.sin(t*.7);g.userData.grooming=1}
  else{fl.rotation.x+=(.75-fl.rotation.x)*e;fr.rotation.x=fl.rotation.x;head.rotation.x+=(.6-head.rotation.x)*e;head.rotation.y*=.95;g.userData.groomed=1}
  g.userData.tail.rotation.x=-.6
  if(G.k>=G.dur){for(const x of [m,G.o]){x.gr=null;const u=x.g.userData;u.grooming=u.groomed=0;u.body.rotation.x=0;x.g.position.y=H(x.g.position.x,x.g.position.z);u.head.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0)}}}
 function macaqueTroop(plats,inH,o={}){
- const poly=o.poly||[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set(),troop=[]
+ const poly=o.poly||[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set(),troop=[],floor=o.floor||H
  const look=(g,t,dt,mode,a)=>{g.userData.gm=mode;g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed);if(mode!=='walk')g.userData.head.rotation.y=.7*Math.sin(t*.6+a.seed)}
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),z0=Math.min(...zs),dx0=Math.max(...xs)-x0,dz0=Math.max(...zs)-z0
  const starts=[];for(let i=0;i<300&&starts.length<(o.n||3);i++){const x=x0+Math.random()*dx0,z=z0+Math.random()*dz0;if(inH(x,z))starts.push([x,z])}
  for(const [x,z] of starts)actor(()=>(o.build||macaqueActor)(x,z,Math.random()*6.3),g=>{
-   const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot})
+   const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot,ground:o.floor})
    const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
    let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0
-   const me={g,gr:null,gn:15+Math.random()*30,get mode(){return mode}};troop.push(me)
+   const me={g,floor,gr:null,gn:15+Math.random()*30,get mode(){return mode}};troop.push(me)
    return (a,t,dt)=>{
      const p=g.position;left-=dt
      if(me.gr){monkeyGroomPair(me,t,dt);if(me.gr&&!me.gr.lead&&!me.gr.on&&me.gr.o.gr!==me.gr.mate)me.gr=null;return}
      if(mode==='ground'&&(me.gn-=dt)<=0){me.gn=8+Math.random()*12
-       const f=troop.filter(q=>q!==me&&!q.gr&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12)[0]
+       const f=troop.filter(q=>q!==me&&!q.gr&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12&&[q.g.position,p].every(v=>floor(v.x,v.z)===H(v.x,v.z)))[0]
        if(f){me.gn=60+Math.random()*120;const dur=20+Math.random()*20,A={lead:1,o:f,on:0,k:0,dur,go:15},Bq={lead:0,o:me,on:0,k:0,dur,mate:A};A.mate=Bq;me.gr=A;f.gr=Bq
          Object.defineProperty(Bq,'on',{get:()=>A.on});return}}
      if(mode==='ground'){ground(a,t,dt);if(left<=0){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
      const pole=[pl[3]-.18,pl[4]??pl[2]]
      if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
        if(d<.1){mode='up';h=0;base=H(...pole);g.rotation.y=Math.PI/2;return}
-       const v=Math.min(d,1.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
+       const v=Math.min(d,1.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=floor(p.x,p.z)
        const ph=t*11;fl.rotation.x=fr.rotation.x=.6*Math.sin(ph);bl.rotation.x=br.rotation.x=-.6*Math.sin(ph);body.position.y=.3+.03*Math.abs(Math.sin(ph));look(g,t,dt,'walk',a);return}
      if(mode==='up'||mode==='down'){const top=pl[1]-base-.05;h+=(mode==='up'?1.1:-.9)*dt
        body.rotation.x+=(-1.45-body.rotation.x)*Math.min(1,dt*6);const ph=h/.18*Math.PI
@@ -4990,9 +4990,132 @@ function fishingCat(poly,px,pz,r,py){
 // swamp forest and wade and swim readily. Guesses: troop size, how often they climb or go to the water.
 function swampTroop(trees,pool,inH){
  const plats=trees.map(([x,y,z])=>[x+.8,y+3.55,z+.3,x-.14,z])
- const cx=pool.reduce((s,q)=>s+q[0],0)/pool.length,cz=pool.reduce((s,q)=>s+q[1],0)/pool.length
- macaqueTroop(plats,inH,{poly:SWAMP_YARD,n:5,build:(x,z,a)=>macaqueActor(x,z,a,'#76735a','#a9a688',.62),
-   spot:()=>{if(Math.random()<.35){const an=Math.random()*6.3,r=1+Math.random()*2;return [cx+Math.cos(an)*r,cz+Math.sin(an)*r]}for(let i=0;i<40;i++){const x=-209+Math.random()*27,z=362+Math.random()*37;if(inH(x,z))return [x,z]}return null}})
+ // Walk round the pool. A monkey that has to cross swims with its head and back out.
+ YARD_SOLIDS.push([pool.x,pool.z,pool.r*.95])
+ const wet=(x,z)=>Math.hypot((x-pool.x)/pool.r,(z-pool.z)/(pool.r*.75))<.9
+ macaqueTroop(plats,inH,{poly:SWAMP_YARD,n:5,floor:(x,z)=>wet(x,z)?Math.max(H(x,z),pool.y-.16):H(x,z),build:(x,z,a)=>macaqueActor(x,z,a,'#76735a','#a9a688',.62),
+   spot:()=>{
+     if(Math.random()<.35)for(let i=0;i<12;i++){const an=Math.random()*6.3,x=pool.x+Math.cos(an)*(pool.r+1.1),z=pool.z+Math.sin(an)*(pool.r+.9);if(inH(x,z))return [x,z]}
+     for(let i=0;i<40;i++){const x=-209+Math.random()*27,z=362+Math.random()*37;if(inH(x,z))return [x,z]}return null}})
+}
+
+// Spotted-necked otters share the swamp monkeys' yard, as they do at the zoo. They swim with the head and back showing,
+// arch over into dives, play tag in and out of the water, and rest and groom on the bank.
+// Sources and guesses are in habitats/swamp-monkeys-otters.md.
+function otterActor(x,y,z){
+ const g=group(scene,x,y,z),c='#5b3727',dark='#3f261b',cream='#e9d8b4';g.rotation.order='YXZ'
+ const body=g.userData.body=limb(g,0,.13,0,b=>{
+   mammalContour(b,c,[[-.33,-.005,0,0],[-.31,-.005,.034,.034],[-.23,0,.062,.064],[-.1,.004,.075,.075],[.04,.002,.068,.07],
+     [.16,.006,.06,.062],[.25,.018,.052,.052],[.32,.03,.045,.042],[.35,.032,0,0]],true)
+   // The spotted throat and chest.
+   for(const [u,v,w,s] of [[.018,-.03,.24,.017],[-.024,-.026,.28,.014],[.004,-.022,.31,.015],[-.012,-.043,.2,.014],[.03,-.044,.17,.011],[-.034,-.042,.22,.01],[.032,-.008,.31,.01]])
+     B(b,cream,u,v,w,s,s*.8,s*1.3)})
+ g.userData.head=limb(body,0,.04,.32,h=>{
+   B(h,c,0,.004,.035,.05,.041,.062,round);B(h,'#7b5038',0,-.012,.082,.036,.024,.032,round);B(h,dark,0,-.001,.113,.014,.01,.008)
+   B(h,cream,0,-.034,.05,.024,.01,.03)
+   for(const e of [-1,1]){
+     B(h,'#120c0a',e*.027,.018,.079,.0085);B(h,'#f8f1dc',e*.029,.021,.086,.0024)
+     B(h,dark,e*.045,.022,.012,.011,.013,.008)
+     for(let i=-1;i<=1;i++)L(h,'#d9c9ae',[e*.028,-.012,.1],[e*.082,-.012+i*.014,.092],.0011)}})
+ g.userData.tail=[];let at=body,p=[0,0,-.3]
+ for(let i=0;i<3;i++){
+   const r=.031-.008*i;at=limb(at,...p,q=>{L(q,i?dark:c,[0,0,0],[0,0,-.14],r);B(q,i?dark:c,0,0,-.14,r*.95)})
+   g.userData.tail.push(at);p=[0,0,-.14]}
+ g.userData.legs=[[-1,.17],[1,.17],[-1,-.2],[1,-.2]].map(([e,q])=>limb(g,e*.052,.115,q,l=>{
+   L(l,c,[0,0,0],[e*.012,-.085,.004],.024);B(l,dark,e*.014,-.104,.022,.027,.011,q<0?.045:.036)}))
+ g.userData.species='spotted-necked otter'
+ const ring=g.userData.ring=new T.Mesh(new T.RingGeometry(.3,.36,24),new T.MeshBasicMaterial({color:'#d9efe8',transparent:true,opacity:.35,depthWrite:false}))
+ ring.visible=false;g.add(ring)
+ return g
+}
+function otterPair(pool){
+ const {x:cx,z:cz,r,y:top}=pool,rx=r*.86,rz=r*.75*.86,wet=(x,z)=>Math.hypot((x-cx)/rx,(z-cz)/rz)<1.03
+ // Only the banks level with the water are used for getting in and out.
+ const banks=[]
+ for(let i=0;i<48;i++){
+   const a=i*Math.PI/24,x=cx+Math.cos(a)*r*1.24,z=cz+Math.sin(a)*(r*.75+r*.24)
+   if(insideBy(x,z,SWAMP_YARD,.7)&&Math.abs(H(x,z)-top)<.2&&trunkGap(x,z)>.35)banks.push([x,z])
+ }
+ const near=nearest(cx,cz);banks.sort((p,q)=>Math.hypot(p[0]-near.X,p[1]-near.Z)-Math.hypot(q[0]-near.X,q[1]-near.Z))
+ const water=()=>{const a=Math.random()*6.283,d=Math.sqrt(Math.random())*.86;return [cx+Math.cos(a)*rx*d,cz+Math.sin(a)*rz*d]}
+ const all=[],play={kind:'swim',left:14+Math.random()*10,lead:0,cool:0}
+ const next=dt=>{
+   play.left-=dt;play.cool-=dt
+   if(play.left>0)return
+   const v=Math.random(),was=play.kind
+   play.kind=was!=='tag'&&v<.55?'tag':was!=='rest'&&banks.length>4&&v<.8?'rest':'swim'
+   play.left=play.kind==='tag'?18+Math.random()*14:play.kind==='rest'?26+Math.random()*22:16+Math.random()*16
+   play.lead=Math.random()<.5?0:1
+   const spot=Math.floor(Math.random()*Math.min(5,banks.length))
+   all.forEach((o,i)=>{o.to=null;o.hold=0;o.bed=banks[Math.min(banks.length-1,spot+i*4)]})
+ }
+ for(let i=0;i<2;i++)actor(()=>{const [x,z]=water();return otterActor(x,top-.16,z)},g=>{
+   const u=g.userData,o={g,to:null,v:0,vy:0,ph:Math.random()*6,dive:0,air:3+Math.random()*5,hold:0,lie:0,pitch:0,land:0};all[i]=o
+   return (a,t,dt)=>{
+     if(i===0)next(dt)
+     const p=g.position,mate=all[1-i],tag=play.kind==='tag',lead=play.lead===i
+     let speed=.6,near=.35
+     const inWater=wet(p.x,p.z)
+     if(play.kind==='rest'){o.to=o.bed;speed=.9;near=.12;o.dive=0}
+     else if(tag){
+       speed=inWater?(lead?1.45:1.62):(lead?1.5:1.7)
+       if(!lead&&mate){o.to=[mate.g.position.x,mate.g.position.z];near=.1
+         if(play.cool<=0&&mate.g.position.distanceTo(p)<.5){play.lead=i;play.cool=2.5;o.to=null;mate.hold=.7}}
+     }
+     if(!o.to&&!(o.hold>0)){
+       // Now and then the one being chased runs along the bank and jumps back in.
+       if(tag&&banks.length>4&&(inWater?Math.random()<.3:Math.random()<.45))o.to=banks[Math.floor(Math.random()*banks.length)]
+       else o.to=water()
+       if(tag&&mate)for(let k=0;k<4&&Math.hypot(o.to[0]-mate.g.position.x,o.to[1]-mate.g.position.z)<1.6;k++)o.to=water()
+     }
+     o.hold-=dt
+     let want=0,d=0
+     if(o.to){
+       const dx=o.to[0]-p.x,dz=o.to[1]-p.z;d=Math.hypot(dx,dz)
+       if(d<near){if(play.kind!=='rest'){o.to=null;if(!tag&&!(o.dive>0)&&Math.random()<.5)o.hold=1+Math.random()*2.5}}
+       else if(!(o.hold>0)){
+         const off=wrapA(Math.atan2(dx,dz)-g.rotation.y),rate=(inWater?3.2:5)*dt
+         g.rotation.y+=Math.max(-rate,Math.min(rate,off));want=speed*(o.dive>0?1.5:1)*Math.max(.12,Math.cos(off))*Math.min(1,.25+d)}
+     }
+     o.v+=(want-o.v)*Math.min(1,dt*(want>o.v?3:5))
+     p.x+=Math.sin(g.rotation.y)*o.v*dt;p.z+=Math.cos(g.rotation.y)*o.v*dt
+     if(mate){const dx=p.x-mate.g.position.x,dz=p.z-mate.g.position.z,q=Math.hypot(dx,dz);if(q<.3&&q>.001){const k=Math.min(.3-q,.8*dt)/q;p.x+=dx*k;p.z+=dz*k}}
+     const swim=wet(p.x,p.z)
+     // Dives last a few seconds, well under the 20 seconds these otters manage.
+     if(swim&&play.kind!=='rest'&&Math.hypot((p.x-cx)/rx,(p.z-cz)/rz)<.88){
+       if(o.dive>0){o.dive-=dt;if(o.dive<=0)o.air=(tag?1.2:4)+Math.random()*(tag?2:7)}
+       else if(!(o.hold>0)&&(o.air-=dt)<=0){o.dive=tag?1+Math.random()*1.4:3+Math.random()*6;o.vy=.85}
+     }else o.dive=0
+     o.land+=((swim?0:1)-o.land)*Math.min(1,dt*7)
+     if(swim){
+       const goal=top-.16-(o.dive>0?.42:0)+(o.dive>0?0:.012*Math.sin(t*2.2+i*2))
+       o.vy+=((goal-p.y)*42-o.vy*9)*dt;p.y+=o.vy*dt
+     }else{
+       // Cross the rim at the waterline, then follow the ground.
+       const goal=Math.hypot((p.x-cx)/r,(p.z-cz)/(r*.75))<1.16?Math.max(H(p.x,p.z),top-.03):H(p.x,p.z)
+       o.vy=0;p.y+=Math.max(-2.4*dt,Math.min(2.4*dt,(goal-p.y)*Math.min(1,dt*13)))
+     }
+     const tread=swim&&o.hold>0&&o.dive<=0?1:0,fx=Math.sin(g.rotation.y)*.3,fz=Math.cos(g.rotation.y)*.3
+     const rim=(x,z)=>Math.hypot((x-cx)/r,(z-cz)/(r*.75))<1.1?Math.max(H(x,z),top-.03):H(x,z)
+     const nose=swim?-Math.atan2(o.vy,Math.max(.7,o.v))-.1-.75*tread:-Math.atan2(rim(p.x+fx,p.z+fz)-rim(p.x-fx,p.z-fz),.6)
+     o.pitch+=(nose-o.pitch)*Math.min(1,dt*(tread?3:10));g.rotation.x=o.pitch
+     // On the bank it bounds with an arched back. In the water the hind end and tail beat up and down.
+     o.ph+=dt*(o.land>.5?(o.v>.05?6+6*o.v:0):3+5.5*o.v)
+     const w=Math.sin(o.ph),run=o.land*Math.min(1,o.v/.7),lie=play.kind==='rest'&&!swim&&d<.14
+     o.lie+=((lie?1:0)-o.lie)*Math.min(1,dt*2.2)
+     const k=o.lie,groom=k*Math.max(0,Math.min(1,2.2*Math.sin(t*.31+i*2.4)+.4)),nib=Math.sin(t*12)
+     u.body.position.y=.13+.028*run*Math.abs(w)-.062*k
+     u.body.rotation.x=.2*run*w+(1-o.land)*.07*w;u.body.rotation.z=.5*groom
+     u.head.rotation.x=(1-o.land)*(o.dive>0?0:-.12+.6*tread)-.16*run*w+groom*(.75+.1*nib)-.1*k*(1-groom)
+     u.head.rotation.y=groom*(1.25+.12*nib)+(1-groom)*(1-run)*(k?.5:.35)*Math.sin(t*.7+i*3)
+     u.tail.forEach((q,j)=>{q.rotation.x=(1-o.land)*(.24+.1*j)*Math.sin(o.ph-.9*(j+1))+o.land*(j?.02:-.18*(1-k)+.2*run*w);q.rotation.y=o.land*(1-run)*.22*Math.sin(t*.8+i-j*.5)})
+     u.legs.forEach((l,j)=>{const front=j<2,e=j%2?1:-1
+       l.rotation.x=(1-o.land)*(1.15+.3*Math.sin(o.ph+j*1.6))+o.land*((1-k)*run*.85*Math.sin(o.ph+(front?0:2.4)+.35*(j%2))+k*(front?-1.25:1.1))
+       l.rotation.z=e*.35*k;l.position.y=.115-.05*k})
+     const s=u.ring;s.visible=swim&&!(o.dive>.0)&&p.y>top-.24
+     if(s.visible){waterRing(g,s,top-p.y+.015);const q=.75+.35*((t*1.1+i*.5)%1);s.scale.setScalar(q);s.material.opacity=.4*(1.1-q)*(.6+Math.min(1,o.v))}
+   }
+ })
 }
 
 // The fossa: Madagascar's biggest predator, a long low cat-like animal that walks flat-footed with its very long tail held

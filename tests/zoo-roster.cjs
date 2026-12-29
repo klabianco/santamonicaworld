@@ -95,6 +95,7 @@ function roster(){
  b('Black phoebe',()=>phoebeModel())
  b('Western gull',()=>skyBird(scene,true))
  b('American crow',()=>skyBird(scene,false))
+ m('Spotted-necked otter',()=>otterActor(0,0,0))
  r('Galápagos tortoise',()=>tortoiseActor(0,0,0))
  r('Gharial',()=>gharialActor(0,0,0,0))
  r('Western fence lizard',()=>lizardModel())

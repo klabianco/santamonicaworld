@@ -117,6 +117,24 @@ for(const [female,scale] of [[false,1],[true,.95],[true,.7]]){
    assert.ok(!contact.isEmpty()&&contact.max.y-contact.min.y>.006,'gap at gibbon limb or neck')
  }
 }
+// A gibbon swinging along a rope keeps its hand on it, flies between holds and never jumps.
+for(const [scale,to] of [[1,[4,4.5,6]],[.7,[0,3.6,5]],[.95,[1,4.2,1]]]){
+ const g=gibbonActor(0,0,0,false,scale),from=[0,4.2,0],q=gibbonRoute(from,to,scale),u=g.userData
+ const rope=new T.Line3(new V(0,5.1,0),new V(to[0],to[1]+.9,to[2])),spot=new V(),near=new V(),hip=new V(),last=new V()
+ let flights=0,was=false,top=0
+ for(let i=0;i<=q.time*120;i++){
+   const air=gibbonSwing(g,q,i/120);g.updateMatrixWorld(true)
+   const gap=Math.min(...u.arms.map(l=>{l.localToWorld(spot.set(0,-.6,.02));rope.closestPointToPoint(spot,true,near);return spot.distanceTo(near)}))
+   if(!air)check(gap,0,.09)
+   if(air&&!was)flights++
+   was=air
+   u.rig.localToWorld(hip.set(0,-.75,0))
+   if(i)top=Math.max(top,hip.distanceTo(last)*120)
+   last.copy(hip)
+ }
+ console.log('gibbon rope',q.len.toFixed(2),'m swing',q.step.toFixed(2),'m top speed',top.toFixed(1),'m/s')
+ assert.equal(flights,q.n-1);check(q.step,0,3);check(top,1,7.5)
+}
 measure('macaque',macaqueActor(0,0,0))
 measure('swamp monkey',macaqueActor(0,0,0,'#76735a','#a9a688',.62))
 const tamarin=tamarinActor(0,0,0)

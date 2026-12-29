@@ -5,6 +5,8 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | RG1 | SDZWA Library fact sheet "Red-cheeked Gibbon": "Often loud calls around sunrise"; "Adult male and female usually sing in duet"; "Singing bouts about 12 minutes long"; "Immatures do not usually duet but occasionally call with group"; "Diurnal—active early morning until late afternoon". | last updated 2026-01-14, read 2026-12-17 | https://ielc.libguides.com/sdzg/factsheets/red-cheeked-gibbon |
+| RG2 | Same fact sheet, locomotion: "Swing among tree branches from hand to hand ("brachiation"), climb, run on two feet, leap (Fleagle 1976)." | last updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/red-cheeked-gibbon |
+| RG3 | San Diego Zoo Animals & Plants, "Siamang" (a larger relative, not this species): "hang from a branch by one hand while swinging their body around to allow the other hand to grasp the next handhold"; "cover up to 10 feet (3 meters) in a single swing". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/siamang |
 
 ## Changes
 
@@ -26,3 +28,21 @@
   - When the bout starts, and its timing.
   - Phrase and great-call rhythm.
   - The poses, and the mouth.
+
+### 2026-12-29: long swings with a flight between holds
+- Sources: RG2, RG3.
+- Before:
+  - They went 1.3 m a swing at about 1.5 m/s and always had a hand on the rope.
+  - The body snapped at every platform and between some swings, and two gibbons could share one platform and overlap.
+- Change:
+  - The body swings under one hand like a pendulum, lets go on the way up, flies a short arc and catches the rope with the other hand. The free arm reaches ahead, and the legs trail and then tuck up.
+  - Swings are 1.4-2.6 m. The first builds up speed and the last loses it.
+  - About half the time a gibbon carries straight on along the next rope.
+  - Poses ease into each other, and only one gibbon uses or heads for a platform at a time.
+- Check:
+  - 10 simulated minutes, three gibbons: frames where a body moved faster than 9 m/s, 560 before and 0 after. Frames with two bodies closer than 0.35 m, 6,647 before and 0 after.
+  - A new test in zoo-hoof-primates checks that a hand stays within 9 cm of the rope during each hold, that there is one flight between holds, and that no swing is over 3 m. Top speed there is 4.4 m/s.
+  - Twelve frames of one trip, seen side on. From the path 22.8 m away with a clear view of the ropes, a swinging gibbon is small but easy to pick out; the nearest good view is about 14.6 m.
+  - Frame rate was 60 before and after.
+- Verified for the species: swinging hand to hand, and leaping. The 3 m limit is for the siamang.
+- Estimates: letting go between holds on every swing, the hold and flight times, speed, poses, and how often they carry on. Running on two feet (RG2) is not modelled.

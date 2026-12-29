@@ -6389,10 +6389,9 @@ AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08
 // Red-cheeked gibbons (OpenStreetMap node "Red-cheeked Gibbon" at -66.9,174.7, in the stand of tall trees north of the
 // side path; no enclosure outline in OSM): ropes strung between six of the trees about four metres up, with a small
 // platform at each tree, the way zoos rig gibbon habitats. Gibbons brachiate: hanging by one hand, the body swings
-// forward like a pendulum under the grip and the free hand catches the rope a stride ahead, hand over hand, about a
-// metre and a half a second. They sit on the platforms looking about, or hang by one arm from the rope. The male is
+// forward like a pendulum under the grip, flies a short arc and the free hand catches the rope ahead. They sit on the platforms looking about, or hang by one arm from the rope. The male is
 // black with buff cheeks, the female golden with a black cap. Guesses: the habitat layout (rope network, heights), the
-// pair (plus a youngster), timings; real gibbons also leap and brachiate much faster.
+// pair (plus a youngster), timings.
 // Dawn duet (SDZWA Library fact sheet "Red-cheeked Gibbon", last updated 2026-01-14: "Often loud calls around sunrise";
 // "Adult male and female usually sing in duet"; "Singing bouts about 12 minutes long"; "Immatures do not usually duet").
 // For about twelve minutes soon after sunrise the adult pair stop travelling and sing: sitting up (or hanging) with the head
@@ -6407,6 +6406,49 @@ function gibbonSing(u,t,dt,a,female,on){a.gs=Math.max(0,Math.min(1,(a.gs||0)+(on
  const ph=(t+a.seed*7)%(female?34:9),great=female&&ph<7,gk=great?Math.sin(Math.PI*ph/7):0,open=female?(great?.6+.4*gk:.5+.5*Math.max(0,Math.sin(t*2.4))):(ph<4?.4+.6*Math.abs(Math.sin(t*3.1)):.15)
  u.mouth.scale.setScalar(.4+.9*open*k);u.head.rotation.x=-.1-.55*k*(.6+.4*open);u.head.rotation.y*=1-k
  if(great){const [al,ar]=u.arms,w=.22*Math.sin(t*26)*gk;for(const q of [al,ar])q.rotation.x=q.rotation.x*(1-gk*k)+(-2.7+w)*gk*k;u.rig.rotation.z=.06*Math.sin(t*26)*gk*k}else u.rig.rotation.z*=.8}
+// Fast hand over hand travel. The body swings under one hand like a pendulum, lets go on the way up, flies a short arc and
+// catches the rope with the other hand. Sources and guesses are in habitats/red-cheeked-gibbon.md.
+const GIBBON_SWING=.75,GIBBON_HOLD=.36,GIBBON_FLY=.34
+function gibbonRoute(A,B,scale){
+ const len=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]),R=.82*scale,chord=Math.min(len,2*R*Math.sin(GIBBON_SWING))
+ const n=Math.max(1,Math.ceil((len-chord)/2.6)+1),step=n>1?(len-chord)/(n-1):0
+ // The first swing builds up speed and the last one loses it.
+ const hold=i=>GIBBON_HOLD*(i===0?1.6:1)*(i===n-1?1.35:1),fly=GIBBON_FLY*Math.max(.55,Math.min(1.1,(step-chord)/1.2))
+ let time=(n-1)*fly;for(let i=0;i<n;i++)time+=hold(i)
+ return {A,B,len,R,chord,n,step,hold,fly,time}
+}
+function gibbonSwing(g,q,time){
+ const u=g.userData,rig=u.rig
+ let i=0,k=time,air=false
+ for(;;){
+   if(k<q.hold(i)||i===q.n-1){k=Math.min(1,k/q.hold(i));break}
+   k-=q.hold(i)
+   if(k<q.fly){k/=q.fly;air=true;break}
+   k-=q.fly;i++
+ }
+ const half=Math.asin(q.chord/2/q.R),e=k*k*(3-2*k),tilt=air?half*(2*e-1):half*(1-2*k)
+ // Distance of the grip along the rope, and in flight the point the next hand is heading for.
+ let along=q.chord/2+i*q.step,up=0
+ if(air){
+   const body=along+q.chord/2+(q.step-q.chord)*k
+   along=body+q.R*Math.sin(tilt)
+   up=q.R*(Math.cos(tilt)-Math.cos(half))+9.8*q.fly*q.fly/2*k*(1-k)
+ }
+ const f=along/q.len,{A,B}=q
+ g.position.set(A[0]+(B[0]-A[0])*f,A[1]+.9+(B[1]-A[1])*f+up,A[2]+(B[2]-A[2])*f)
+ g.rotation.set(tilt,Math.atan2(B[0]-A[0],B[2]-A[2]),0)
+ const left=i%2===1,s=left?1:-1,x=.11*s*(air?1-2*e:1),grip=left?u.arms[0]:u.arms[1],free=left?u.arms[1]:u.arms[0]
+ rig.position.set(x,0,0);rig.rotation.set(0,-.35*s*(air?1-2*e:2*k-1),0)
+ // The free arm comes through low and reaches ahead as the body rises. After the release the old hand drops away.
+ const reach=Math.max(0,(k-.35)/.65)
+ grip.rotation.x=air?-Math.PI+2.5*e:-Math.PI
+ free.rotation.x=air?-2.35-.79*e:-.64-1.71*reach*reach*(3-2*reach)
+ // Legs trail through the bottom of the swing and tuck up on the rise.
+ const tuck=air?1-.75*e:.25+.75*k*k
+ u.lgs.forEach((l,j)=>l.rotation.x=-.15-1.25*tuck-(j?.12:0))
+ u.head.rotation.set(-.3-.35*tilt,0,0)
+ return air
+}
 function gibbonActor(x,y,z,female,s){
  const c=female?'#d8b57a':'#1f1c1b',face='#2a2420',g=group(scene,x,y,z,0);g.rotation.order='YXZ';g.scale.setScalar(s)
  const rig=g.userData.rig=limb(g,0,.92,0,q=>{B(q,c,0,-.76,0,.1,.17,.09,round)
@@ -6433,28 +6475,57 @@ AREA_HOOKS.push([-64,168,()=>{
  const N=T.map(([x,z])=>{const d=Math.hypot(cx-x,cz-z),px=x+(cx-x)/d*.55,pz=z+(cz-z)/d*.55,y=H(x,z)+4.2;B(scene,'#7a5a3a',px,y-.04,pz,.95,.08,.95,box);return [px,y,pz]})
  const E=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,5]],nb=N.map((_,i)=>E.filter(e=>e.includes(i)).map(e=>e[0]===i?e[1]:e[0]))
  for(const [i,j] of E){const a=N[i],b=N[j];L(scene,'#5a4632',[a[0],a[1]+.9,a[2]],[b[0],b[1]+.9,b[2]],.02)}
+ const taken=new Map()
  for(const [k,female,s] of [[0,false,1],[3,true,.95],[4,true,.7]])actor(()=>{const [x,y,z]=N[k];return gibbonActor(x,y,z,female,s)},g=>{
-   const u=g.userData,[al,ar]=u.arms,rig=u.rig,R=.82*g.scale.x
-   let at=k,to=-1,mode='sit',left=3+Math.random()*8,sw=0,n=1,Ls=1.3,hand=1,face=Math.atan2(-62-N[k][0],185-N[k][2])
+   const u=g.userData,[al,ar]=u.arms,rig=u.rig,look=i=>Math.atan2(-62-N[i][0],185-N[i][2])
+   let at=k,from=-1,mode='sit',left=3+Math.random()*8,sw=0,route=null,face=look(k),mix=1,was=null
+   taken.set(g,k)
+   // Keep the pose at each change and ease out of it, so nothing snaps.
+   const change=m=>{mode=m;mix=0;was={p:g.position.clone(),rx:g.rotation.x,ry:g.rotation.y,q:rig.position.clone(),y:rig.rotation.y,l:[al,ar,...u.lgs].map(l=>l.rotation.x)}}
+   const go=()=>{
+     const free=nb[at].filter(i=>![...taken].some(([b,j])=>b!==g&&j===i)),on=free.filter(i=>i!==from),c=on.length?on:free
+     if(!c.length)return false
+     const to=c[Math.floor(Math.random()*c.length)]
+     route=gibbonRoute(N[at],N[to],g.scale.x);from=at;at=to;taken.set(g,to);sw=0;change('go');return true
+   }
+   const pose=(a,t,dt)=>{
+     if(mode==='go'){
+       sw+=dt;gibbonSwing(g,route,Math.min(sw,route.time));gibbonSing(u,t,dt,a,female,false)
+       return
+     }
+     const [x,y,z]=N[at]
+     rig.rotation.y=0
+     if(mode==='sit'){
+       g.position.set(x,y,z);g.rotation.x=0;g.rotation.y=face+.6*Math.sin(t*.13+a.seed);rig.position.set(0,.92,0)
+       for(const l of u.lgs)l.rotation.x=-1.45
+       al.rotation.x=-1.2;ar.rotation.x=-1.1
+       u.head.rotation.y=.8*Math.sin(t*.5+a.seed*3)*Math.max(0,Math.sin(t*.21+a.seed));u.head.rotation.x=-.1
+     }else{
+       const b=N[nb[at][0]],d=Math.hypot(b[0]-x,b[2]-z),f=.55/d
+       g.position.set(x+(b[0]-x)*f,y+.9+(b[1]-y)*f,z+(b[2]-z)*f);g.rotation.y=Math.atan2(b[0]-x,b[2]-z)+1.3;g.rotation.x=.08*Math.sin(t*1.1+a.seed)
+       rig.position.set(-.11,0,0);ar.rotation.x=-Math.PI;al.rotation.x=-.25
+       for(const l of u.lgs)l.rotation.x=-.25+.15*Math.sin(t*1.1+a.seed)
+       u.head.rotation.y=.7*Math.sin(t*.4+a.seed)
+     }
+   }
    return (a,t,dt)=>{
      if((a.gc=(a.gc||0)-dt)<=0){a.gc=5;a.dawn=s>.9&&gibbonDawn()}
-     if(mode==='sit'||mode==='hang'){left-=dt;if(a.dawn)left=Math.max(left,2)
-       const [x,y,z]=N[at]
-       if(mode==='sit'){g.position.set(x,y,z);g.rotation.x+=(0-g.rotation.x)*Math.min(1,dt*6);g.rotation.y+=wrapA(face+.6*Math.sin(t*.13+a.seed)-g.rotation.y)*Math.min(1,dt*2);rig.position.set(0,.92,0)
-         for(const l of u.lgs)l.rotation.x+=(-1.45-l.rotation.x)*Math.min(1,dt*5);al.rotation.x+=(-1.2-al.rotation.x)*Math.min(1,dt*5);ar.rotation.x+=(-1.1-ar.rotation.x)*Math.min(1,dt*5)
-         u.head.rotation.y=.8*Math.sin(t*.5+a.seed*3)*Math.max(0,Math.sin(t*.21+a.seed));u.head.rotation.x=-.1}
-       else{const b=N[to<0?nb[at][0]:to],d=Math.hypot(b[0]-x,b[2]-z),f=.55/d;g.position.set(x+(b[0]-x)*f,y+.9+(b[1]-y)*f,z+(b[2]-z)*f);g.rotation.y=Math.atan2(b[0]-x,b[2]-z)+1.3;g.rotation.x=.08*Math.sin(t*1.1+a.seed)
-         rig.position.set(-.11,0,0);ar.rotation.x=-Math.PI;al.rotation.x+=(-.25-al.rotation.x)*Math.min(1,dt*4);for(const l of u.lgs)l.rotation.x=-.25+.15*Math.sin(t*1.1+a.seed);u.head.rotation.y=.7*Math.sin(t*.4+a.seed)}
-       gibbonSing(u,t,dt,a,female,a.dawn)
-       if(left<=0){if(mode==='sit'&&Math.random()<.25){mode='hang';left=5+Math.random()*8}else{const c=nb[at];to=c[Math.floor(Math.random()*c.length)];mode='go';sw=0;const A=N[at],Bn=N[to],len=Math.hypot(Bn[0]-A[0],Bn[1]-A[1],Bn[2]-A[2]);n=Math.max(2,Math.round(len/1.3));Ls=len/n}}
-       return}
-     const A=N[at],Bn=N[to],len=n*Ls,th0=Math.asin(Math.min(.95,Ls/2/R));sw+=dt/.9;const k2=Math.floor(sw),uu=sw-k2
-     if(k2>=n){at=to;to=-1;mode='sit';left=6+Math.random()*16;face=Math.atan2(-62-N[at][0],185-N[at][2]);return}
-     const gs=(k2+.5)/n,gx=A[0]+(Bn[0]-A[0])*gs,gy=A[1]+.9+(Bn[1]-A[1])*gs,gz=A[2]+(Bn[2]-A[2])*gs
-     g.position.set(gx,gy,gz);g.rotation.y=Math.atan2(Bn[0]-A[0],Bn[2]-A[2]);g.rotation.x=th0*Math.cos(Math.PI*uu)
-     const grip=k2%2?al:ar,free=k2%2?ar:al;rig.position.set(k2%2?.11:-.11,0,0);u.head.rotation.y*=.9;u.head.rotation.x=-.25
-     grip.rotation.x=-Math.PI;free.rotation.x=uu<.45?-.5:-.5-1.9*Math.sin(Math.PI/2*(uu-.45)/.55)
-     for(const l of u.lgs)l.rotation.x=-.5+.35*Math.cos(Math.PI*uu);gibbonSing(u,t,dt,a,female,false)}})
+     if(mode==='go'){
+       // Often it carries straight on along the next rope.
+       if(sw>=route.time&&(a.dawn||Math.random()>.5||!go())){face=look(at);left=6+Math.random()*16;change('sit')}
+     }else{
+       left-=dt;if(a.dawn)left=Math.max(left,2)
+       if(left<=0){if(mode==='sit'&&Math.random()<.25){left=5+Math.random()*8;change('hang')}else if(!go())left=2}
+     }
+     pose(a,t,dt)
+     if(mix<1){
+       mix=Math.min(1,mix+dt/(mode==='go'?.3:.45));const v=mix*mix*(3-2*mix),b=(p,q)=>p+(q-p)*v
+       g.position.lerpVectors(was.p,g.position,v);rig.position.lerpVectors(was.q,rig.position,v)
+       g.rotation.x=b(was.rx,g.rotation.x);g.rotation.y=was.ry+wrapA(g.rotation.y-was.ry)*v;rig.rotation.y=b(was.y,rig.rotation.y);
+       [al,ar,...u.lgs].forEach((l,i)=>l.rotation.x=b(was.l[i],l.rotation.x))
+     }
+     if(mode!=='go')gibbonSing(u,t,dt,a,female,a.dawn)
+   }})
 }])
 
 // A Linne's two-toed sloth (OpenStreetMap node "Sloth" at -174.3,160.7, in the trees east of the Elephant Odyssey path;

@@ -1739,7 +1739,12 @@ function madagascarForest(){
  const [tx,tz]=spots[1],by=perches[1][1],bough=[.45,.87].map(d=>[tx+.34*d,by,tz+.94*d]);perches[1]=bough[0]
  L(scene,trunk,[tx,by+.02,tz],[tx+.34*1.5,by+.02,tz+.94*1.5],.06)
  lemurTroop(perches,ground,free,{seats:bough,face:1.918})
- for(let i=0;i<60;i++){const x=-58+R()*10,z=-14+R()*10;if(!free(x,z))continue;const y=H(x,z);L(scene,'#6b513a',[x-1.6,y+.25,z],[x+1.6,y+.4,z+.4],.25);fossaLife(x,y,z,free);break}
+ for(let i=0;i<60;i++){const x=-58+R()*10,z=-14+R()*10;if(!free(x,z))continue;const y=H(x,z);L(scene,'#6b513a',[x-1.6,y+.25,z],[x+1.6,y+.4,z+.4],.25)
+   // The fossa climbs a tree in its patch. With none in reach, it gets a bare climbing trunk.
+   const patch=fossaPatch(x,z);let tree=spots.filter((q,k)=>k!==1).map(([u,v],k)=>[u,v,2]).find(([u,v])=>{const d=Math.hypot(u-x,v-z);return d>1.9&&d<3.9&&insideBy(u,v,patch,.8)})
+   for(let k=0;k<40&&!tree;k++){const a=k*2.4,u=x+Math.cos(a)*(2.3+k*.04),v=z+Math.sin(a)*(2.3+k*.04);if(!free(u,v)||!insideBy(u,v,patch,.8)||Math.abs(v-z)<1.4||spots.some(q=>Math.hypot(q[0]-u,q[1]-v)<1.8))continue
+     tree=[u,v,2.1];const w=H(u,v);L(scene,trunk,[u,w-.1,v],[u,w+3.9,v],.17);for(const [b,o,l] of [[.7,3,1.1],[2.9,3.3,.9],[4.8,3.6,.8]])L(scene,trunk,[u,w+o,v],[u+Math.cos(b)*l,w+o+.35,v+Math.sin(b)*l],.07)}
+   Object.assign(madagascarForest,{tree,patch,log:[x,z]});fossaLife(x,y,z,free,tree);break}
 }
 AREA_HOOKS.push([-60,-8,madagascarForest])
 

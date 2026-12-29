@@ -6328,27 +6328,92 @@ function fossaActor(x,z,a){
  g.userData.species='fossa'
  return g
 }
-function fossaLife(x,y,z,free){
- const poly=[];for(let k=0;k<=12;k++){const a=k/12*6.3;poly.push([x+Math.cos(a)*5,z+Math.sin(a)*5])}
- const spot=()=>{for(let i=0;i<30;i++){const a=Math.random()*6.3,r=1.5+Math.random()*3.3,u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;if(free(u,v))return [u,v]}return null}
+// Up a trunk in small jumps off the hind legs with the tail hanging straight down, a look round, a turn on the bark, and
+// down again head first. Sources and guesses are in habitats/fossa.md. c: {ph,k,h,top,tx,tz,n:[x,z] outward,r}
+function fossaClimb(g,c,t,dt){
+ const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*9),s=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ const set=(o,k,v,w=e)=>o[k]+=(v-o[k])*w,n=c.nv||(c.nv=new V(c.n[0],0,c.n[1])),base=H(c.tx,c.tz)
+ // Orientation from the way its back faces and the way its head points.
+ const pose=(back,head)=>{const x=new V().crossVectors(back,head).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,back.clone(),new V().crossVectors(x,back)))}
+ const up=new V(0,1,0),bark=(h,psi)=>{const side=new V().crossVectors(up,n);g.quaternion.copy(pose(n,up.clone().multiplyScalar(Math.cos(psi)).addScaledVector(side,Math.sin(psi))));p.set(c.tx+n.x*c.r,base+h,c.tz+n.z*c.r)}
+ const spread=on=>{fl.rotation.z=-.12*on;fr.rotation.z=.12*on}
+ c.k+=dt;u.climb=c.ph
+ if(c.ph==='leap'){
+   // Crouch, then spring onto the bark.
+   if(!c.from){c.from=p.clone();c.q=g.quaternion.clone()}
+   const q=s((c.k-.35)/.45),crouch=s(c.k/.3)*(1-q);g.quaternion.copy(c.q).slerp(pose(n,up),q);const y=c.from.y
+   p.set(c.from.x+(c.tx+n.x*c.r-c.from.x)*q,y+(base+.52-y)*Math.sin(q*Math.PI/2),c.from.z+(c.tz+n.z*c.r-c.from.z)*q);u.body.position.y=-.06*crouch
+   set(fl.rotation,'x',-.55*q-.3*crouch);set(fr.rotation,'x',-.55*q-.3*crouch);set(bl.rotation,'x',.7*q-.4*crouch);set(br.rotation,'x',.7*q-.4*crouch);set(u.head.rotation,'x',-.25*q);spread(q)
+   if(c.k>=.85){c.ph='up';c.k=0;c.h=.52}
+ }else if(c.ph==='up'){
+   // Each jump takes a third of a second, with a short hold.
+   const n0=.5,i=Math.floor(c.k/n0),f=(c.k-i*n0)/n0,j=s(f/.66),h=.52+(i+j)*.17,done=h>=c.top
+   bark(Math.min(h,c.top),0);const push=Math.sin(Math.PI*Math.min(1,f/.66))
+   fl.rotation.x=fr.rotation.x=-.55-.35*push;bl.rotation.x=br.rotation.x=-.25+.95*push;set(u.head.rotation,'x',-.3);set(u.head.rotation,'y',0);set(u.tail.rotation,'y',0);set(u.tail.rotation,'x',0)
+   if(done){c.ph='look';c.k=0;c.h=c.top;c.stay=3+Math.random()*4}
+ }else if(c.ph==='look'){
+   bark(c.h,0);set(fl.rotation,'x',-.5);set(fr.rotation,'x',-.75);set(bl.rotation,'x',.1);set(br.rotation,'x',-.2);u.head.rotation.y+=(1.1*Math.sin(c.k*1.3)*s(c.k)*s(c.stay-c.k)-u.head.rotation.y)*e
+   if(c.k>=c.stay){c.ph='turn';c.k=0}
+ }else if(c.ph==='turn'){
+   const q=s(c.k/2.2);bark(c.h-.12*q,c.way*Math.PI*q);u.legs.forEach((l,i)=>set(l.rotation,'x',.4*Math.sin(c.k*9+(i%2)*Math.PI)*Math.sin(Math.PI*q)+(i<2?-.4:.75)*q));set(u.head.rotation,'x',-.35*q);set(u.head.rotation,'y',c.way*.5*Math.sin(Math.PI*q))
+   if(c.k>=2.2){c.ph='down';c.k=0;c.h-=.12}
+ }else if(c.ph==='down'){
+   // Head first, legs by turns, the hind feet turned back to grip.
+   c.h-=.34*s(c.k/.6)*dt;bark(c.h,c.way*Math.PI);const a=c.h*13
+   u.legs.forEach((l,i)=>set(l.rotation,'x',(i<2?-.4:.75)+.38*Math.sin(a+((i===0||i===3)?0:Math.PI))));set(u.head.rotation,'x',-.45);set(u.head.rotation,'y',.25*Math.sin(t*1.1));set(u.tail.rotation,'x',.12)
+   if(c.h<=.55){c.ph='off';c.k=0;c.q=g.quaternion.clone();c.from=p.clone()}
+ }else{
+   const q=s(c.k/.8),x=c.tx+n.x*(c.r+.62),z=c.tz+n.z*(c.r+.62);g.quaternion.copy(c.q).slerp(pose(up,n),q)
+   p.set(c.from.x+(x-c.from.x)*q,c.from.y+(H(x,z)-c.from.y)*(1-Math.cos(q*Math.PI/2)),c.from.z+(z-c.from.z)*q);for(const l of u.legs)set(l.rotation,'x',0);set(u.head.rotation,'x',0);set(u.head.rotation,'y',0);set(u.tail.rotation,'x',0);spread(1-q)
+   if(c.k>=.8){g.rotation.set(0,Math.atan2(n.x,n.z),0);u.body.position.y=0;spread(0);u.climb=null;return false}
+ }
+ return true
+}
+// The ground within 5 m of the log, stopping short of the retaining wall.
+function fossaPatch(x,z){
+ const wall=data.rails[10][1],poly=[]
+ for(let k=0;k<48;k++){const a=k/48*2*Math.PI,c=Math.cos(a),s=Math.sin(a);let r=5
+   for(let i=1;i<wall.length;i++){const [ax,az]=wall[i-1],[bx,bz]=wall[i],ex=bx-ax,ez=bz-az,D=c*ez-s*ex;if(Math.abs(D)<1e-6)continue
+     const q=((ax-x)*ez-(az-z)*ex)/D,w=((ax-x)*s-(az-z)*c)/D;if(q>0&&w>=0&&w<=1)r=Math.min(r,Math.max(.3,q-.7*Math.hypot(ex,ez)/Math.max(.35*Math.hypot(ex,ez),Math.abs(D))))}
+   poly.push([x+c*r,z+s*r])}
+ poly.push(poly[0]);return poly
+}
+function fossaLife(x,y,z,free,tree){
+ const poly=fossaPatch(x,z)
+ // Goals it can walk to in a straight line without going through its log.
+ let me=null,stale=false
+ const onLog=(X,Z)=>Math.abs(X-x)<1.95&&Math.abs(Z-z-.2-(X-x)*.12)<.5
+ const past=(u,v)=>{if(onLog(u,v))return false;if(me)for(let i=0;i<=24;i++){const f=i/24,X=me.x+(u-me.x)*f,Z=me.z+(v-me.z)*f;if(Math.hypot(X-me.x,Z-me.z)>.3&&onLog(X,Z))return false}return true}
+ const spot=()=>{for(let i=0;i<40;i++){const a=Math.random()*6.3,r=1+Math.random()*3.8,u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;if(free(u,v)&&inside(u,v,poly)&&past(u,v))return [u,v]}return null}
  let st=spot();if(!st)return
  actor(()=>fossaActor(st[0],st[1],Math.random()*6.3),g=>{
-   const u=g.userData,body=u.body
-   const roam=roamer(g,poly,{speed:.55,leg:.28,swing:.45,bob:0,turn:2,pause:[3,10],space:1,spot,extra:(g,t,dt,mode,a)=>{mammalStep(u.legs,mode==='walk',.45,.023);u.tail.rotation.y=.12*Math.sin(t*1.5+a.seed);if(mode==='walk')u.head.rotation.x=.25}})
+   const u=g.userData,body=u.body;me=g.position
+   const roam=roamer(g,poly,{speed:.55,leg:.28,swing:.45,bob:0,turn:2,pivot:true,interrupt:()=>{const q=stale;stale=false;return q},pause:[3,10],space:1,spot,extra:(g,t,dt,mode,a)=>{mammalStep(u.legs,mode==='walk',.45,.023);u.tail.rotation.y=.12*Math.sin(t*1.5+a.seed);if(mode==='walk')u.head.rotation.x=.25}})
    const A=[x-1.5,z+.02],Bp=[x+1.5,z+.38],ly=k=>y+.25+.15*k+.24
-   let mode='roam',left=15+Math.random()*30,k=0,dir=1,mk=-1,mt=0
+   let mode='roam',left=15+Math.random()*30,k=0,dir=1,mk=-1,mt=0,c=null,from=null,tries=0
+   // Climb on the side a little round from the path, so the climb is seen from the side.
+   const n=tree&&(()=>{const q=nearest(tree[0],tree[1]),a=Math.atan2(q.X-tree[0],q.Z-tree[1]);for(const o of [.95,-.95,.5,-.5,1.5,-1.5,2.2,-2.2]){const v=[Math.sin(a+o),Math.cos(a+o)];if(Math.hypot(tree[0]+v[0]*.8-x,tree[1]+v[1]*.8-z)<4.4&&Math.abs(tree[1]+v[1]*.8-z)>.75&&inside(tree[0]+v[0]*1.1,tree[1]+v[1]*1.1,poly))return v}return null})()
+   const foot=n&&[tree[0]+n[0]*.72,tree[1]+n[1]*.72]
+   // A clear straight walk to the foot of the tree: not over the log, not through the trunk.
+   const clear=p=>{for(let i=0;i<=20;i++){const f=i/20,X=p.x+(foot[0]-p.x)*f,Z=p.z+(foot[1]-p.z)*f;if(!inside(X,Z,poly)||Math.hypot(X-tree[0],Z-tree[1])<.5||Math.abs(X-x)<2&&Math.abs(Z-z-.2-(X-x)*.12)<.5)return false}return true}
    return (a,t,dt)=>{
      const p=g.position;left-=dt
-     if(mode==='roam'){roam(a,t,dt);if(left<=0){dir=Math.random()<.5?1:-1;mode='go'}return}
-     const end=dir>0?A:Bp,walk=(tx,tz,sp)=>{const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*5);const v=Math.min(d,sp*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
+     if(mode==='roam'){roam(a,t,dt);if(left<=0){if(foot&&tries===0)tries=Math.random()<.6?12:-1;if(tries>0&&clear(p)){tries=0;mode='tree'}else if(tries>1){tries--;left=2}else{tries=0;dir=p.x<x?1:-1;mode='go'}}return}
+     if(mode==='climb'){if(!fossaClimb(g,c,t,dt)){mode='roam';stale=true;left=30+Math.random()*40}return}
+     const end=dir>0?A:Bp,walk=(tx,tz,sp)=>{const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);const o=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-3*dt,Math.min(3*dt,o));const v=Math.min(d,sp*dt)*Math.max(0,Math.cos(o));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
        const ph=t*7;u.legs.forEach((l,i)=>l.rotation.x=.45*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return d}
-     if(mode==='go'){const q=[end[0]-dir*.6,end[1]];if(walk(q[0],q[1],.55)<.08){mode='hop';k=0}p.y=H(p.x,p.z);return}
-     if(mode==='hop'){if(k===0)mk=Math.random()<.5?(dir>0?.18+Math.random()*.2:.82-Math.random()*.2):-1;k+=dt*2.5;const e=dir>0?0:1;p.y=H(p.x,p.z)+(ly(e)-H(p.x,p.z))*Math.min(1,k)+.15*Math.sin(Math.min(1,k)*Math.PI);walk(end[0],end[1],.9);if(k>=1){mode='log';k=dir>0?0:1}return}
+     if(mode==='tree'){const d=Math.hypot(foot[0]-p.x,foot[1]-p.z);p.y=H(p.x,p.z)
+       if(d>.06){walk(foot[0],foot[1],.55);return}
+       const o=wrapA(Math.atan2(-n[0],-n[1])-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,o));u.legs.forEach((l,i)=>l.rotation.x*=.9)
+       if(Math.abs(o)<.03){mode='climb';c={ph:'leap',k:0,h:0,top:tree[2],tx:tree[0],tz:tree[1],n,r:.17,way:Math.random()<.5?1:-1}}return}
+     if(mode==='go'){const q=[end[0]-dir*.6,end[1]];p.y=H(p.x,p.z);if(Math.hypot(q[0]-p.x,q[1]-p.z)>.08){walk(q[0],q[1],.55);return}
+       const o=wrapA(Math.atan2((Bp[0]-A[0])*dir,(Bp[1]-A[1])*dir)-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,o));u.legs.forEach(l=>l.rotation.x*=.9);if(Math.abs(o)<.05){mode='hop';k=0;from=[p.x,p.y,p.z]}return}
+     if(mode==='hop'){if(k===0)mk=Math.random()<.5?(dir>0?.18+Math.random()*.2:.82-Math.random()*.2):-1;k+=dt*1.7;const e=dir>0?0:1,q=Math.min(1,k);g.rotation.y+=wrapA(Math.atan2((Bp[0]-A[0])*dir,(Bp[1]-A[1])*dir)-g.rotation.y)*Math.min(1,dt*6);p.set(from[0]+(end[0]-from[0])*q,from[1]+(ly(e)-from[1])*Math.sin(q*Math.PI/2)+.12*Math.sin(q*Math.PI),from[2]+(end[1]-from[2])*q);u.legs.forEach((l,i)=>l.rotation.x=(i<2?-.6:.6)*Math.sin(q*Math.PI));if(k>=1){mode='log';k=dir>0?0:1}return}
      if(mode==='mark'){mt+=dt;const e=Math.min(1,mt*3,(4.5-mt)*3),kk=Math.max(0,Math.min(1,k));k+=dir*dt*.025*(mt>.6&&mt<3.9?1:0)
        const tx=A[0]+(Bp[0]-A[0])*kk,tz=A[1]+(Bp[1]-A[1])*kk;p.x=tx;p.z=tz;p.y=ly(kk);body.rotation.x=-.3*e;body.position.y=-.04*e
        const [fl,fr,bl,br]=u.legs;fl.rotation.x=fr.rotation.x=.3*e;bl.rotation.x=br.rotation.x=-.9*e+.12*Math.sin(t*5)*e;u.tail.rotation.x=.35*e;u.head.rotation.x=.1*e
        if(mt>=4.5){body.rotation.x=0;body.position.y=0;u.tail.rotation.x=0;mode='log'}return}
-     if(mode==='log'){k+=dir*dt*.18;if(mk>=0&&Math.abs(k-mk)<.015){mk=-1;mode='mark';mt=0;return}const kk=Math.max(0,Math.min(1,k));const tx=A[0]+(Bp[0]-A[0])*kk,tz=A[1]+(Bp[1]-A[1])*kk;g.rotation.y=Math.atan2((Bp[0]-A[0])*dir,(Bp[1]-A[1])*dir);p.x=tx;p.z=tz;p.y=ly(kk)
+     if(mode==='log'){k+=dir*dt*.18;if(mk>=0&&Math.abs(k-mk)<.015){mk=-1;mode='mark';mt=0;return}const kk=Math.max(0,Math.min(1,k));const tx=A[0]+(Bp[0]-A[0])*kk,tz=A[1]+(Bp[1]-A[1])*kk;g.rotation.y+=wrapA(Math.atan2((Bp[0]-A[0])*dir,(Bp[1]-A[1])*dir)-g.rotation.y)*Math.min(1,dt*8);p.x=tx;p.z=tz;p.y=ly(kk)
        const ph=t*6;u.legs.forEach((l,i)=>l.rotation.x=.35*Math.sin(ph+((i===0||i===3)?0:Math.PI)))
        if(Math.abs(kk-.5)<.02){mode='lie';left=30+Math.random()*60}return}
      if(mode==='lie'){body.position.y+=(-.2-body.position.y)*Math.min(1,dt*2);u.legs.forEach((l,i)=>l.rotation.x+=((i<2?-1.3:1.3)-l.rotation.x)*Math.min(1,dt*2))
@@ -6356,7 +6421,7 @@ function fossaLife(x,y,z,free){
        if(left<=0){mode='off';k=0}return}
      if(mode==='off'){body.position.y*=.85;u.tail.rotation.x*=.9;u.legs.forEach(l=>l.rotation.x*=.85);k+=dt*2;const s2=Math.sin(g.rotation.y+1.57),c2=Math.cos(g.rotation.y+1.57)
        p.x+=s2*dt*1.2;p.z+=c2*dt*1.2;const gy=H(p.x,p.z);p.y=gy+(ly(.5)-gy)*Math.max(0,1-k)+.12*Math.sin(Math.min(1,k)*Math.PI)
-       if(k>=1){p.y=gy;body.position.y=0;u.tail.rotation.x=0;u.head.rotation.x=0;mode='roam';left=40+Math.random()*60}}
+       if(k>=1){p.y=gy;body.position.y=0;u.tail.rotation.x=0;u.head.rotation.x=0;mode='roam';stale=true;left=40+Math.random()*60}}
    }
  })
 }

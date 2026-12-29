@@ -21,3 +21,20 @@
   - The chance is back at 50% in the shipped code.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how long, the pose. Trunk marking and headfirst climbing aren't modelled.
+
+### 2026-12-29: climbs a tree and comes down head first
+- Sources:
+  - FO1: "Scale thick trunks by jumping up, off the hind limbs"; "Forelegs hug the trunk"; "The tail is held nearly straight down"; "Descend head first"; "The forelegs and hind legs alternate".
+  - FO2: San Diego Zoo, "Fossa" (undated, © 2026, read 2026-12-29), https://animals.sandiegozoo.org/animals/fossa : "flexible ankle joints help it climb down a tree headfirst!"
+- Before:
+  - It never climbed.
+  - It wandered through the retaining wall (OpenStreetMap rail 10) and through its own log, and jumped up to 0.46 m in one frame when it hopped onto the log.
+- Change:
+  - A bare climbing trunk stands in its patch. More than half the time it now goes to climb instead of to the log: a crouch and a leap onto the bark, small jumps up with the tail hanging, a look round, a turn on the trunk, then down head first with the legs by turns.
+  - Its patch stops short of the retaining wall. It walks round the log, lines up before hopping on, and hops smoothly.
+- Check:
+  - 25 simulated minutes in the real page: 11 climbs, never past the wall, largest step 0.06 m, largest turn 0.09 rad in a frame.
+  - From the walkway 8.4 m away, the climb shows between the tree trunks, through or over the railing.
+  - 60 fps before and after, no page errors. `tests/zoo-fossa.cjs` checks which end leads up and down, the wall, the log and the steps.
+- Estimates: the trunk (its place, height and branches), how high it goes (about 2 m), how often, and all the timings. The climb is modelled on the text; no footage was used. Whether the zoo's fossa has such a trunk is not confirmed.
+- Still open: leaps between branches, marking trunks.

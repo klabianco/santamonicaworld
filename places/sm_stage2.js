@@ -1512,10 +1512,16 @@ export function* buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mat
   // Saint Monica (Eugene Morahan, 1934): a tall slender robed figure in white cast stone, hands together, on a stepped plinth in a little round lawn
   { const t = XST.wilshire + .5, s = parkCurb(t) - 9;
     add(new THREE.CylinderGeometry(3.4, 3.4, .12, 32), 0xd8d2c4, s, t, .06); add(new THREE.CylinderGeometry(3.15, 3.15, .14, 32), 0x5b9a4a, s, t, .1);
-    add(new THREE.BoxGeometry(1.7, .35, 1.7), white, s, t, .3); add(new THREE.BoxGeometry(1.3, .35, 1.3), white, s, t, .65); add(new THREE.BoxGeometry(1, .9, 1), white, s, t, 1.25);
-    add(new THREE.CylinderGeometry(.3, .5, 3, 10), white, s, t, 3.2); add(new THREE.CylinderGeometry(.22, .3, .5, 10), white, s, t, 4.9); add(new THREE.SphereGeometry(.2, 12, 10), white, s, t, 5.35);
-    add(new THREE.ConeGeometry(.26, .55, 10), white, s, t, 5.45); add(new THREE.BoxGeometry(.14, .4, .16), white, s - .28, t, 4.15, 0, 0, .2);
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshBasicMaterial({ map: labelTex('SANTA MONICA · 1934', '#5d5a52', '#ffffff', 512, 192, 60) })); pl.position.set(...P3(s + .51, t, landH(s, t) + 1.25)); pl.rotation.y = Math.PI/2; grp.add(pl);
+    /* rebuilt from Commons photos (Santa Monica and Venice, Sept 2022, 131-133): a tall white pedestal (a base slab, a big block with the inscription,
+       three steps narrowing up) and the Art Deco figure, a slim column of straight robe folds rising to the bowed, hooded head and praying hands,
+       drawn as one rounded bullet shape with curving fold lines. About 7.5 m in all. (Guess: the exact heights, from the people beside it.) */
+    add(new THREE.BoxGeometry(2.3, .35, 2.3), white, s, t, .3); add(new THREE.BoxGeometry(1.85, 1.5, 1.85), white, s, t, 1.22); add(new THREE.BoxGeometry(2, .12, 2), 0xe4dfd2, s, t, 2.0);
+    for (const [w, y] of [[1.55, 2.2], [1.3, 2.5], [1.05, 2.8]]) add(new THREE.BoxGeometry(w, .3, w), white, s, t, y);
+    { const prof = [[.001, 0], [.42, 0], [.4, 1.9], [.39, 2.05], [.44, 2.2], [.47, 2.7], [.46, 3.3], [.41, 3.8], [.31, 4.2], [.17, 4.45], [.001, 4.55]].map(([r, y]) => new THREE.Vector2(r, y));
+      const fold = canvasTex(256, 512, (x, w, h) => { x.fillStyle = '#f3efe6'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(120,112,98,.55)'; x.lineWidth = 2; for (let k = 0; k < w; k += 16){ x.beginPath(); x.moveTo(k, h); x.lineTo(k, h*.56); x.stroke(); }
+        for (let k = 0; k < 6; k++){ x.beginPath(); x.moveTo(w*.08, h*(.5 - k*.07)); x.quadraticCurveTo(w*.5, h*(.36 - k*.07), w*.92, h*(.5 - k*.07)); x.stroke(); } }, false);
+      const fig = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), new THREE.MeshStandardMaterial({ map: fold, roughness: .8 })); fig.position.set(...P3(s, t, landH(s, t) + 2.95)); fig.rotation.y = Math.PI; grp.add(fig); }
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshBasicMaterial({ map: labelTex('SANTA MONICA · 1934', '#5d5a52', '#ffffff', 512, 192, 60) })); pl.position.set(...P3(s + .935, t, landH(s, t) + 1.25)); pl.rotation.y = Math.PI/2; grp.add(pl);
   yield;
     for (let k = 0; k < 14; k++){ const a = k/14*TAU, p = new THREE.Mesh(new THREE.BoxGeometry(.1, .5, .1), mat(0x2f5b3a)); p.position.set(...P3(s + Math.cos(a)*3.5, t + Math.sin(a)*3.5, landH(s, t) + .25)); grp.add(p); } }   // (low green posts round the lawn)
   yield;

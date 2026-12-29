@@ -6789,7 +6789,41 @@ function plainsHerd(p,herd,free,trees){
 // slowly on all fours with the tail as a fifth leg (forepaws and tail down, both hind feet swung forward together). They
 // stand upright to look about, ears turning, and often lounge on one side propped on an elbow. Guesses: that this yard
 // holds kangaroos at all (OSM names it; species and numbers guessed), the mob size, how long they graze and lounge.
-function kangarooActor(x,z,a,s){
+// A mother carries a joey in her pouch. It looks out over the rim, turning its head and ears, sinks back in for a while,
+// and ducks low while she hops. Sources and guesses are in habitats/kangaroo.md.
+function kangarooHead(h,fur,pale,dark){
+ B(h,fur,0,.06,.04,.075,.075,.09,round);B(h,fur,0,.03,.14,.045,.04,.07,round);B(h,dark,0,.045,.205,.022,.018,.014)
+ return [-1,1].map(sx=>{
+   B(h,pale,sx*.055,.07,.078,.016,.014,.042);B(h,dark,sx*.059,.089,.088,.013)
+   return limb(h,sx*.038,.112,.009,q=>{
+     B(q,fur,0,.059,-.017,.03,.081,.02,round);B(q,pale,0,.064,-.003,.02,.059,.01)
+   })
+ })
+}
+function kangarooJoey(u,body,fur,pale,dark){
+ // The full pouch, open at the top, with a soft rim.
+ B(body,fur,0,.075,.098,.125,.15,.112,round);B(body,pale,0,.1,.13,.098,.125,.095,round)
+ const rim=add(body,new T.TorusGeometry(1,.17,7,18),fur,0,.205,.158,.071,.056,.071);rim.rotation.x=1.15
+ B(body,dark,0,.2,.158,.063,.012,.05,round).rotation.x=-.42
+ u.joey=limb(body,0,.17,.155,j=>{
+   L(j,fur,[0,-.09,-.01],[0,.03,.01],.036);for(const sx of [-1,1]){L(j,fur,[sx*.034,-.03,.01],[sx*.041,.035,.052],.012);B(j,dark,sx*.041,.036,.062,.012,.009,.016)}
+   u.joeyHead=limb(j,0,.055,.018,h=>{u.joeyEars=kangarooHead(h,'#97836e',pale,dark)});u.joeyHead.scale.setScalar(.6)
+ })
+}
+function joeyPeek(u,t,dt,mode,a){
+ const j=u.joey;if(!j)return
+ const q=u.peek||(u.peek={up:1,left:15+Math.random()*25,out:1,look:0,yaw:0,wait:0})
+ q.left-=dt;if(q.left<=0){q.up=q.up?0:1;q.left=q.up?25+Math.random()*45:12+Math.random()*20}
+ // Low in the pouch while she hops; otherwise up and looking.
+ const want=mode==='walk'?Math.min(q.up,.28):q.up;q.out+=(want-q.out)*Math.min(1,dt*(want<q.out?4:1.6))
+ q.wait-=dt;if(q.wait<=0){q.wait=1.2+Math.random()*3.5;q.look=(Math.random()-.5)*1.7;q.tip=(Math.random()-.4)*.35}
+ q.yaw+=(q.look-q.yaw)*Math.min(1,dt*4)
+ const k=q.out;j.position.y=.17-.17*(1-k);j.position.z=.178-.123*(1-k);j.visible=k>.06
+ // Level the head as she leans over to graze.
+ const lean=u.body.rotation.x;u.joeyHead.rotation.x=-Math.min(1.35,lean*.85)+(q.tip||0)*k+.25*(1-k);u.joeyHead.rotation.y=q.yaw*k
+ u.joeyEars.forEach((ear,i)=>{ear.rotation.z=(i?-1:1)*(.24+.14*S(t*3.1+i*2));ear.rotation.x=.16-1.1*(1-k)+.12*S(t*2.3+i*4)})
+}
+function kangarooActor(x,z,a,s,mother=false){
  const fur='#8a7a6a',pale='#cdbfae',dark='#3b322c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
  const body=g.userData.body=limb(g,0,.5,0,b=>{
    B(b,fur,0,.106,-.017,.156,.202,.171,round);B(b,fur,0,.272,.015,.143,.245,.142,round)
@@ -6801,14 +6835,9 @@ function kangarooActor(x,z,a,s){
      for(const i of [-1,0,1])B(q,dark,.013*i,-.22,.112,.008,.016,.024)
    })})
  g.userData.head=limb(body,0,.56,.06,h=>{
-   B(h,fur,0,.06,.04,.075,.075,.09,round);B(h,fur,0,.03,.14,.045,.04,.07,round);B(h,dark,0,.045,.205,.022,.018,.014)
-   g.userData.ears=[-1,1].map(sx=>{
-     B(h,pale,sx*.055,.07,.078,.016,.014,.042);B(h,dark,sx*.059,.089,.088,.013)
-     return limb(h,sx*.038,.112,.009,q=>{
-       B(q,fur,0,.059,-.017,.03,.081,.02,round);B(q,pale,0,.064,-.003,.02,.059,.01)
-     })
-   })
+   g.userData.ears=kangarooHead(h,fur,pale,dark)
  })
+ if(mother)kangarooJoey(g.userData,body,fur,pale,dark)
  g.userData.hind=[-1,1].map(sx=>limb(g,sx*.1,.5,-.02,q=>{
    B(q,fur,0,-.112,.07,.093,.195,.113,round).rotation.x=-.52
    L(q,fur,[0,-.19,.13],[0,-.25,.16],.066);B(q,fur,0,-.25,.15,.064)
@@ -6877,7 +6906,7 @@ function kangarooLife(g,t,dt,mode,a){
    body.rotation.z=sd*1.25*k;body.position.y=.5-.373*k;body.position.x=-sd*.12*k;body.rotation.x=a.kp*(1-k)+.25*k
    for(const l of u.hind){l.rotation.z=sd*1.1*k;l.position.y=.5*C(1.1*k)+.032*S(1.1*k)}tail.rotation.z=0;head.rotation.z=-sd*1.05*k;head.rotation.x=.1*k+head.rotation.x*(1-k)}
  else if(body.rotation.z){body.rotation.z=0;body.position.set(0,.5,0);for(const l of u.hind){l.rotation.z=0;l.position.y=.5}tail.rotation.z=0;head.rotation.z=0}
- kangarooGroom(u,t,dt,mode,a)
+ kangarooGroom(u,t,dt,mode,a);joeyPeek(u,t,dt,mode,a)
 }
 // Grooming (SDZWA Library fact sheet "Western Gray Kangaroo", Behavior & Ecology, last updated 2026-01-14: "Head, ears,
 // and back frequently nibbled or raked with paws"). Standing about, a kangaroo every 25-60 s grooms for 4-8 s: it rakes
@@ -6917,9 +6946,11 @@ function kangarooBox(g,t,dt,mode,a,herd){const u=g.userData,p=g.position;u.km=mo
  if(B.k>=B.dur){u.bx=null;u.boxing=0;if(o.userData.bx&&o.userData.bx.o===g){o.userData.bx=null;o.userData.boxing=0}}
  return true}
 AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08)<.2&&Math.abs(q[1][0][1]-66.11)<.2);if(!r)return
- const poly=[...r[1],r[1][0]],herd=[]
+ const poly=[...r[1],r[1][0]],herd=[],xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ // The mob likes the open north-east corner, where the planting along the fence leaves a gap to see in, the mother most of all.
+ const lawn=(like,s)=>()=>{for(let i=0;i<60;i++){const open=i<20&&Math.random()<like,an=Math.random()*6.283,d=4.2*Math.sqrt(Math.random()),x=open?61.5+Math.cos(an)*d:x0+Math.random()*(x1-x0),z=open?34.7+Math.sin(an)*d*.4:z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.3*s)&&trunkGap(x,z)>.8*s)return [x,z]}return null}
  for(const [x,z,a,s] of [[55,40,2.2,1.1],[50,44,1.4,.95],[40,48,-.6,1],[30,55,.5,.9],[62,38,3,.8]])if(insideBy(x,z,poly,1))
-   roam(()=>{const g=kangarooActor(x,z,a,s);g.userData.yard=poly;g.userData.male=s>=1;herd.push(g);return g},poly,{speed:2.6,stride:1.25,swing:0,bob:0,graze:.6,pause:[8,25],turn:2.5,space:1.5,margin:1.1*s,
+   roam(()=>{const g=kangarooActor(x,z,a,s,s===.95);g.userData.yard=poly;g.userData.male=s>=1;herd.push(g);return g},poly,{speed:2.6,stride:1.25,swing:0,bob:0,graze:.6,pause:[8,25],turn:2.5,space:1.5,margin:1.1*s,spot:lawn(s===.95?.85:.3,s),
      extra:(g,t,dt,mode,a)=>{if(kangarooBox(g,t,dt,mode,a,herd))return;kangarooLife(g,t,dt,mode,a)},rise:g=>{const b=g.userData.bx;return b?(b.lead&&b.go>0?b.go:Math.max(.3,b.dur-b.k))+.3:g.userData.lounge>.2?1.6:0}})}])
 
 // Red-cheeked gibbons (OpenStreetMap node "Red-cheeked Gibbon" at -66.9,174.7, in the stand of tall trees north of the

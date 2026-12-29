@@ -5,10 +5,26 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | KG1 | SDZWA Library fact sheet "Western Gray Kangaroo", Behavior & Ecology: "Grooming: Head, ears, and back frequently nibbled or raked with paws (Coulson 1997)"; "Group members may help each other groom hard-to-reach places, although self-grooming also often reported"; "Generally active at dawn and dusk (crepuscular) ... but activity patterns variable". | last updated 2026-01-14, read 2026-12-17 | https://ielc.libguides.com/sdzg/factsheets/westerngraykangaroo/behavior |
+| KG2 | San Diego Zoo kangaroo and wallaby page: "Joeys often peek their head out of the pouch to have a look around weeks before they head out on their own."; "From our earliest years, the San Diego Zoo has had red and gray kangaroos". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/kangaroo-and-wallaby |
+| KG3 | SDZWA Library fact sheet "Red Kangaroo", Reproduction: "By 190 days and 2 kg (4.4 lb) weight, young is furred and can exit pouch for short periods." | last updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/redkangaroo/reproduction |
 
 The yard's species is still a guess (grey kangaroos). KG1 is the zoo library's sheet for the western gray.
 
 ## Changes
+
+### 2026-12-29: a joey in the pouch
+- Source: KG2 (the peeking), KG3 (a furred joey still living in the pouch).
+- Before: five adults, no young.
+- Change (`kangarooJoey`, `joeyPeek`):
+  - One female has a full pouch. A furred joey looks out over the rim, turning its head and ears, for 25-70 s, then sinks out of sight for 12-32 s.
+  - It ducks low while she hops, and keeps its head level while she grazes or lies down.
+  - The mob now likes the open north-east corner, the mother most of all. Planting along the fence hides most of the rest of the yard.
+- Best view: the path outside the north-east corner of the yard, near (57, 24).
+- Check:
+  - Close views standing, grazing, hopping and lying on either side.
+  - About 60 frames per second before and after, no page errors.
+  - `tests/zoo-kangaroo.cjs` follows mother and joey for 10 simulated minutes.
+- Estimates: that this yard has a mother with a joey, its size and age, how often it looks out, ducking while she hops, and the favourite corner.
 
 ### 2026-12-17: self-grooming
 - Source: KG1.

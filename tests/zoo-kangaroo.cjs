@@ -57,5 +57,18 @@ function check(){
    tick(0,'look')
    assert(Math.abs(floor(u.hind[0]))<.002,'missed landing')
  }
+ // A joey looks out of its mother's pouch, sinks inside, ducks while she hops and never touches the ground as she grazes.
+ slope=0
+ const mom=prepare({build:()=>kangarooActor(0,0,0,1,true)}),mu=mom.userData,ms={km:'look',seed:1,st:3};mom.rotation.order='YXZ'
+ let up=0,hidden=0,hop=0,lowest=9,turn=0,n=0
+ for(;n<60*600;n++){
+   const mode=n%3600<1500?'look':n%3600<3000?'graze':'walk';if(mode==='walk')mom.position.z+=.04
+   kangarooLife(mom,n/60,1/60,mode,ms);const k=mu.peek.out
+   if(k>.95)up++;if(!mu.joey.visible)hidden++;if(mode==='walk'&&n%3600>3060)hop=Math.max(hop,k)
+   turn=Math.max(turn,Math.abs(mu.joeyHead.rotation.y))
+   if(n%20===0&&mode==='graze'&&k>.5&&n%3600>1700){mom.updateMatrixWorld(true);lowest=Math.min(lowest,floor(mu.joey))}
+ }
+ console.log('Joey out',(up/n).toFixed(2),'inside',(hidden/n).toFixed(2),'height while hopping',hop.toFixed(2),'lowest over the ground (m)',lowest.toFixed(3),'head turn',turn.toFixed(2))
+ assert(up/n>.3&&hidden/n>.08,'the joey comes and goes');assert(hop<.35,'ducks while hopping');assert(lowest>.02,'joey touches the ground');assert(turn>.6,'looks round')
  console.log('Kangaroo, two sizes on three slopes, muzzle clearance (m)',low,high)
 }

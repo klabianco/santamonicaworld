@@ -59,6 +59,24 @@ function audit(){
  console.log('Polar Bear Plunge',walked.toFixed(1),'m walked,',count,'ramp probes, peak',(peak*100).toFixed(2)+'%')
  // Exercise the actual swim controller, including normal gliding,
  // turning, dives and voluntary approaches to visitors in both rooms.
+ // The shore bear digs a bed, naps in it and leaves without sliding. It stays out of the pool.
+ {
+   const w=[...ACTORS].find(a=>a.g.userData.species==='polar bear'&&!a.g.userData.ring);assert.ok(w,'no shore bear')
+   const real=Math.random;let k=99;Math.random=()=>((k=k*16807%2147483647)/2147483647)
+   const p=w.g.position,u=w.g.userData,last=p.clone(),[pool]=data.water[5];let digs=0,was=false,napped=0,step=0
+   // Start it at the far end, with the pool between it and its beds.
+   p.set(-333,H(-333,346),346);last.copy(p)
+   for(let i=0;i<60*1200;i++){
+     w.brain(w,i/60,1/60);const d=!!(u.dirt&&u.dirt.visible);if(d&&!was)digs++;was=d
+     step=Math.max(step,Math.hypot(p.x-last.x,p.z-last.z));last.copy(p);assert.ok(Number.isFinite(p.lengthSq())&&!inside(p.x,p.z,pool),'bear in the pool')
+     if(u.bl>.98&&POLAR_BEDS.some(([x,z])=>Math.hypot(p.x-x,p.z-z)<.6))napped+=1/60
+   }
+   Math.random=real;console.log('Shore bear beds',digs,'naps in them s',napped|0,'largest step',step.toFixed(3))
+   assert.ok(digs>=2&&napped>150&&step<.05,'polar bear bed')
+   const kept=polarBeds,[tile]=AREA_HOOKS.filter(([x,z])=>x===-337&&z===339),n=scene.children.length,before=new Set(ACTORS);tile[2]()
+   assert.ok(polarBeds===kept&&!kept.some(b=>scene.children.filter(c=>c===b.pit).length!==1)&&scene.children.length<=n+1,'beds duplicated on return')
+   for(const a of [...ACTORS])if(!before.has(a)){scene.remove(a.g);ACTORS.delete(a)}
+ }
  const g=actor(()=>polarSwimmer(-342,334,.4),()=>null).g,v=new T.Vector3()
  let seq=2718
  Math.random=()=>(seq=seq*16807%2147483647)/2147483647

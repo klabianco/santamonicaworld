@@ -3807,17 +3807,66 @@ AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29].filter(([x,z])=>!(x<-142
            if(insideBy(X,Z,yard,1.2)&&open([g.position.x,g.position.z],[X,Z])){u.mark={tx,tz,tr,away:an,k:0};return [X,Z]}}return sp()},
        atGoal:(at,g)=>{const M=g.userData.mark;if(at&&at.via){if(g.userData.hs)g.userData.hs.via=null;return -.3}if(M&&M.hand&&!M.dur){g.userData.hs=null;rested=now()+120+Math.random()*120;M.dur=9+Math.random()*4;return -25}if(M&&!M.dur){M.dur=8+Math.random()*4;return -(M.dur+.3)}return atPile(at,g)},rise:downRise,
        extra:(g,t,dt,mode,a)=>{clock+=dt;if(mode!=='walk'&&pandaHandstand(g,t,dt,mode)||pandaMark(g,t,dt,mode))return;life(g,t,dt,mode,a)}})})}}])
+// The shore bear digs itself a shallow pit with its forepaws, throwing the earth back between its hind legs, then lies down
+// in it for a nap. Sources and guesses are in habitats/polar-bear.md. Each bed is a patch of ground mesh that follows the
+// slope: dark and bare in the middle, with a low rim of thrown earth.
+const POLAR_BEDS=[[-350,316,-.2],[-346,320,2.6]]
+let polarEarth=null,polarBeds=null // The beds stay when the area is rebuilt.
+function polarPit(x,z,a){
+ const R=[0,.25,.5,.72,.88,1.04,1.25,1.5],n=28,at=[],col=[],idx=[],up=[],dark=new T.Color('#463b2f'),rim=new T.Color('#786a54'),soil=new T.Color('#74705e'),c=new T.Color()
+ R.forEach((q,i)=>{for(let k=0;k<n;k++){
+   const w=tau*k/n,back=Math.max(0,-Math.cos(w)),u=Math.sin(w)*q*1.05,v=Math.cos(w)*q*1.5-(q>1?back*.35*(q-1)*2:0)
+   at.push(u*Math.cos(a)+v*Math.sin(a),-u*Math.sin(a)+v*Math.cos(a))
+   // Rim height: highest at 1.04 of the way out, and at the back where most of the earth lands.
+   up.push([.02,.02,.025,.06,.15,.19,.09,-.05][i]*(i>2?.75+.5*back+.16*Math.sin(k*2.7+i):1))
+   c.copy(dark).lerp(rim,Math.max(0,Math.min(1,(q-.45)/.45)));if(q>1.1)c.lerp(soil,q>1.3?.85:.4);c.multiplyScalar(1+.07*Math.sin(k*5.3+i*2));col.push(c.r,c.g,c.b)
+   if(i){const p=(i-1)*n+k,o=(i-1)*n+(k+1)%n;idx.push(p,p+n,o,o,p+n,o+n)}}})
+ const geo=new T.BufferGeometry(),pos=new Float32Array(up.length*3);geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx)
+ const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.receiveShadow=true;m.frustumCulled=false;m.visible=false
+ // grow(k): from a first scrape to a finished bed.
+ m.grow=k=>{m.visible=k>0;const w=.3+.7*k;for(let i=0;i<up.length;i++){const X=x+at[i*2]*w,Z=z+at[i*2+1]*w;pos[i*3]=X;pos[i*3+1]=H(X,Z)+(up[i]>.03?up[i]*(.25+.75*k):up[i]);pos[i*3+2]=Z}geo.attributes.position.needsUpdate=true;geo.computeVertexNormals()}
+ m.grow(0);return m
+}
+// st.bed is the bed it is walking to or using: [x, z, facing], with the time spent digging in st.k.
+function polarDig(g,t,dt,mode,st){
+ const u=g.userData,p=g.position,B9=st.bed;if(!B9)return false
+ if(!st.on){if(u.dirt)u.dirt.visible=false;if(mode==='walk'&&st.k>0){st.bed=null;st.k=0}return false}
+ const [fl,fr,bl,br]=u.legs,[x,z,a]=B9.at,e=Math.min(1,dt*4),off=wrapA(a-g.rotation.y)
+ u.bed=Math.max(0,u.bed-dt);if(st.k===0&&Math.abs(off)>.06){g.rotation.y+=Math.max(-.7*dt,Math.min(.7*dt,off));[fl,fr,bl,br].forEach((l,i)=>l.rotation.x=.16*Math.sin(t*5+(i%3?0:Math.PI)));p.y=H(p.x,p.z);return true}
+ st.k+=dt;const k=st.k,done=k>=st.dur,edge=Math.max(0,Math.min(1,k/.8,(st.dur-k)/.8))
+ // It starts with its paws over the middle and works forward until it stands over the bed.
+ const f=Math.min(1,k/st.dur),s=-.62+.42*f;p.x+=(x+Math.sin(a)*s-p.x)*e;p.z+=(z+Math.cos(a)*s-p.z)*e;p.y=H(p.x,p.z);g.rotation.y+=off*e
+ // Four strokes with one paw, then four with the other.
+ const n=k*2.1,side=Math.floor(n/4)%2,c=n%1,pull=c<.4?-.95*Math.sin(Math.PI/2*c/.4):-.95+1.5*(c-.4)/.6,paw=side?fr:fl,rest=side?fl:fr
+ u.body.rotation.x=.13*edge;paw.rotation.x+=(pull*edge-paw.rotation.x)*Math.min(1,dt*14);rest.rotation.x+=(-.12*edge-rest.rotation.x)*e;bl.rotation.x+=(-.1*edge-bl.rotation.x)*e;br.rotation.x+=(.1*edge-br.rotation.x)*e
+ u.head.rotation.x=(.5+.07*Math.sin(n*6.283))*edge;u.head.rotation.y=(side?-.16:.16)*edge
+ if(B9.depth<1){const v=Math.max(B9.depth,f);if(v-B9.shown>.012||done){B9.pit.grow(v);B9.shown=v}if(done)B9.depth=1}
+ if(!u.dirt){polarEarth=polarEarth||new T.MeshLambertMaterial({color:'#6f5a43'});const d=u.dirt=new T.Group();for(let i=0;i<9;i++){const m=new T.Mesh(new T.IcosahedronGeometry(.035+.012*(i%3),0),polarEarth);m.userData.o=i/9;d.add(m)}g.add(d)}
+ u.dirt.visible=edge>.9;u.dirt.children.forEach((m,i)=>{const q=(t*1.25+m.userData.o)%1;m.position.set((side?-.16:.16)+(m.userData.o-.5)*.5*q,.05+1.15*q-1.3*q*q,.45-1.75*q);m.rotation.set(t*7+i,t*5,0)})
+ if(done){st.on=false;u.dirt.visible=false;u.body.rotation.x=0;u.head.rotation.y=0;for(const l of u.legs)l.rotation.x=0;return false}
+ return true
+}
 // Polar Bear Plunge: the polar bear that stood frozen on the rocks now walks the tundra shore beside the pool (one more
 // bear stays in the water): the long pigeon-toed shuffle with the head swinging low, sniffing about, now and then rising
 // on its hind legs to look around, and lying down to rest. Guesses: the land area (OSM habitat outline minus the pool),
 // its routes, rest times.
 AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
  const land=(x,z)=>insideBy(x,z,yard,1.5)&&![[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].some(([u,v])=>inside(x+u,z+v,pool))&&nearest(x,z).d>3
- let at=[-337.1,339.4]
+ let at=[-340,317]
  const spot=()=>{for(let i=0;i<60;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(!land(x,z))continue
    let ok=true;for(let k=1;k<10&&ok;k++){const f=k/10;ok=!inside(at[0]+(x-at[0])*f,at[1]+(z-at[1])*f,pool)};if(ok){at=[x,z];return at}}return null}
  if(!land(...at)){const p=spot();if(p)at=p}
- roam(()=>bearActor(at[0],at[1],1.2,false,false,true),yard,{speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot,rise:bearRise,extra:bearLife(null)})}])
+ // Now and then it heads for one of its beds. A finished bed is only tidied before the next nap.
+ const beds=polarBeds||(polarBeds=POLAR_BEDS.map(q=>{const pit=polarPit(...q);scene.add(pit);return {at:q,pit,depth:0,shown:0}})),st={bed:null,on:false,k:0,dur:0,wait:15+Math.random()*30},life=bearLife(null);let bear=null
+ const way=(x,z)=>{const p=bear.position;for(let k=1;k<=14;k++){const f=k/14;if(inside(p.x+(x-p.x)*f,p.z+(z-p.z)*f,pool))return false}return true}
+ // If a tree turns it back, it wanders somewhere else before it tries again.
+ const goal=()=>{const again=st.tried;st.tried=false;if(bear&&st.wait<=0&&!again){st.tried=true;const ok=beds.filter(b=>way(b.at[0],b.at[1]));if(ok.length){const b=ok[Math.floor(Math.random()*ok.length)],[x,z,a]=b.at;st.bed=b;st.k=0;st.want=[x-Math.sin(a)*.62,z-Math.cos(a)*.62];return at=st.want}
+   // The pool is in the way: go round by the nearest of these to the beds that it can walk straight to.
+   const q=[[-338,318],[-334,325],[-331.5,332],[-331,339],[-331.5,345],[-335,351]].find(([x,z])=>land(x,z)&&way(x,z)&&Math.hypot(x-bear.position.x,z-bear.position.z)>1.5);if(q){st.want=null;return at=q}}
+   st.want=null;return spot()}
+ roam(()=>bearActor(at[0],at[1],1.2,false,false,true),yard,{speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot:goal,rise:bearRise,
+   atGoal:(q,g)=>{st.tried=false;if(!st.bed||q!==st.want)return 0;const u=g.userData;st.on=true;st.k=0;st.dur=st.bed.depth?5+Math.random()*3:16+Math.random()*6;u.bed=st.dur+4+100+Math.random()*120;st.wait=150+Math.random()*150;return -(st.dur+4)},
+   extra:(g,t,dt,mode,a)=>{bear=g;st.wait-=dt;if(!polarDig(g,t,dt,mode,st))life(g,t,dt,mode,a)}})}])
 // The grizzly brothers play-wrestle (San Diego Zoo Animals & Plants "Grizzly Bear", read 2026-12-17: "the Zoo is home to
 // two grizzly bear brothers, Scout and Montana"; "The brothers play and enjoy each other's company"; "Scout is always eager
 // to play". SDZWA fact sheet "Brown Bear", Behavior & Ecology, updated 2026-01-14: "Bears of all ages play"; "Young bears

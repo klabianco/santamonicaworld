@@ -7,6 +7,8 @@ Notes for the swimming bear in `wild-walk/life.js` (`polarSwimmer`, `swimmer`). 
 |---|---|---|---|
 | PB1 | SDZWA fact sheet "Polar Bear", Behavior, Swimming and diving: "Swim using oar-like forepaws"; "Forelimbs and large forepaws propel animal forward with a stroke like a dog swimming"; "Hind limbs trail behind serving as a rudder"; "Head and shoulders held above water"; dives "up to 5 m (15 ft) most common". | last updated 2026-03-31 | https://ielc.libguides.com/sdzg/factsheets/polarbear/behavior |
 | PB2 | San Diego Zoo Animals & Plants "Polar Bear": "From the underwater viewing room, you can see how agile and playful these Arctic bruins really are. In fact, they're known to swim right up to the glass to check out all the humans on display." | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/polar-bear |
+| PB3 | San Diego Zoo Animals & Plants "Polar Bear", At the Zoo: outdoor viewing follows the water level up to the beach area, "where bears often dig around or take a nap—just like they would in the Arctic". | undated; read 2026-12-29 | https://animals.sandiegozoo.org/animals/polar-bear |
+| PB4 | Polar Bears International, "Behavior": "Landlocked bears sleep on the tundra or dig sleeping pits in the sand or gravel ridges along the shore." | undated; read 2026-12-29 | https://polarbearsinternational.org/polar-bears-changing-arctic/polar-bear-facts/behavior/ |
 
 ## Changelog
 ### 2026-12-16: forepaws paddle, hind legs trail
@@ -33,3 +35,18 @@ Notes for the swimming bear in `wild-walk/life.js` (`polarSwimmer`, `swimmer`). 
   - 14 s later it had swum off.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how long, how close, the 9 m reach, the head pose. No underwater approach to a viewing window, no pawing at the glass.
+
+### 2026-12-29: digging a bed on the shore and napping in it
+- Sources: PB3, PB4.
+- Before: the shore bear walked, sniffed, stood up and lay down wherever it stopped. It never dug.
+- Change:
+  - Every few minutes the shore bear (the one out of the water) heads for one of two bed spots. It rakes with one forepaw, then the other, for 16-22 s, throwing earth back between its hind legs.
+  - A dark hollow with a low rim spreads out under it. It lies down in the hollow for about 2-4 minutes.
+  - The bed stays. Before the next nap there the bear only tidies it for a few seconds.
+- Check:
+  - From the covered viewing by the glass at (-359.6, 317) the digging bear is about 10 m away in plain view, and the flying earth shows.
+  - Two runs of 25 simulated minutes: 5 and 3 digs, 6 and 5 naps, no jumps.
+  - 60 fps before and after, no page errors. `tests/zoo-path-plunge.cjs` follows the bear for 20 simulated minutes.
+  - The first version could get stuck behind a tree or the pool and never reach a bed. It now goes round the pool in steps, and wanders off before trying again. Started from seven places round the pool, it dug within 6 minutes each time (before the tree fix), and six test runs in a row passed after it.
+- Verified for this zoo: bears dig around and nap on the beach. Verified for the species: sleeping pits near the shore.
+- Estimates: where the beds are (open, level ground in view of the path), their size and color, how long it digs and naps, and the strokes. The real beach isn't modelled: the zoo's page doesn't say what it is made of.

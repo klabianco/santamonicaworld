@@ -66,3 +66,19 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
   - From the nearest path point, (-222.5, 60.2), 19 m away: the trunk going down and curling up reads when she is side on. The hay itself needs a zoom, and often she has her back to the path.
   - 60 fps before and after, no page errors.
 - Estimates: the size of a bunch, the pace, the chewing, and the pose. The pile doesn't shrink. The calf doesn't do it.
+
+### 2026-12-29: showering and drinking in the pool
+- Source: E3's page: "Elephants often spray themselves with water or roll in the mud or dust for protection from the sun and biting insects." To drink, "the elephant sucks water only part way up the trunk, curls it toward its mouth, tilts its head up, and lets the water from the trunk pour in". E2: "Splash and spray water". About elephants in general, not this herd.
+- Before: the elephant standing in the pool only ever dozed, with its back to the nearest path. When another waded in to shower, its trunk curled under its chin while seven pale balls rose off its head. Its trunk hung about a metre under the water.
+- Change (`trunkDip`, `trunkSpray`, `TRUNK_OVER`):
+  - The pool elephant stands side on to the path. It drinks, and showers about once every 40 seconds, two or three sprays each time. It still dozes with the herd in the early afternoon.
+  - The trunk tip dips just under the surface, swings up over the head, and blows fine drops back. They fall on its back, and some run down its sides into the pool.
+  - Drinking now brings the trunk tip to the mouth.
+  - On dry ground the same swing throws the dust, which leaves from the trunk tip and drifts back.
+- Check:
+  - From the path at (-199.5, 136.6), 10 m away, before and after: the dip, the swing and the spray read clearly. 13-15 showers in ten simulated minutes.
+  - 60 fps before and after, no page errors.
+  - `tests/zoo-mammals.cjs`: at four water depths the tip dips no deeper than 25 cm, and the raised trunk clears the head and points back.
+  - First version: the drops were too few and too big, and looked like polka dots.
+- Estimates: which way it faces, how often it showers and drinks, the number and speed of the drops, and the timing.
+- Not shown: wet skin turning darker, ripples where the drops land, and water pouring into the mouth.

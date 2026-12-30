@@ -162,8 +162,8 @@ function elephantOdyssey(){
  // a sand beach where the yard meets the pool
  const beach=new T.Shape([[-201,119],[-183,118],[-170,124],[-174,130],[-186,128],[-200,126]].map(([x,z])=>new T.Vector2(x,-z))),bg=new T.ShapeGeometry(beach)
  bg.rotateX(-Math.PI/2);add(scene,bg,'#d8c49d',0,pool[1]+.06,0,1,1,1)
- // a third elephant wading in the pool
- { const x=-191,z=131.5;if(inside(x,z,pool[0])){actor(()=>{const g=elephantActor(x,z,2.2,1);g.position.y=pool[1]-1.05;return g},g=>(a,t,dt)=>elephantDoze(g,t,dt,a))} }
+ // a third elephant wading in the pool, where it drinks and showers
+ { const x=-191,z=131.5;if(inside(x,z,pool[0])){actor(()=>{const g=elephantActor(x,z,.54,1);g.position.y=pool[1]-1.05;return g},g=>(a,t,dt)=>elephantLife(g,t,dt,'look',a))} }
 }
 
 // Thin viewing glass follows the terrain between each pair of posts.

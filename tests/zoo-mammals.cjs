@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['fennecActor','trunkReach','elephantHug','elephantEat','monkeyLeg','macaqueActor','monkeyMeet','prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['fennecActor','trunkReach','elephantHug','elephantEat','trunkDip','monkeyLeg','macaqueActor','monkeyMeet','prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -60,7 +60,7 @@ for(const scale of [1,1.05,.5]){
  assert.equal(e.userData.trunk.length,5)
  within('dozing trunk',bounds(e.userData.trunk[0]).min.y,-.06,.25)
 }
-assert(areas.includes('elephantActor(x,z,2.2,1)'))
+assert(areas.includes('elephantActor(x,z,.54,1)'))
 const hip=model('hippoActor',1)
 measure('hippo',hip,3.3,5,1.45,1.6)
 const lure={on:false,x:0,z:0},brain=ctx.hippoLife(hip,[[-8,-8],[8,-8],[8,8],[-8,8]],0,lure)
@@ -358,6 +358,16 @@ for(const drop of [-.15,0,.15])for(const dist of [1.86,2.3]){
  within('trunk tip above the ground',sink,-.08,9);within('trunk outside its own head',own,.85,9);assert(jerk<.12,'trunk jerks '+jerk)
  assert(!u.wisp.visible&&u.meal.w===0&&u.head.rotation.x===0,'left tidy')
 }ctx.H=flat}
+// In the pool: the trunk tip dips just under the surface at any depth, and swings up clear of its own head to spray.
+for(const depth of [.6,.8,1.05,1.3]){
+ const g=model('elephantActor',1),u=g.userData,tip=()=>u.trunk[4].localToWorld(new T.Vector3(0,-.47,.092));g.position.set(0,-depth,0)
+ const set=q=>{u.trunk.forEach((s,i)=>s.rotation.set(q[i],0,0));g.updateWorldMatrix(true,true)}
+ set(ctx.trunkDip(g,0));const y=tip().y;within('trunk dip at '+depth,y,-.25,.02)
+ const over=life.match(/const TRUNK_OVER=\[(.*)\]/)[1].split(',').map(Number);set(over)
+ const p=u.head.worldToLocal(tip()),head=q=>Math.hypot(q.x/.72,q.y/.78,(q.z-.32)/.66)
+ assert(p.y>.5&&head(p)>1.2,'trunk clear of the head '+head(p));for(const q of u.trunk.slice(1))assert(head(u.head.worldToLocal(q.getWorldPosition(new T.Vector3())))>.95)
+ const back=u.trunk[4].localToWorld(new T.Vector3(0,-1.47,.092));assert(back.z<tip().z-.4,'sprays toward its back')
+}
 // The otters stay in their yard, dive for less than 20 seconds, never jump, and visit both water and bank.
 {
  const before=ctx.actor,flat=ctx.H,pair=[];ctx.H=()=>0

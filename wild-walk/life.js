@@ -1694,7 +1694,7 @@ function elephantActor(x,z,a,s){
 // Estimates: the hours, the spell lengths, the pose.
 const elephantNap=()=>{const m=(habitatClock().hour-12.5)*60;return m>=0&&m<120&&m%40<25?(25-m%40)*60:0}
 function elephantDoze(g,t,dt,a){const u=g.userData,k=u.nk=Math.min(1,(u.nk||0)+dt/4),e=Math.min(1,dt*1.5)
- u.tp=null;u.gt=null;if(u.meal){u.meal.w=0;u.wisp.visible=false}if(u.dOn){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false}
+ u.tp=null;u.gt=null;if(u.meal){u.meal.w=0;u.wisp.visible=false}if(u.spray)u.spray.m.visible=false;if(u.dOn){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false}
  u.trunk.forEach((q,i)=>{q.rotation.x+=([.08,.04,.04,.1,.3][i]-q.rotation.x)*e;q.rotation.z+=(.04*Math.sin(t*.2+a.seed)-q.rotation.z)*e})
  if(u.head){u.head.rotation.x+=(.14-u.head.rotation.x)*e;u.head.rotation.y*=1-.5*k}
  const f=Math.pow(Math.max(0,Math.sin((t+a.seed*7)*.22)),30)
@@ -1742,6 +1742,39 @@ const hayAhead=(g,piles)=>{let best=null,bd=9;const p=g.position,k=g.scale.x/.74
  for(const [x,z] of piles){const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d>1.3*k&&d<2.75*k&&d<bd&&Math.abs(wrapA(Math.atan2(dx,dz)-g.rotation.y))<.6){bd=d;best=[x,z]}}return best}
 // The curl that brings the trunk tip to the elephant's own mouth.
 const TRUNK_CURL=[-.36,.22,.65,1.25,1.25]
+// Swung up and back over the head, tip toward the tail.
+const TRUNK_OVER=[-1.35,-.75,-.75,-.75,-.8]
+// In water: the bend that puts the tip a hand's depth under the surface, worked out once for each depth.
+function trunkDip(g,level){
+ const u=g.userData,key=Math.round((level-g.position.y)*10);if(u.dipKey===key)return u.dip
+ const was=u.reach,x=u.head.rotation.x,at=new V(0,(level-.1-g.position.y)/g.scale.y,3.05);u.head.rotation.x=0;g.updateWorldMatrix(true,false);g.localToWorld(at)
+ u.reach=[-.5,.1,.2,.25,.2].map(v=>[v,0]);for(let i=0;i<220;i++)trunkReach(g,at,0,1/30)
+ u.dip=u.reach.map(q=>q[0]);u.dipKey=key;u.reach=was;u.head.rotation.x=x;return u.dip
+}
+// Drops blown out of the trunk: they fall on the back, and some run off down the sides.
+function trunkSpray(g,dt,on,level){
+ const u=g.userData,N=620;let q=u.spray
+ if(!q){if(!on||cpu)return
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(N*3).fill(-99),3));geo.setAttribute('big',new T.BufferAttribute(new Float32Array(N).map(()=>.22+.75*Math.random()**3),1))
+   const m=new T.Points(geo,new T.ShaderMaterial({uniforms:{day:exhibitDay},transparent:true,depthWrite:false,
+     vertexShader:`attribute float big;void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(88.*big/max(.6,-m.z),2.3,15.);gl_Position=projectionMatrix*m;}`,
+     fragmentShader:`uniform float day;void main(){float k=1.-2.*length(gl_PointCoord-.5);if(k<0.)discard;gl_FragColor=vec4(vec3(.87,.94,.98)*mix(.3,1.,day),.9*smoothstep(0.,.4,k));}`}))
+   m.frustumCulled=false;g.add(m);q=u.spray={m,v:Array.from({length:N},()=>null),next:0,due:0,tip:new V(),dir:new V(),inv:new T.Matrix4()}}
+ const p=q.m.geometry.attributes.position,low=(level-g.position.y)/g.scale.y;let live=0
+ if(on){
+   u.trunk[4].updateWorldMatrix(true,false);q.inv.copy(g.matrixWorld).invert()
+   q.tip.set(0,-.48,.09);q.dir.set(0,-1.48,.13);for(const v of [q.tip,q.dir])u.trunk[4].localToWorld(v).applyMatrix4(q.inv);q.dir.sub(q.tip)
+   q.due+=dt*680;for(;q.due>1;q.due--){const i=q.next=(q.next+1)%N,k=2.8+Math.random()*4.6,r=()=>(Math.random()-.5)*(1+Math.random()*1.4)
+     q.v[i]=[q.dir.x*k+r(),q.dir.y*k+1+r()*.6,q.dir.z*k+r(),0];p.setXYZ(i,q.tip.x,q.tip.y,q.tip.z)}}
+ for(let i=0;i<N;i++){const v=q.v[i];if(!v)continue
+   v[1]-=9.8/g.scale.y*dt;let x=p.getX(i)+v[0]*dt,y=p.getY(i)+v[1]*dt,z=p.getZ(i)+v[2]*dt
+   // The back is an oval about 1.1 to either side. Some drops run off it.
+   if(z>-2.1&&z<1.7&&Math.abs(x)<1.1&&v[1]<0&&!v[3]&&y<2.25+1.12*Math.sqrt(1-(x/1.12)**2)){
+     if(Math.random()<.35){v[3]=1;x=(x<0?-1:1)*(1.12+Math.random()*.12);y=2.3+Math.random()*.5;v[0]=v[2]=0;v[1]=-.4}else y=-99}
+   if(y<low){q.v[i]=null;y=-99}else live++
+   p.setXYZ(i,x,y,z)}
+ p.needsUpdate=true;q.m.visible=live>0
+}
 function elephantEat(g,t,dt,on){
  const u=g.userData,M=u.meal||(u.meal={w:0,k:0,at:new V(),mouth:new V()})
  if(!M.w){if(!on)return;M.q=u.trunk.map(s=>[s.rotation.x,s.rotation.z]);M.stage='down';M.k=0;M.spot=null}
@@ -1815,7 +1848,7 @@ function elephantLife(g,t,dt,mode,a){
    if(o.position.distanceTo(g.position)<4.5*g.scale.x&&Math.abs(relTo(o))<1){u.gt=0;u.gw=o;const w=o.userData;if(w.gt==null&&w.tp==null&&!w.dOn){w.gt=-.6;w.gw=g}break}}}
  if(u.gt!=null){u.gt+=dt;if(u.gt>4.5||mode==='walk'||D||u.tp!=null||!u.gw)u.gt=null}
  const G=u.gt==null||u.gt<0?0:Math.min(1,u.gt/.8,(4.5-u.gt)/.8),gr=G?Math.max(-1,Math.min(1,relTo(u.gw))):0
- const dc=!D&&!T&&!G&&mode!=='walk'&&inside(g.position.x,g.position.z,data.water[6][0])?(t+a.seed*3)%5.5:-1,W=dc<0?null:dc<2.6?[-.3,-.08,.05,.08,.12+.06*Math.sin(t*7)]:dc<3?null:[.15,.35,.6,.8,.9]
+ const dc=!D&&!T&&!G&&mode!=='walk'&&inside(g.position.x,g.position.z,data.water[6][0])?(t+a.seed*3)%5.5:-1,W=dc<0?null:dc<2.6?trunkDip(g,data.water[6][1]):dc<3?null:TRUNK_CURL
  if(W&&u.head&&dc>=3)u.head.rotation.x+=(-.2-u.head.rotation.x)*e
  tr.forEach((s,i)=>{const wx=D?D[i]:T>0?[-1.15,-.55,-.45,-.35,-.6][i]*T:G>0?[-.85,-.3,-.15,-.05,.15][i]*G:W?W[i]:dc>=0?s.rotation.x:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D||dc>=0?0:G>0?gr*.22*G:sway*(1+i*.4)*Math.sin(1+i*.5)
    s.rotation.x+=(wx-s.rotation.x)*(D?Math.min(1,dt*6):e);s.rotation.z+=(wz-s.rotation.z)*e})
@@ -1829,24 +1862,25 @@ function elephantLife(g,t,dt,mode,a){
 // Dust bathing: now and then a standing elephant sweeps its trunk tip along the ground to gather loose dirt, then swings
 // the trunk up and back to toss it over its head and back in a puff of dust, two or three tosses in a row, as elephants do
 // to keep off sun and insects. Guesses: how often (every couple of minutes while standing) and the toss timing.
-// Standing in the pool, the same move becomes a shower: the trunk sucks up water and sprays it back over the head and
-// back, which they do far more often in water. Elephants now wade in now and then. Guesses: how often they go in and shower.
+// Standing in the pool, the same move becomes a shower: the trunk sucks up water and blows it back over the head and
+// back (trunkSpray), which they do far more often in water. Elephants now wade in now and then. Guesses: how often they go in and shower.
 // Between showers an elephant in the pool drinks: trunk tip down in the water sucking up a trunkful, then the trunk curls
 // back under to pour it into the mouth with the head tipped up, sip after sip. Guesses: sip timing (about 5 s a sip).
 let dustMat=null
 function dustBath(g,t,dt,mode,a){
  const u=g.userData;if(u.dNext===undefined)u.dNext=40+Math.random()*120
  const wet=inside(g.position.x,g.position.z,data.water[6][0])
- if(!u.dOn){if(mode==='walk'||mode==='graze'&&!wet)return null;u.dNext-=dt*(wet?5:1);if(u.dNext>0)return null;u.dOn=true;u.dT=0;u.dN=2+Math.floor(Math.random()*2)}
+ if(!u.dOn){if(u.spray?.m.visible)trunkSpray(g,dt,false,data.water[6][1]);if(mode==='walk'||mode==='graze'&&!wet)return null;u.dNext-=dt*(wet?5:1);if(u.dNext>0)return null;u.dOn=true;u.dT=0;u.dN=2+Math.floor(Math.random()*2)}
  if(mode==='walk'){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false;return null}
- if(!u.dust){dustMat=dustMat||new T.MeshLambertMaterial({color:'#c4a77c',transparent:true,opacity:0,depthWrite:false});const d=u.dust=new T.Group();for(let k=0;k<7;k++){const m=new T.Mesh(new T.SphereGeometry(.35,6,4),dustMat.clone());m.userData.v=[(Math.random()-.5)*1.4,.4+Math.random()*.6,(Math.random()-.5)*1.6-.3];d.add(m)}d.visible=false;g.add(d)}
+ if(!u.dust){dustMat=dustMat||new T.MeshLambertMaterial({color:'#c4a77c',transparent:true,opacity:0,depthWrite:false});const d=u.dust=new T.Group();for(let k=0;k<7;k++){const m=new T.Mesh(new T.SphereGeometry(.35,6,4),dustMat.clone());m.userData.v=[(Math.random()-.5)*1.4,.3+Math.random()*.5,-.7-Math.random()*1.5];d.add(m)}d.visible=false;g.add(d)}
  u.dT+=dt;const c=u.dT%3.2,d=u.dust
- if(c>2&&c-dt<=2){d.children.forEach(m=>m.material.color.set(wet?'#e6f2f7':'#c4a77c'));d.visible=true;d.position.set(0,3.4,.6);d.userData.k=0;d.children.forEach(m=>m.position.set(0,0,0))}
+ if(wet)trunkSpray(g,dt,c>2.1&&c<2.85,data.water[6][1])
+ else if(c>2.1&&c-dt<=2.1){d.visible=true;u.trunk[4].updateWorldMatrix(true,false);g.worldToLocal(u.trunk[4].localToWorld(d.position.set(0,-.47,.09)));d.userData.k=0;d.children.forEach(m=>m.position.set(0,0,0))}
  if(d.visible){d.userData.k+=dt;const k=d.userData.k;d.children.forEach(m=>{const v=m.userData.v;m.position.set(v[0]*k,v[1]*k-.5*k*k,v[2]*k);m.scale.setScalar(1+k*1.4);m.material.opacity=Math.max(0,.55*(1-k/2.2))});if(k>2.2)d.visible=false}
  if(u.dT>u.dN*3.2+.6){u.dOn=false;u.dNext=90+Math.random()*150;return null}
- if(c<1.3)return [.15,-.25,-.2,-.15,-.1]
- if(c<1.7)return [.05,.05,.05,.05,.05]
- return [.5,.6,.6,.55,.5]
+ if(c<1.3)return wet?trunkDip(g,data.water[6][1]):[.15,-.25,-.2,-.15,-.1]
+ if(c<1.55)return [-.3,.05,.05,.05,.05]
+ return TRUNK_OVER
 }
 function follower(g,mom,o={}){
  const {speed=1.2,stride=1.2,swing=.4,off=[2.2,-1.2]}=o,legs=g.userData.legs

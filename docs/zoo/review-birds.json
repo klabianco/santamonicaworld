@@ -529,6 +529,20 @@
     ]
   },
   {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Keel-billed toucan",
+    "variants": [
+      "Keel-billed toucan"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/11/17/flying-colors",
+    "date": "2026-11-17",
+    "notes": "The Zoo names this species in this aviary. Fruit tossing is documented by the Zoo for toucan pairs in general. The number of birds, the limb and the timings are estimates.",
+    "tests": [
+      "zoo-toucans.cjs"
+    ]
+  },
+  {
     "habitat": "Pond between Upper Center and Front Street",
     "species": "Wild mallard",
     "variants": [

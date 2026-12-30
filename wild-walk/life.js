@@ -2598,6 +2598,61 @@ function lagoonFooting(x,z){
 AREA_HOOKS.push([104,268,()=>flock(FLAMINGO_LAGOON,10,lagoonFooting,lagoonStarts)])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 
+// A pair of keel-billed toucans in Parker Aviary toss a fruit to each other, bill to bill, until one of them eats it.
+// Sources and guesses: habitats/toucans.md.
+function keelToucanActor(x,y,z,a){
+ // The origin is at the feet. The body leans from the hips, and the bill has a lower half that opens.
+ const g=group(scene,x,y,z,a),u=g.userData,bk='#17171b',ye='#f2d432',bl='#4f86b8'
+ for(const s of [-1,1]){L(g,bl,[s*.02,.06,.002],[s*.021,.008,.004],.0052);for(const k of [-1,1])L(g,bl,[s*.021,.006,.004],[s*.021+k*.008,.002,.03],.004);L(g,bl,[s*.021,.006,.004],[s*.021,.001,-.018],.004)}
+ u.body=limb(g,0,.055,0,p=>{B(p,bk,0,.05,.004,.052,.056,.086,round).rotation.x=-.75;B(p,bk,0,.115,.05,.038,.05,.042,round);B(p,ye,0,.092,.07,.036,.046,.03,round).rotation.x=-.35;B(p,'#c9302c',0,.053,.071,.026,.008,.018,round)
+   for(const s of [-1,1]){B(p,'#1d1d23',s*.046,.045,-.018,.014,.034,.074,round).rotation.x=-.8;B(p,'#efeade',s*.017,.006,-.062,.016,.012,.024,round)}
+   B(p,'#b8262a',0,-.022,-.05,.02,.012,.026,round);L(p,bk,[0,.01,-.07],[0,-.09,-.165],.019);B(p,bk,0,-.095,-.17,.024,.006,.022,round).rotation.x=-.7})
+ u.head=limb(u.body,0,.15,.056,h=>{B(h,bk,0,.014,-.006,.033,.031,.036,round);B(h,ye,0,-.008,.014,.031,.026,.027,round)
+   for(const s of [-1,1]){B(h,'#a9c83a',s*.026,.012,.014,.009,.014,.015,round);B(h,'#141312',s*.0335,.013,.016,.0052);B(h,'#f5f1e2',s*.0378,.0155,.0185,.0014)}
+   // Upper bill: green, an orange blaze along the side, a red tip that hooks down.
+   L(h,bk,[0,.006,.026],[0,.006,.032],.021);const up='#8fc13e';B(h,up,0,.012,.075,.0125,.0165,.052,round);B(h,up,0,.009,.115,.0098,.0125,.038,round);B(h,'#e7d93f',0,.0235,.08,.005,.0055,.045,round)
+   for(const s of [-1,1])B(h,'#ef8a2c',s*.0075,.006,.078,.0068,.0065,.034,round);B(h,'#b5262c',0,.003,.148,.0068,.0085,.017,round)})
+ u.jaw=limb(u.head,0,-.002,.03,j=>{B(j,'#7db64a',0,-.006,.034,.0098,.0085,.036,round);B(j,'#4aa3b5',0,-.007,.066,.0084,.0072,.03,round);B(j,'#b5262c',0,-.005,.1,.0056,.0052,.018,round)})
+ u.tip=limb(u.head,0,-.004,.153,()=>{});u.gape=limb(u.head,0,-.006,.04,()=>{});u.species='Keel-billed toucan';return g}
+function toucanPair(x,y,z){
+ // A dead snag with one level limb along x, seen from the path to the south. y is the top of the limb.
+ const wood='#75624b',G=H(x+1.05,z-.1);L(scene,wood,[x+1.05,G-.15,z-.12],[x+.98,y+.75,z-.05],.055);L(scene,wood,[x+1,y-.05,z-.06],[x-.95,y-.021,z],.021);L(scene,wood,[x-.95,y-.021,z],[x-1.25,y+.16,z-.08],.013);L(scene,wood,[x+1,y+.5,z-.05],[x+1.35,y+.95,z+.1],.02)
+ const st={mode:'rest',k:0,left:4+Math.random()*5,who:0,passes:0},rnd=(a,b)=>a+Math.random()*(b-a),from=new V(),to=new V(),mid=new V(),fruit=limb(scene,x,y-9,z,p=>{B(p,'#c8402b',0,0,0,.0165,.0165,.0165,round);B(p,'#5c7a34',0,.0155,0,.004,.004,.004)});fruit.visible=false
+ const birds=[],YAW=[1.12,-1.12],PICK={hx:.75,hy:.3,lean:.78},FLY=.44
+ const build=i=>()=>{const g=keelToucanActor(x+(i?.42:-.42),y,z,YAW[i]);g.userData.side=i;return g}
+ const brain=i=>g=>{const u=g.userData;let hx=0,hy=0,lean=0,jaw=0;const ph=Math.random()*6
+   return (a,t,dt)=>{
+     if(i===0){st.k+=dt;const h=habitatClock().hour,go=m=>{st.mode=m;st.k=0}
+       if(st.mode==='rest'){if(st.k>st.left&&h>7&&h<18){st.who=Math.random()<.5?0:1;st.passes=Math.floor(rnd(3,8));go('pick')}}
+       else if(st.mode==='pick'){if(st.k>1.9){st.left=rnd(.8,1.6);go('hold')}}
+       else if(st.mode==='hold'){if(st.k>st.left){if(st.passes-->0)go('toss');else go('eat')}}
+       else if(st.mode==='toss'){if(st.k>.42){from.copy(fruit.position);go('fly')}}
+       else if(st.mode==='fly'){if(st.k>=FLY){st.who=1-st.who;st.left=rnd(.7,1.7);go('hold')}}
+       else if(st.k>1.7){fruit.visible=false;st.left=rnd(9,22);go('rest')}}
+     const mine=st.who===i,m=st.mode,k=st.k,s=i?-1:1;let X=.05,Y=-s*.42,Le=0,J=0,f=7
+     if(m==='rest'){const c=t*.8+ph,q=Math.tanh(4*Math.sin(c))*Math.max(0,Math.sin(c*.53));Y=-s*.1+.8*q;X=.08}
+     else if(m==='pick'){if(mine){const q=k>.25&&k<1.25;Le=q?PICK.lean:0;X=q?PICK.hx:.05;Y=q?s*PICK.hy:-s*.2;J=k>.45&&k<.95?.3:.1}}
+     else if(m==='hold'){X=mine?.02:.0;J=mine?.13:0}
+     else if(m==='toss'){f=mine?11:7;if(mine){X=k<.24?.42:-.6;Le=k<.24?.1:-.08;J=k<.36?.13:.3}else{X=-.12;J=.1}}
+     else if(m==='fly'){if(mine){X=k<.15?-.45:0;J=k<.2?.3:0}else{f=12;X=-.3+.32*k/FLY;J=k<.38?.42:.2;Le=.06}}
+     else if(mine){f=9;X=k<1.1?-1.05:.05;J=k<.9?.34:0;Y=-s*.2}
+     const e=Math.min(1,dt*f);hx+=(X-hx)*e;hy+=(Y-hy)*Math.min(1,dt*(f*.8));lean+=(Le-lean)*Math.min(1,dt*(f*.7));jaw+=(J-jaw)*Math.min(1,dt*14)
+     u.body.rotation.x=lean+.012*Math.sin(t*2.1+ph);u.head.rotation.set(hx-lean*.35,hy,0,'YXZ');u.jaw.rotation.x=jaw
+     // Each bird places the fruit while it has it; the thrower places it in the air, ending in the other's open bill.
+     if(mine&&m!=='rest'&&(m!=='pick'||k>.75)){
+       if(m==='fly'){const o=birds[1-i];o.g.updateMatrixWorld(true);o.g.userData.tip.getWorldPosition(to);const q=Math.min(1,k/FLY);fruit.position.lerpVectors(from,to,q);fruit.position.y+=.24*4*q*(1-q)}
+       else{g.updateMatrixWorld(true);u.tip.getWorldPosition(to);if(m==='eat'){u.gape.getWorldPosition(mid);const q=Math.max(0,Math.min(1,(k-.5)/.35));to.lerp(mid,q*q);fruit.visible=q<1}else fruit.visible=true
+         if(m==='pick'&&k<1)fruit.position.copy(st.at[i]);else fruit.position.lerp(to,Math.min(1,dt*22))}}
+     u.mode=m;u.mine=mine}}
+ for(const i of [0,1])birds.push(actor(build(i),brain(i)))
+ // Hang a few fruits exactly where each bird's bill reaches when it leans to pick.
+ st.at=birds.map((b,i)=>{const u=b.g.userData,s=i?-1:1;u.body.rotation.x=PICK.lean;u.head.rotation.set(PICK.hx-PICK.lean*.35,s*PICK.hy,0,'YXZ');b.g.updateMatrixWorld(true);const p=u.tip.getWorldPosition(new V());u.body.rotation.x=0;u.head.rotation.set(0,0,0)
+   const e=i?-1:1,X=p.x+e*.09;L(scene,'#6d5a3f',[X+e*.03,y-.03,z],[X,p.y+.035,p.z-.03],.006);L(scene,'#6d5a3f',[X,p.y+.035,p.z-.03],[p.x,p.y+.014,p.z],.003);L(scene,'#6d5a3f',[X,p.y+.035,p.z-.03],[X-e*.02,p.y-.1,p.z-.01],.0035)
+   for(let j=0;j<6;j++){const q=j*2.4;B(scene,j%2?'#c8402b':'#d9632f',X-e*.02+.022*Math.cos(q),p.y-.03-.016*j,p.z-.01+.022*Math.sin(q),.0155,.0155,.0155,round)}
+   for(let j=0;j<5;j++)B(scene,j%2?'#3f7f3a':'#5a9a45',X+e*(.02+.025*j),p.y-.035-.018*(j%3),p.z-.045+.012*j,.016,.045,.005,round).rotation.set(.2,.3*j,e*(.3+.25*j))
+   return p})
+ return birds
+}
 // A blue-crowned motmot in Parker Aviary digs its nest burrow into a low bank, then rests on a stick with its long
 // racket-tipped tail swinging like a pendulum. Sources and guesses: habitats/motmot.md.
 function motmotActor(x,y,z,a){

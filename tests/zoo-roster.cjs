@@ -18,6 +18,7 @@ function roster(){
  }
  const h=(n,b)=>add('Hoofed mammals',n,b),m=(n,b)=>add('Other mammals',n,b),p=(n,b)=>add('Primates',n,b)
  const b=(n,f)=>add('Birds',n,f),r=(n,f)=>add('Reptiles, fish and insects',n,f)
+ h('Pygmy hippopotamus',()=>pygmyHippoActor(0,0,0,0))
  h('Masai giraffe',()=>giraffeActor(0,0,0,1))
  h('Younger giraffe',()=>giraffeActor(0,0,0,.78))
  h('Dromedary',()=>camelActor(0,0,0))
@@ -66,6 +67,7 @@ function roster(){
  p('Bonobo',()=>apeActor(0,0,0,.62,false,true))
  p('Lion-tailed macaque',()=>macaqueActor(0,0,0))
  p('Swamp monkey',()=>macaqueActor(0,0,0,'#76735a','#a9a688',.62))
+ p("Wolf's monkey",()=>wolfMonkeyActor(0,0,0,0))
  p('Vervet monkey',()=>vervetActor(0,0,0))
  p('Golden lion tamarin',()=>tamarinActor(0,0,0))
  p('Ring-tailed lemur',()=>lemurActor(0,0,0,0,'ring'))

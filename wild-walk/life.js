@@ -9515,7 +9515,7 @@ function squirrelPose(u,t,up,mode,flick){
 }
 function squirrels(ax,az){
  // They stay out of the gharials' yard, which is mostly under water.
- const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)}
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)&&!inside(x,z,PYGMY_YARD)}
  const dry=p=>{for(let k=0;k<=24;k++)if(typeof GHARIAL_YARD!=='undefined'&&inside(p.x+(burrow[0]-p.x)*k/24,p.z+(burrow[1]-p.z)*k/24,GHARIAL_YARD))return false;return true}
  const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
  const burrow=pick();if(!burrow)return
@@ -10587,3 +10587,242 @@ function porcupinePen(){
  crestedPorcupine(P)
 }
 AREA_HOOKS.push([-34,51,porcupinePen])
+// The pygmy hippo and the two Wolf's monkeys that share its habitat between Tiger Trail and Monkey Trail. The hippo walks a
+// loop from a sandy beach through a pool; the monkeys leap from branch to branch, forage on the same sand, and now and then
+// hop on the hippo's back for a ride. Sources and guesses are in habitats/pygmy-hippo.md.
+const PYGMY_YARD=[[42.2,304.4],[48.9,303.8],[49.4,308],[50.1,312.6],[46.5,313.8],[42.4,313],[41.3,309],[42.2,304.4]]
+const PYGMY_WATER=83,PYGMY_POOL=[46.9,306.3,2.2,1.9],PYGMY_TREE=[46.3,309.35],PYGMY_REST=1,PYGMY_SOAK=.75
+function pygmyHippoActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,c='#3b3735',low='#5d504b',pink='#a07f76',dk='#211e1d'
+ u.body=limb(g,0,.55,0,b=>{
+   const rows=[[-.69,-.02,0,0],[-.675,-.02,.085,.09],[-.63,-.015,.15,.16],[-.56,-.01,.21,.217],[-.47,-.003,.25,.252],[-.36,0,.278,.272],[-.23,-.004,.293,.282],[-.08,-.01,.3,.286],[.07,-.008,.294,.28],[.2,0,.278,.267],[.32,.014,.254,.25],[.43,.034,.222,.229],[.52,.052,.185,.2],[.59,.066,.135,.15],[.625,.07,.07,.08],[.635,.07,0,0]]
+   mammalContour(b,c,rows,true)
+   // A paler, faintly pink underside.
+   mammalContour(b,low,rows.slice(1,-1).map(([z,y,w,d])=>[z,y-.035,w*.93,d*.9]),true)
+   mammalTail(b,c,[[0,.1,-.63],[0,.02,-.7],[0,-.08,-.71]],.022,.012)
+   for(const s of [-1,1])B(b,dk,s*.012,-.1,-.712,.012,.02,.012,round)})
+ u.legs=[[-.165,.32],[.165,.32],[-.165,-.42],[.165,-.42]].map(([X,Z])=>limb(g,X,.4,Z,p=>{const s=Math.sign(X),hind=Z<0
+   mammalContour(p,c,[[.12,0,0,0],[.09,-.01,.075,.1],[-.03,hind?-.02:0,.088,.108],[-.16,hind?-.012:.005,.069,.08],[-.27,0,.057,.062],[-.345,.008,.062,.07],[-.385,.012,.06,.07],[-.4,.012,0,0]])
+   for(const [i,Zt] of [[-1.5,.045],[-.5,.068],[.5,.068],[1.5,.045]]){B(p,c,i*.031,-.378,Zt,.019,.021,.032,round);B(p,'#15120f',i*.032,-.386,Zt+.02,.014,.014,.017,round)}}))
+ u.head=limb(u.body,0,.075,.52,h=>{
+   mammalContour(h,c,[[-.06,0,0,0],[-.03,0,.12,.13],[.06,.006,.138,.137],[.16,-.004,.13,.13],[.25,-.024,.117,.12],[.33,-.038,.125,.113],[.41,-.046,.139,.108],[.46,-.053,.125,.092],[.488,-.06,.075,.055],[.5,-.064,0,0]],true)
+   for(const s of [-1,1]){B(h,low,s*.107,-.03,.12,.028,.055,.07,round)
+     B(h,c,s*.107,.056,.165,.03,.031,.038,round);B(h,'#0f0d0c',s*.128,.061,.175,.0145);B(h,'#e9e4dc',s*.139,.067,.181,.004)
+     B(h,c,s*.052,.03,.436,.03,.02,.028,round);B(h,'#120f0e',s*.056,.038,.455,.014,.009,.012,round)
+     B(h,pink,s*.05,-.085,.476,.05,.02,.014,round)
+     for(let i=0;i<5;i++)B(h,'#8a7a70',s*(.03+.02*i),-.045-.012*(i%2),.492-.008*i,.003)}})
+ u.ears=[-1,1].map(s=>limb(u.head,s*.095,.115,.03,q=>{B(q,c,s*.012,.03,0,.032,.044,.017,round);B(q,pink,s*.014,.031,.012,.019,.028,.008,round)}))
+ u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])B(h,low,s*.127,.061,.174,.0175)});u.lids.visible=false
+ u.jaw=limb(u.head,0,-.11,.1,j=>{mammalContour(j,low,[[-.04,0,0,0],[0,-.005,.1,.05],[.14,-.012,.096,.044],[.27,-.012,.107,.042],[.34,-.008,.09,.032],[.37,-.004,0,0]],true);B(j,'#b98a80',0,.018,.2,.066,.016,.14,round)})
+ u.seat=new T.Object3D();u.seat.position.set(0,.226,-.08);u.body.add(u.seat)
+ // fold 0 stands, 1 lies on its belly with the legs under it.
+ u.pose=(phase,go,fold)=>{u.body.position.y=.55-.26*fold
+   u.legs.forEach((l,i)=>{const q=((phase+[0,.5,.75,.25][i])%1+1)%1,air=q>.62,A=.3*go,r=air?-A*Math.cos((q-.62)/.38*Math.PI):A*(1-2*q/.62)
+     l.rotation.x=-r;l.scale.y=1-.62*fold;l.position.y=mammalSupport(l,-r)*(1-.62*fold)+(air?Math.sin((q-.62)/.38*Math.PI)*.045*go:0)})}
+ u.pose(0,0,0);u.species='pygmy hippopotamus';return g}
+// Wolf's monkey (Wolf's guenon), built on the same skeleton as the other small monkeys.
+function wolfMonkeyActor(x,y,z,a,size=.74){
+ const g=group(scene,x,y,z,a),u=g.userData,fur='#3e3d3a',saddle='#5c4530',cream='#efe7cf',black='#1d1b1b',rust='#b4642a';g.scale.setScalar(size)
+ u.body=limb(g,0,.3,-.12,b=>{B(b,fur,0,.03,.13,.12,.13,.28,round);B(b,saddle,0,.055,.07,.105,.112,.22,round);B(b,cream,0,-.036,.135,.1,.088,.205,round)})
+ u.head=limb(u.body,0,.1,.33,h=>{
+   B(h,fur,0,.026,-.016,.088,.086,.088,round);B(h,cream,0,-.066,.026,.056,.046,.055,round)
+   // The pale brow, and the black stripe over the eyes from ear to ear.
+   B(h,'#d2ccbf',0,.053,.034,.066,.0165,.046,round);B(h,'#5c5a56',0,.066,.02,.066,.034,.052,round);B(h,black,0,.032,.036,.086,.0165,.047,round)
+   B(h,'#37393c',0,-.002,.062,.054,.05,.044,round);B(h,'#b08a7c',0,-.036,.106,.033,.027,.036,round);B(h,'#2a2524',0,-.024,.139,.011,.007,.006,round);L(h,'#6e4a44',[-.018,-.044,.137],[.018,-.044,.137],.0028)
+   for(const s of [-1,1]){B(h,'#7d7657',s*.054,-.026,.03,.035,.044,.046,round);B(h,'#a39c82',s*.05,-.052,.014,.034,.036,.044,round)
+     B(h,'#3a2f2b',s*.093,.022,-.002,.012,.024,.018,round);for(const [dx,dy] of [[.034,.03],[.04,.012],[.022,.043]])L(h,'#d0793a',[s*.09,.03,.002],[s*(.09+dx),.03+dy,-.006],.013,cone)
+     B(h,'#7d4a26',s*.025,.011,.102,.0095);B(h,'#0c0b0a',s*.025,.011,.1075,.0068)}})
+ const front=[-1,1].map(s=>limb(u.body,s*.068,0,.26,p=>monkeyLeg(p,black,.3,true,black,black)))
+ const back=[-1,1].map(s=>limb(g,s*.068,.3,-.12,p=>{monkeyLeg(p,fur,.3,false,black,black);B(p,rust,s*.006,-.045,.004,.047,.085,.062,round)}))
+ u.legs=[...front,...back]
+ u.tail=limb(u.body,0,.03,-.02,p=>{const tl=1.05,pt=t=>[0,tl*(.12*Math.sin(Math.PI*t)-.2*t*t),-t*tl]
+   for(let i=0;i<4;i++)L(p,fur,pt(i/10),pt((i+1)/10),.021-.0009*i)
+   const [,ky,kz]=pt(.4);u.tip=limb(p,0,ky,kz,q=>{for(let i=4;i<10;i++){const a=pt(i/10),b=pt((i+1)/10);L(q,i>6?black:fur,[0,a[1]-ky,a[2]-kz],[0,b[1]-ky,b[2]-kz],.021-.0009*i)}})})
+ u.pouch=[-1,1].map(s=>{const m=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshLambertMaterial({color:'#7d7657'}));m.position.set(s*.05,-.045,.035);m.scale.setScalar(.02);m.userData.s=s;u.head.add(m);return m})
+ u.morsel=front.map(l=>{const m=new T.Mesh(new T.SphereGeometry(.019,7,5),new T.MeshLambertMaterial({color:'#9cc05a'}));m.position.set(0,-.283,.05);m.visible=false;l.add(m);return m})
+ u.species="Wolf's monkey";return g}
+const PYGMY_TRACK=(()=>{const n=360,p=[],at=[0];for(let i=0;i<=n;i++){const t=i/n*2*Math.PI;p.push([46.5+1.8*Math.cos(t),308.6+2.4*Math.sin(t)]);if(i)at.push(at[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))}
+ const len=at[n];return {len,spot(s){s=(s%len+len)%len;let i=Math.min(n-1,Math.floor(s/len*n));while(i>0&&at[i]>s)i--;while(i<n-1&&at[i+1]<s)i++;const f=(s-at[i])/(at[i+1]-at[i]);return [p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}}})()
+function pygmyGround(x,z){const [cx,cz,rx,rz]=PYGMY_POOL,q=(1-Math.hypot((x-cx)/rx,(z-cz)/rz))*1.7,w=PYGMY_WATER,sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ const h=x<46.5||z>311.6?Math.max(H(x,z),H(x-.35,z),H(x-.2,z+.3),H(x-.2,z-.3),H(x+.3,z+.2))+.08:H(x,z)+.02
+ return Math.max(h,q<0?w+.11*sm(-q/.7)+.01*Math.sin(x*2.1)*Math.sin(z*1.7)*Math.min(1,-q):w-.46*sm(q))}
+// Where the monkeys stop: [x, z, height of a seat above the sand, or 0 on the ground]. The last is the door of their night room.
+const WOLF_NODES=[[49.2,311.9,0],[47.7,312.7,0],[45.8,312.7,0],[44,312.1,0],[43.2,310.7,0],[42.8,308.8,0],[46.5,310.15,0],[47,309.4,0],[45.7,309.45,0],
+ [47.1,310,.75],[46.25,307.55,1.1],[46.1,309,1.7],[45,309.7,1.95],[43.9,310.2,1.9],[42.9,310.95,1.55],[42.55,309.85,.62],[47.3,308.5,1.3],[42.95,312.1,0]]
+function pygmyShare(){const w=PYGMY_WATER,n=WOLF_NODES.map(([x,z,h])=>new V(x,h?w+.11+h:pygmyGround(x,z),z)),to=n.map(()=>[])
+ n.forEach((a,i)=>n.forEach((b,j)=>{if(i===j)return;const g=!WOLF_NODES[i][2]&&!WOLF_NODES[j][2],d=a.distanceTo(b)
+   if(g){if(d>2.95)return;for(let k=0;k<=12;k++){const x=a.x+(b.x-a.x)*k/12,z=a.z+(b.z-a.z)*k/12;if(Math.hypot(x-PYGMY_TREE[0],z-PYGMY_TREE[1])<.33||Math.hypot(x-42.55,z-309.85)<.5||pygmyGround(x,z)<w+.05)return}to[i].push(j)}
+   else if(d<1.75&&Math.abs(a.y-b.y)<1.15)to[i].push(j)}))
+ return {n,to,seat:new V(),monks:[],rider:null,s:0,goal:null,mode:'lie',wet:0,yaw:0,v:0,near:99}}
+function pygmyHippo(W){
+ const w=PYGMY_WATER,K=PYGMY_TRACK,L0=K.len,rnd=(a,b)=>a+Math.random()*(b-a),[sx,sz]=K.spot(PYGMY_REST)
+ return actor(()=>{const g=pygmyHippoActor(sx,pygmyGround(sx,sz),sz,0)
+   if(!cpu){if(!pygmyHippo.shade){const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),f=q.createRadialGradient(32,32,8,32,32,32);f.addColorStop(0,'rgba(0,0,0,.6)');f.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=f;q.fillRect(0,0,64,64);pygmyHippo.shade=new T.CanvasTexture(c)}
+     const m=new T.Mesh(new T.PlaneGeometry(.95,1.75).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:pygmyHippo.shade,transparent:true,depthWrite:false}));m.position.set(0,.03,0);g.userData.shade=m;g.add(m)}
+   return g},g=>{const u=g.userData,p=g.position
+   // Stops on the loop: beside the glass on the beach, and in the deep half of the pool.
+   let s=PYGMY_REST,goal=null,v=0,mode='lie',left=rnd(40,100),fold=1,phase=0,wet=0,blink=rnd(3,8),shut=0,ear=rnd(2,6),flick=0,look=0,lt=0,ln=3,hx=.5,chew=0,yaw=0,pit=0,first=true
+   const next=f=>(Math.floor(s/L0)+(((s%L0)+L0)%L0<f-.05?0:1))*L0+f
+   return (A,t,dt)=>{const e=k=>Math.min(1,dt*k);left-=dt
+     if(W.rider&&mode==='lie'&&wet<.1&&left>30)left=rnd(12,30)
+     if(goal===null&&left<=0){
+       if(mode==='eat'){mode='lie';left=rnd(70,150)}
+       else if(mode==='soak'&&W.rider){}
+       else if(mode==='lie'){mode='rise';left=rnd(2,4)}
+       else if(mode==='soak'){mode='rise';left=1.5}
+       else if(mode==='rise')goal=wet>.5?next(PYGMY_REST):next(L0*PYGMY_SOAK)
+       else if(mode==='wade'&&!W.rider){mode='soak';left=rnd(20,45)}}
+     // It gives way to a monkey on the ground in front of it.
+     const free=!W.monks.some(m=>m.low&&[.75,1,1.25].some(k=>{const q=K.spot(s+k);return Math.hypot(q[0]-m.p.x,q[1]-m.p.z)<.5}))
+     const room=goal===null?0:goal-s,go=goal!==null&&fold<.04
+     v+=((go&&free?Math.min(.34-.1*wet,.03+room*.7):0)-v)*e(free?1.8:6);s+=v*dt
+     if(goal!==null&&goal-s<.012){goal=null;if(wet>.5){mode='wade';left=3}else{mode='eat';left=rnd(18,35)}}
+     const hgt=q=>{const [x,z]=K.spot(q);return pygmyGround(x,z)},[x,z]=K.spot(s),f=K.spot(s+.38),b=K.spot(s-.38),yf=hgt(s+.38),yb=hgt(s-.38)
+     const y1=Math.atan2(f[0]-b[0],f[1]-b[1]);yaw=y1;pit=-Math.atan2(yf-yb,.76)
+     let Y=(yf+yb)/2;for(const k of [-.55,-.2,.2,.55])Y=Math.max(Y,hgt(s+k)-k/.76*(yf-yb)-.06)
+     p.set(x,Y,z);g.rotation.set(pit,yaw,0)
+     wet+=(Math.max(0,Math.min(1,(w-hgt(s))/.35))-wet)*e(3)
+     const want=goal!==null?0:mode==='lie'?1:mode==='soak'?.42:0;fold+=Math.max(-dt*.55,Math.min(dt*.45,want-fold));const F=fold*fold*(3-2*fold)
+     phase+=v*dt/.39;u.pose(phase,Math.min(1,v/.12),F)
+     u.body.scale.set(1+.007*Math.sin(t*1.1),1,1);u.body.rotation.z=.018*Math.sin(phase*2*Math.PI)*Math.min(1,v/.12)
+     if(u.shade){u.shade.material.opacity=1-wet;u.shade.visible=wet<.97}
+     // Head: down to the greens, chin on the sand, or up and level.
+     const eat=mode==='eat'&&v<.02;chew+=((eat?1:0)-chew)*e(2)
+     if((ln-=dt)<=0){ln=rnd(5,14);lt=rnd(-.35,.35)}look+=((goal===null&&!eat?lt:0)-look)*e(1.2)
+     const n1=K.spot(s+.45),n2=K.spot(s+.95),bend=wrapA(Math.atan2(n2[0]-n1[0],n2[1]-n1[1])-yaw)
+     hx+=((eat?1.16+.05*Math.sin(t*1.7):mode==='lie'&&wet<.1?.46*F:mode==='soak'?-.2:wet>.3?-.12:.16)-hx)*e(1.5)
+     u.head.rotation.set(hx-(wet>.3?pit*.6:0),bend*(.4+.35*Math.min(1,v/.12))+look*(mode==='lie'&&wet<.1?.35:1),0)
+     u.jaw.rotation.x=chew*(.13+.1*Math.sin(t*6.2))
+     if((ear-=dt)<=0){ear=rnd(2.5,9);flick=.5}flick=Math.max(0,flick-dt);const fl=Math.sin(flick/.5*Math.PI*3)*(flick>0?1:0);u.ears[0].rotation.z=.45*fl;u.ears[1].rotation.z=-.45*fl
+     if((blink-=dt)<=0){shut=mode==='lie'&&Math.random()<.5?rnd(3,10):.2;blink=shut+rnd(3,9)}shut-=dt;u.lids.visible=shut>0
+     u.body.updateWorldMatrix(true,true);u.seat.getWorldPosition(W.seat)
+     W.s=s;W.goal=goal;W.mode=mode;W.wet=wet;W.yaw=yaw;W.v=v;W.at=[x,z];W.near=lifeCam?Math.hypot(lifeCam.position.x-x,lifeCam.position.z-z):99
+     u.mode=mode;u.goal=goal;u.v=v;u.wet=wet;u.fold=F;u.s=s}})}
+// Is a point clear of the hippo now, and of where it will be over the next few steps?
+function pygmyClear(W,x,z,r=.55,on=1.9){if(!W.at)return true
+ for(const k of [-.65,-.35,0,.35,.7,1]){const q=[W.at[0]+Math.sin(W.yaw)*k,W.at[1]+Math.cos(W.yaw)*k];if(Math.hypot(q[0]-x,q[1]-z)<r)return false}
+ if(W.goal!==null)for(let k=1;k<=1+on;k+=.3){const q=PYGMY_TRACK.spot(W.s+k);if(Math.hypot(q[0]-x,q[1]-z)<r+.08)return false}
+ return true}
+function wolfMonkey(W,i){
+ const N=WOLF_NODES,DEN=N.length-1,rnd=(a,b)=>a+Math.random()*(b-a),start=i?11:7,size=i?.7:.76
+ return actor(()=>wolfMonkeyActor(...W.n[start].toArray(),i?1:-1,size),g=>{
+   const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,F=u.food={full:Math.random()*.4,k:-1,arm:0,first:i,wait:1,run:3}
+   const me={p,low:!N[start][2],at:start,next:-1};W.monks.push(me)
+   let mode='rest',left=rnd(4,12),path=[],sit=0,from=new V(),to=new V(),k=0,T0=1,hop=0,ph=0,v=0,aim=g.rotation.y,ride=rnd(8,25)+i*45,want=-1,board=false,on=0,tr=0,tt=0,gaze=0,hush=0,mode2=false
+   const taken=j=>W.monks.some(m=>m!==me&&(m.at===j||m.next===j)),high=j=>j<0||N[j][2]>0
+   const edge=(a,b)=>{if(taken(b))return false;if(high(b))return true;const q=W.n[b];if(!pygmyClear(W,q.x,q.z))return false
+     if(!high(a))for(let j=1;j<6;j++){const x=W.n[a].x+(q.x-W.n[a].x)*j/6,z=W.n[a].z+(q.z-W.n[a].z)*j/6;if(!pygmyClear(W,x,z,.5,1.6))return false}return true}
+   const route=goal=>{const prev=new Map([[me.at,-1]]),q=[me.at];while(q.length){const a=q.shift();if(a===goal)break;for(const b of W.to[a])if(!prev.has(b)&&edge(a,b)){prev.set(b,a);q.push(b)}}
+     if(!prev.has(goal))return [];const r=[];for(let a=goal;a!==me.at;a=prev.get(a))r.unshift(a);return r}
+   const face=(yaw,dt,rate)=>{const d=wrapA(yaw-g.rotation.y);g.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,d));return Math.abs(d)}
+   const drop=()=>{F.k=-1;F.in=0;u.morsel.forEach(m=>m.visible=false)}
+   const jump=()=>{mode='leap';k=0;from.copy(p);const d=from.distanceTo(to);T0=.3+.17*d;hop=.1+.13*d;me.low=false}
+   return (A,t,dt)=>{const e=q=>Math.min(1,dt*q),h=habitatClock().hour,day=h>=7.5&&h<17.5,ground=!high(me.at)&&mode!=='ride'
+     left-=dt;ride-=dt*(W.near<12?2.5:1)
+     // Indoors for the night, through the hatch at the back.
+     if(!day&&(A.hidden||mode==='rest'&&me.at===DEN)){A.hidden=true;me.low=false;me.at=-3;return}
+     if(A.hidden){if(taken(DEN))return;A.hidden=false;me.at=DEN;me.low=true;left=1+i}
+     monkeyCheeks(g,F,mode!=='run'&&mode!=='leap'&&!ground&&F.full>.02?t:0)
+     let seated=0,pose=null
+     if(mode==='rest'){
+       const q=W.n[me.at],scare=ground&&!pygmyClear(W,q.x,q.z,.5,1.1)
+       if(scare&&!path.length){if(F.k>=0)drop();const c=W.to[me.at].filter(b=>edge(me.at,b));if(c.length)path=[c[Math.floor(Math.random()*c.length)]]}
+       if(F.k>=0){monkeyForage(g,F,dt);if(F.k<0){F.run--;F.wait=.2}}
+       else if(!path.length&&left<=0){
+         const calm=(W.mode==='lie'||W.mode==='eat'||W.mode==='rise')&&W.wet<.05&&W.goal===null
+         want=-1;if(!day)want=DEN
+         else if(ride<=0&&!W.rider&&calm){want=9;board=true}
+         else{const list=N.map((_,j)=>j).filter(j=>j!==me.at&&j!==DEN&&!taken(j)&&(F.full>.6?high(j):F.full<.1?!high(j):true));want=list[Math.floor(Math.random()*list.length)]}
+         if(want===me.at)path=[];else path=route(want)
+         if(board&&me.at===9)path=[];else if(!path.length){left=rnd(1,3);board=false}
+       }
+       // From the low branch beside the resting hippo, on to its back.
+       if(F.k>=0);else if(board&&me.at===9&&!path.length){
+         if(W.rider||W.wet>.05||W.v>.2||W.seat.distanceTo(p)>1.75){board=false;left=rnd(2,5);ride=Math.max(ride,8)}
+         else{seated=0;const d=face(Math.atan2(W.seat.x-p.x,W.seat.z-p.z),dt,6);if(d<.12&&sit<.03){W.rider=me;me.next=-2;to.copy(W.seat);jump();ride=rnd(150,300)}}
+       }else if(path.length){
+         const b=path[0]
+         if(!edge(me.at,b)){path=[];left=rnd(.6,1.6);board=false}
+         else{const q2=W.n[b],d=face(Math.atan2(q2.x-p.x,q2.z-p.z),dt,7);me.next=b;v=0;if(d<.12&&sit<.03){to.copy(q2);path.shift();if(high(b)||!ground)jump();else{mode='run';from.copy(p)}}}
+       }else{
+         me.next=-1
+         if(ground){F.wait-=dt;if(F.run<=0&&left>4)left=rnd(1,4);if(F.wait<=0&&F.run>0&&F.full<.99&&Math.abs(fl.rotation.x)+Math.abs(fr.rotation.x)<.03&&sit<.03){F.k=0;F.arm=Math.random()<.5?0:1}}
+         else{seated=1;const c=F.full>.02;if(c){F.full=Math.max(0,F.full-dt/26);left=Math.max(left,1)}pose=c?'chew':'look';face(aim,dt,1.6)}}
+     }else if(mode==='run'){
+       const d=Math.hypot(to.x-p.x,to.z-p.z);v+=(Math.min(1.9,.35+d*2.4)-v)*e(7);const m=Math.min(d,v*dt);face(Math.atan2(to.x-p.x,to.z-p.z),dt,8)
+       if(d>1e-4){p.x+=(to.x-p.x)/d*m;p.z+=(to.z-p.z)/d*m}p.y=pygmyGround(p.x,p.z);ph+=m/.085
+       if(d-m<.01){arrive()}
+     }else if(mode==='leap'){
+       if(W.rider===me&&me.next===-2)to.copy(W.seat);k=Math.min(1,k+dt/T0);p.lerpVectors(from,to,k);p.y+=4*hop*k*(1-k)
+       if(k>=1){if(W.rider===me&&me.next===-2){mode='ride';left=rnd(35,90);on=0;me.at=-2;aim=0}else{if(W.rider===me)W.rider=null;arrive()}}
+     }else if(mode==='ride'){
+       seated=1;pose='look';on+=dt;p.copy(W.seat)
+       face(W.yaw+aim,dt,2.2)
+       // Off again to whatever branch or patch of sand is in reach once the ride is long enough or the hippo wants to lie in the pool.
+       if((left<=0&&on>12)||W.mode==='wade'||!day||mode2){mode2=true;const c=W.n.map((_,j)=>j).filter(j=>j!==DEN&&W.n[j].distanceTo(W.seat)<1.95&&!taken(j)&&(high(j)||pygmyClear(W,W.n[j].x,W.n[j].z,.6,2.2)))
+         if(want<0||!c.includes(want))want=c.length?c[Math.floor(Math.random()*c.length)]:-1
+         if(want>=0){seated=0;const q=W.n[want],d=face(Math.atan2(q.x-p.x,q.z-p.z),dt,7);if(d<.12&&sit<.03){me.next=want;to.copy(q);jump();mode2=false}}}
+     }
+     sit+=Math.max(-dt/.3,Math.min(dt/.5,seated-sit));const K=sit*sit*(3-2*sit)
+     if(mode==='rest'&&!ground)p.y=W.n[me.at].y-.15*size*K;else if(mode==='ride')p.y=W.seat.y-.15*size*K
+     // Limbs.
+     const c=lifeCam&&lifeCam.position,dist=c?Math.hypot(c.x-p.x,c.z-p.z):99
+     if((gaze-=dt)<=0){gaze=rnd(4,11);hush=dist<9&&Math.random()<.5?1:0;if(mode==='ride')aim=rnd(-.3,.3);else if(hush)aim=Math.atan2(c.x-p.x,c.z-p.z);else if(Math.random()<.4)aim+=rnd(-1,1)}
+     u.body.position.y=.3
+     if(mode==='run'){const a=Math.min(1,v/.8)*.62;u.body.rotation.x=.1*Math.sin(ph+.6)*a;u.body.position.y=.3+.03*Math.abs(Math.sin(ph))
+       const r=e(26);[[fl,0],[fr,.5],[bl,Math.PI],[br,Math.PI+.5]].forEach(([l,o])=>l.rotation.x+=(a*Math.sin(ph+o)-l.rotation.x)*r);u.head.rotation.x+=(-.05-u.head.rotation.x)*e(8);u.head.rotation.y*=1-e(8)}
+     else if(mode==='leap'){const q=Math.sin(Math.PI*k),up=Math.atan2(to.y-from.y,Math.hypot(to.x-from.x,to.z-from.z)+.3),r=e(16)
+       u.body.rotation.x+=(-up*(1-k)*.9-.25*q-u.body.rotation.x)*r;for(const l of [fl,fr])l.rotation.x+=(-1.25*q-l.rotation.x)*r;for(const l of [bl,br])l.rotation.x+=((1.15-1.9*k)*q-l.rotation.x)*r;u.head.rotation.x+=(.1-u.head.rotation.x)*r;u.head.rotation.y*=1-r}
+     else if(F.k<0){const r=e(9);u.body.rotation.x+=(-.9*K-u.body.rotation.x)*r
+       bl.rotation.x+=(-1.3*K-bl.rotation.x)*r;br.rotation.x+=(-1.3*K-br.rotation.x)*r;fl.rotation.x+=(.9*K-fl.rotation.x)*r;fr.rotation.x+=(.9*K-fr.rotation.x)*r;fl.rotation.z*=1-r;fr.rotation.z*=1-r;fl.scale.y+=(1-fl.scale.y)*r;fr.scale.y+=(1-fr.scale.y)*r
+       const see=hush&&K>.9,hx=see?.9-Math.atan2(c.y-p.y-.35,dist):.85*K+(pose==='chew'?.045*Math.sin(t*8.5):0),hy=see?Math.max(-.9,Math.min(.9,wrapA(Math.atan2(c.x-p.x,c.z-p.z)-g.rotation.y))):.6*Math.sin(t*.6+i*2)
+       u.head.rotation.x+=(hx-u.head.rotation.x)*e(5);u.head.rotation.y+=(hy-u.head.rotation.y)*e(3)}
+     // The long tail streams behind, or hangs down from a seat.
+     const b=u.body.rotation.x,g0=mode==='leap'?.35:mode==='run'?.3:.16*Math.sin(t*1.3+i),hang=mode==='ride'?.45:1.2
+     tr+=((K>.05?(-b+.1)*K:g0-b*.6)-tr)*e(6);tt+=((K>.05?-hang*K:0)-tt)*e(6);u.tail.rotation.x=tr;u.tip.rotation.x=tt
+     u.mode=mode;u.at=me.at;u.sit=K;u.on=on
+     function arrive(){p.copy(to);me.at=W.n.findIndex(q=>q.distanceTo(to)<.01);me.next=-1;me.low=!high(me.at);mode='rest';if(!path.length){left=high(me.at)?rnd(5,14):rnd(8,18);F.run=high(me.at)?0:2+Math.floor(rnd(0,4));F.wait=.3;want=-1;if(board&&me.at===9)left=0}else left=9;aim=g.rotation.y+(high(me.at)?rnd(-1.2,1.2):0)}}
+   })}
+function pygmyYard(){
+ const Y=PYGMY_YARD,w=PYGMY_WATER,[cx,cz,rx,rz]=PYGMY_POOL,first=!pygmyYard.built,mid=[46,308.8],stone=new T.IcosahedronGeometry(1,1),net=[],pane=[],TOP=86.4
+ const n=84,m=22,Pd=[],dry=[],bank=[],damp=[],edge=t=>{const dx=Math.cos(t),dz=Math.sin(t);let r=9;for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],ex=Y[j][0]-x,ez=Y[j][1]-z,D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)continue;const a=((x-mid[0])*ez-(z-mid[1])*ex)/D,k=((x-mid[0])*dz-(z-mid[1])*dx)/D;if(a>0&&k>=-1e-6&&k<=1+1e-6)r=Math.min(r,a)}return r}
+ for(let i=0;i<n;i++){const t=i/n*2*Math.PI,r=edge(t);for(let j=0;j<=m;j++){const x=mid[0]+Math.cos(t)*r*j/m,z=mid[1]+Math.sin(t)*r*j/m;Pd.push(x,pygmyGround(x,z),z)}}
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=((i+1)%n)*(m+1)+j;(Pd[a*3+1]>w+.42?bank:dry).push(a,a+1,b,b,a+1,b+1)}
+ const D=[];for(let i=0;i<72;i++)for(let j=0;j<=14;j++){const t=i/72*2*Math.PI,q=Math.min(j/14*(1.12+.025*Math.sin(3*t)+.02*Math.sin(7*t+1)),(49.05+(cz+rz*Math.sin(t)-303.8)*.1-cx)/(rx*Math.max(.05,Math.cos(t)))),x=cx+rx*q*Math.cos(t),z=cz+rz*q*Math.sin(t);D.push(x,pygmyGround(x,z)+(j===14?-.004:.014),z);if(j<14){const a=i*15+j,b=(i+1)%72*15+j;damp.push(a,a+1,b,b,a+1,b+1)}}
+ for(const [P,ix,c] of [[Pd,dry,'#c9b48c'],[Pd,bank,'#b9a67e'],[D,damp,'#8d7c5e']]){const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(P,3));s.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap((q,i)=>i%3?[]:[q,P[i+2]]),2));s.setIndex(ix.flatMap((q,i)=>i%3?[]:[q,ix[i+2],ix[i+1]]));s.computeVertexNormals();add(scene,s,c,0,0,0,1,1,1)}
+ const oval=[];for(let i=0;i<48;i++){const t=i/48*2*Math.PI;oval.push(new T.Vector2(cx+rx*1.02*Math.cos(t),-(cz+rz*1.02*Math.sin(t))))}
+ const pool=new T.ShapeGeometry(new T.Shape(oval));pool.rotateX(-Math.PI/2)
+ if(cpu)add(scene,pool,'#46604f',0,w-.005,0,1,1,1)
+ else{const q=new T.Mesh(pool,new T.MeshLambertMaterial({color:'#4b6a5a',transparent:true,opacity:.72,depthWrite:false}));q.position.y=w-.005;q.receiveShadow=true;scene.add(q)}
+ // Rockwork with glass on it along Tiger Trail, boulders round the rest, and netting over the whole yard.
+ const top=w+.12,rail=w+1.5
+ for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],len=Math.hypot(u-x,v-z),glass=j===2||j===3,low=Math.min(H(x,z),H(u,v))-.25
+   if(glass){const a=Math.atan2(u-x,v-z);Q(scene,'#94846c',(x+u)/2,(low+top)/2,(z+v)/2,.3,top-low,len+.14).rotation.y=a;Q(scene,'#b3a58b',(x+u)/2,top+.02,(z+v)/2,.38,.06,len+.2).rotation.y=a
+     pane.push(x,top,z,u,top,v,u,rail,v,x,top,z,u,rail,v,x,rail,z);L(scene,'#3d443f',[x,rail,z],[u,rail,v],.03)
+     for(let k=1,c=Math.ceil(len/2.2);k<c;k++)L(scene,'#3d423e',[x+(u-x)*k/c,top,z+(v-z)*k/c],[x+(u-x)*k/c,rail,z+(v-z)*k/c],.012)
+   }else{const c=Math.ceil(len/1.05);for(let k=0;k<c;k++){const f=(k+.5)/c,X=x+(u-x)*f,Z=z+(v-z)*f;if(Math.hypot(X-42.7,Z-312.6)<.75)continue
+     const g=Math.max(w+.1,H(X,Z)),h=.24+.14*Math.sin(k*2.4+j*1.7),lo=H(X,Z)-.25;B(scene,['#8f8472','#a3967f','#7f7767'][(k+j)%3],X,(lo+g+h)/2,Z,.62,(g+h-lo)/2+.1,.46,stone).rotation.y=Math.atan2(u-x,v-z)+Math.PI/2+.3*Math.sin(k*3)}}
+   const a=glass?rail:low,b=glass?rail:low;net.push(x,a,z,u,b,v,u,TOP,v,x,a,z,u,TOP,v,x,TOP,z)
+   L(scene,'#30352f',[x,low,z],[x,TOP,z],.05);L(scene,'#30352f',[x,TOP,z],[u,TOP,v],.035)
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,low,TOP)}
+ const sh=new T.Shape();sh.moveTo(Y[0][0],-Y[0][1]);for(const [x,z] of Y.slice(1))sh.lineTo(x,-z)
+ const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position;for(const i of rg.index.array)net.push(rp.getX(i),TOP,rp.getZ(i))
+ northNet(Y,net,true)
+ if(first&&!cpu){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pane,3));scene.add(new T.Mesh(q,new T.MeshBasicMaterial({color:'#bededc',transparent:true,opacity:.08,depthWrite:false,side:T.DoubleSide})))}
+ pygmyYard.built=true
+ // The climbing tree in the middle of the loop, its branches, and the beam to the back of the yard.
+ const [tx,tz]=PYGMY_TREE,wood='#7b654a',bark='#6a563f',G=pygmyGround(tx,tz),s0=w+.11,node=i=>[WOLF_NODES[i][0],s0+WOLF_NODES[i][2]-.02,WOLF_NODES[i][1]]
+ const past=(a,b,q)=>a.map((k,i)=>k+(b[i]-k)*q),fork=[46.12,s0+1.6,309.12]
+ L(scene,bark,[tx,G-.2,tz],[46.25,s0+.9,309.26],.12);L(scene,bark,[46.25,s0+.85,309.26],fork,.095);L(scene,wood,fork,[45.95,s0+2.5,308.85],.055)
+ const limbs=[[[46.28,s0+.42,309.3],9,1.12],[[46.24,s0+.85,309.26],10,1.14],[[46.18,s0+1.15,309.2],16,1.12]];for(const [a,i,q] of limbs)L(scene,wood,a,past(a,node(i),q),.045)
+ L(scene,wood,fork,node(12),.055);L(scene,wood,node(12),node(13),.055);L(scene,wood,node(13),node(14),.055)
+ L(scene,bark,[42.9,H(42.9,310.95)-.2,310.95],[42.9,s0+1.85,310.95],.075);L(scene,bark,[43.9,pygmyGround(43.9,310.2)-.2,310.2],[43.9,s0+1.83,310.2],.06)
+ const [bx,bz]=[42.55,309.85],bt=s0+.62,bl=pygmyGround(bx,bz)-.2;B(scene,'#978a73',bx,(bt+bl)/2,bz,.4,(bt-bl)/2+.02,.42,stone).rotation.y=.6
+ // The monkeys' night-room hatch in the rocks at the back, and the hippo's greens.
+ {const y=pygmyGround(42.8,312.4);Q(scene,'#857a66',42.62,y+.42,312.62,.95,1.1,.5).rotation.y=-.75;Q(scene,'#23211d',42.8,y+.24,312.42,.4,.46,.06).rotation.y=-.75+Math.PI}
+ {const [gx,gz]=PYGMY_TRACK.spot(PYGMY_REST+.86),y=pygmyGround(gx,gz);for(let i=0;i<16;i++){const a=i*2.4,r=.17*Math.sqrt(i/16),q=B(scene,['#86ad4e','#9cc05a','#6f9a40','#b7cf78'][i%4],gx+r*Math.cos(a),y+.03+.022*(1-i/16)*3,gz+r*Math.sin(a),.075,.012,.06,round);q.rotation.set(.35*Math.sin(i*3),a,.35*Math.cos(i*5))}}
+ for(const [x,z,h] of [[42.7,305,.9],[43.6,304.9,1.05],[45.4,304.35,.8],[47.7,304.25,.7],[42.1,307.3,.85],[41.95,308.6,.6],[44.6,313.1,.6]]){const y=pygmyGround(x,z)
+   for(let k=0;k<11;k++){const a=k*2.4,r=.1+.3*((k*5%11)/11);L(scene,['#5f8a3e','#4c7736','#7a9a4c'][k%3],[x+.05*Math.cos(a),y-.03,z+.05*Math.sin(a)],[x+r*Math.cos(a)*h,y+h*(.62+.4*((k*7%11)/11)),z+r*Math.sin(a)*h],.017,cone)}}
+ const W=pygmyShare();pygmyHippo(W);wolfMonkey(W,0);wolfMonkey(W,1)
+}
+AREA_HOOKS.push([46,309,pygmyYard])

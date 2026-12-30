@@ -271,6 +271,34 @@
     ]
   },
   {
+    "habitat": "Lost Forest pygmy hippo habitat",
+    "species": "Pygmy hippopotamus",
+    "variants": [
+      "Pygmy hippopotamus"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/pygmy-hippopotamus",
+    "date": "2026-12-29",
+    "notes": "The Zoo's visitor page, read 2026-12-29 (undated), places pygmy hippos just off Treetops Way with Wolf's monkeys that ride on their backs. A satellite view shows a dark patch read as the pool. The yard's outline and furnishings are estimates.",
+    "tests": [
+      "zoo-pygmy-hippo.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest pygmy hippo habitat",
+    "species": "Wolf's monkey",
+    "variants": [
+      "Wolf's monkey"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/pygmy-hippopotamus",
+    "date": "2026-12-29",
+    "notes": "The same page says the Wolf's monkeys zip from branch to branch, share the beach, ride the hippos and go indoors at night. OpenStreetMap has a point for them nearby. The coat follows a 2011 San Diego photograph. Timings and branches are estimates.",
+    "tests": [
+      "zoo-pygmy-hippo.cjs"
+    ]
+  },
+  {
     "habitat": "Parker Aviary · Overhead branches",
     "species": "Golden lion tamarin",
     "variants": [

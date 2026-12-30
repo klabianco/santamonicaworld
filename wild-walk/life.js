@@ -10586,7 +10586,7 @@ AREA_HOOKS.push([-180,162,function slothTree(){
 const SIAMESE_YARD=[[80.9,317.6],[80.6,322.2],[80.2,326.2],[84,327.2],[88.2,326.4],[89.2,321.8],[87.6,317.4],[80.9,317.6]]
 const SIAMESE_WATER=82.64,SIAMESE_POOL=[84.95,322.6,1.85,3.3],SIAMESE_TAIL=[[.25,.085,.08],[.25,.07,.072],[.24,.054,.062],[.22,.037,.05],[.2,.021,.034],[0,.004,.006]]
 function siameseCrocodileActor(x,y,z,a,dwarf=false){
- const g=group(scene,x,y,z,a),u=g.userData,[dk,c,side,pale,plate,blot,band2,crest]=dwarf?['#26261f','#4a4739','#5f5844','#8a7d5e','#343329','#2c2b24','#746a4e','#2d2c25']:['#42453c','#5a5b4a','#7d785c','#b7ab82','#4d4f43','#6a664e','#6b674f','#55564a']
+ const g=group(scene,x,y,z,a),u=g.userData,[dk,c,side,pale,plate,blot,band2,crest]=dwarf==='caiman'?['#231b16','#4b3a2c','#5d4936','#93805f','#33281f','#3e3024','#6d5a42','#2f251d']:dwarf?['#26261f','#4a4739','#5f5844','#8a7d5e','#343329','#2c2b24','#746a4e','#2d2c25']:['#42453c','#5a5b4a','#7d785c','#b7ab82','#4d4f43','#6a664e','#6b674f','#55564a']
  u.body=limb(g,0,0,0,b=>{
    const rows=[[-.63,.1,.083,.079],[-.5,.112,.12,.094],[-.25,.124,.185,.113],[0,.128,.208,.119],[.25,.126,.186,.111],[.42,.125,.14,.096],[.56,.125,.116,.084]]
    stockProfile(b,c,rows);stockProfile(b,side,rows.map(([z,y,w,d])=>[z,y-.014,w*1.012,d*.9]));stockProfile(b,pale,rows.map(([z,y,w,d])=>[z,y-.03,w*.95,d*.765]))
@@ -10596,9 +10596,9 @@ function siameseCrocodileActor(x,y,z,a,dwarf=false){
        B(b,(i+(f>.4))%2?dk:plate,X,Y-.006,Z,.0165*q*k,.0165*q*k,.036,round).rotation.z=-s*f*.75}}
    for(const [X,Z] of [[.03,.47],[.085,.462],[.035,.52]])for(const s of [-1,1])B(b,dk,s*X,.207-.018*(X>.05),Z,.021,.017,.027,round)
    // Dark blotches on the paler flanks.
-   for(let i=0;i<9;i++)for(const s of [-1,1]){const Z=-.46+.104*i,w=.2*Math.sqrt(1-(Z/.78)**2);B(b,i%2?dk:blot,s*w*.985,.115+.02*Math.sin(i*2.3+s),Z,.014,.036,.03,round)}})
+   for(let i=0;i<9;i++)for(const s of [-1,1]){const Z=-.46+.104*i,w=.2*Math.sqrt(1-(Z/.78)**2);B(b,i%2&&dwarf!=='caiman'?dk:blot,s*w*(dwarf==='caiman'?.975:.985),.115+.02*Math.sin(i*2.3+s),Z,.014,.036,.03,round)}})
  u.head=limb(g,0,.125,.5,h=>{
-   if(dwarf){dwarfCrocodileHead(h,dk,c,side);return}
+   if(dwarf){dwarfCrocodileHead(h,dk,dwarf==='caiman'?'#6b4c33':c,dwarf==='caiman'?'#7a5a3e':side);return}
    stockProfile(h,c,[[-.05,0,.118,.086],[.08,.012,.116,.08],[.17,.03,.118,.06],[.25,.036,.108,.052],[.31,.026,.086,.042],[.38,.016,.07,.031],[.46,.013,.062,.027],[.52,.014,.063,.027],[.56,.011,.047,.022],[.575,.008,.012,.008]])
    B(h,'#d3ab88',0,-.012,.345,.056,.011,.2,round);B(h,'#c99d80',0,-.022,.2,.082,.02,.06,round)
    for(const s of [-1,1]){
@@ -10614,6 +10614,8 @@ function siameseCrocodileActor(x,y,z,a,dwarf=false){
  u.jaw=limb(u.head,0,-.026,.17,j=>{
    stockProfile(j,pale,fit([[-.02,-.012,.096,.034],[.08,-.014,.09,.029],[.16,-.013,.066,.022],[.27,-.012,.054,.018],[.345,-.012,.053,.018],[.38,-.01,.034,.013],[.39,-.008,.008,.004]]))
    stockProfile(j,side,fit([[0,-.007,.1,.018],[.08,-.008,.094,.017],[.16,-.007,.07,.014],[.27,-.007,.057,.012],[.345,-.007,.0555,.012],[.38,-.007,.034,.008]]))
+   // A dwarf caiman's lower jaw is dark-barred.
+   if(dwarf==='caiman')for(const s of [-1,1])for(let i=0;i<4;i++){const Z=[.03,.09,.145,.2][i],X=s*[.106,.09,.069,.06][i];B(j,'#3a2b20',X,-.012,Z,.005,.016,.013,round)}
    // Pale mouth lining, the flat tongue, and the flap that shuts the throat off from water.
    B(j,'#d6b08e',0,.004,.17*zk,.052,.01,.19*zk,round);B(j,'#dcae93',0,.011,.13*zk,.04,.01,.13*zk,round);B(j,'#cf9f86',0,.02,.015,.066,.034,.018,round)
    for(const s of [-1,1])for(let i=0;i<10;i++){const Z=.07+.031*i,X=s*(Z<.13?.08:Z<.2?.066:.05)*(dwarf?1.08:1);L(j,'#ece4cb',[X,.002,Z*zk],[X*1.02,i===7?.027:.017,Z*zk],.005,cone)}})
@@ -10741,23 +10743,24 @@ const DWARF_TRACK=(()=>{const [cx,cz]=DWARF_LIMB,l=.95,r=.62,A=Math.PI*r,len=4*l
  return {len,spot(s){s=((s+l)%len+len)%len
    if(s<2*l)return [cx+l-s,cz];s-=2*l;if(s<A){const t=s/r;return [cx-l-r*Math.sin(t),cz+r-r*Math.cos(t)]}
    s-=A;if(s<2*l)return [cx-l+s,cz+2*r];const t=(s-2*l)/r;return [cx+l+r*Math.sin(t),cz+r+r*Math.cos(t)]}}})()
-function dwarfCrocodile(){
- const w=DWARF_WATER,K=DWARF_TRACK,L0=K.len,M=DWARF_SCALE,rnd=(a,b)=>a+Math.random()*(b-a),[sx,sz]=K.spot(0)
- return actor(()=>dwarfCrocodileActor(sx,dwarfCrocodileLimb(sx,sz),sz,-Math.PI/2),g=>{const u=g.userData,p=g.position
-   let s=rnd(-.08,.12),goal=null,v=0,mode='limb',left=rnd(70,170),rise=0,phase=0,blink=rnd(4,9),shut=0,wet=0,drape=1,look=0,lt=0,ln=4,deep=0,dive=0,dt0=rnd(15,35)
-   const hgt=s=>{const [x,z]=K.spot(s);return Math.max(dwarfCrocodileGround(x,z),dwarfCrocodileLimb(x,z),w-.094-.165*deep)}
+// o describes another small crocodilian's pool: its water, track, bed, resting place and habits.
+function dwarfCrocodile(o={}){
+ const ground=o.ground||dwarfCrocodileGround,perch=o.rest||dwarfCrocodileLimb,w=o.water??DWARF_WATER,K=o.track||DWARF_TRACK,L0=K.len,M=DWARF_SCALE,rnd=(a,b)=>a+Math.random()*(b-a),[sx,sz]=K.spot(0)
+ return actor(()=>(o.actor||dwarfCrocodileActor)(sx,perch(sx,sz),sz,-Math.PI/2),g=>{const u=g.userData,p=g.position
+   let s=rnd(-.08,.12),goal=null,v=0,mode='limb',left=o.dry?rnd(...o.dry)*.5:rnd(70,170),rise=0,phase=0,blink=rnd(4,9),shut=0,wet=0,drape=o.rest?0:1,look=0,lt=0,ln=4,deep=0,dive=0,dt0=rnd(15,35)
+   const hgt=s=>{const [x,z]=K.spot(s);return Math.max(ground(x,z),perch(x,z),w-.094-.165*deep)}
    return (A,t,dt)=>{const h=habitatClock().hour,day=h>=7&&h<18,e=k=>Math.min(1,dt*k);left-=dt
      // By day mostly on the limb, with spells in the water; at night in the water.
      if(goal===null&&left<=0){if(mode==='limb'){mode='swim';goal=(Math.floor(s/L0+.5)+.5)*L0+rnd(-.35,.35);dt0=rnd(12,30)}
        else if(day&&Math.random()<.75){mode='limb';goal=Math.ceil(s/L0)*L0+rnd(-.08,.12);dive=0}else left=rnd(25,60)}
      const room=goal===null?0:goal-s,go=goal!==null&&deep<.05,top=.075+.065*wet
      v+=((go?Math.min(top,.02+room*.6):0)-v)*e(1.6);s+=v*dt
-     if(goal!==null&&goal-s<.008){goal=null;left=mode==='limb'?rnd(130,260):rnd(50,110)}
+     if(goal!==null&&goal-s<.008){goal=null;left=mode==='limb'?rnd(...o.dry||[130,260]):rnd(...o.wet||[50,110])}
      // Now and then it lets itself sink to the bottom, then drifts up again.
      if(goal===null&&mode==='swim'&&(dt0-=dt)<=0){dive=dive?0:1;dt0=dive?rnd(12,28):rnd(25,60)}
      deep+=Math.max(-dt*.16,Math.min(dt*.2,(dive&&goal===null?1:0)-deep))
-     const [x,z]=K.spot(s),near=Math.max(dwarfCrocodileGround(x,z),dwarfCrocodileLimb(x,z)),limb=dwarfCrocodileLimb(x,z)>w-.1
-     wet+=(Math.max(0,Math.min(1,(w-near)/.09))-wet)*e(3);drape+=((limb?1:0)-drape)*e(2.2)
+     const [x,z]=K.spot(s),near=Math.max(ground(x,z),perch(x,z)),limb=perch(x,z)>w-.1
+     wet+=(Math.max(0,Math.min(1,(w-near)/.09))-wet)*e(3);drape+=((limb&&!o.rest?1:0)-drape)*e(2.2)
      rise+=((goal!==null&&go?.03*(1-wet):0)-rise)*e(2.2)
      const f=K.spot(s+.24),b=K.spot(s-.29),yf=hgt(s+.24),yb=hgt(s-.29),yaw=Math.atan2(f[0]-b[0],f[1]-b[1]),pit=-Math.atan2(yf-yb,.53)-.11*wet*(1-deep),bobs=wet*(1-deep)*.004*Math.sin(t*.9)
      let Y0=-99;for(const k of [-.29,-.16,-.05,.05,.16,.24])Y0=Math.max(Y0,hgt(s+k)-k*(yf-yb)/.53)
@@ -10767,13 +10770,13 @@ function dwarfCrocodile(){
      u.body.scale.set(1+.008*Math.sin(t*.8),1,1)
      // Each joint of the tail follows the line the body has already taken.
      let Y=yaw,P=pit,a=K.spot(s-.6*M),back=.6*M,hq=p.y+back*Math.sin(pit)
-     u.tail.forEach((l,k)=>{const n=SIAMESE_TAIL[k][0]*M;back+=n;const c=K.spot(s-back),hc=hgt(s-back)-.05*wet*(1-deep)*(k+1)/5*Math.max(0,Math.min(1,(w-.02-dwarfCrocodileLimb(...c))/.1)),wy=Math.atan2(a[0]-c[0],a[1]-c[1])+swim*(.05+.055*k)*Math.sin(t*2.1-k*.8)+(1-wet)*drape*.05*k*Math.sin(t*.13+k*.5),wp=-Math.atan2(hq-hc,n)
+     u.tail.forEach((l,k)=>{const n=SIAMESE_TAIL[k][0]*M;back+=n;const c=K.spot(s-back),hc=hgt(s-back)-.05*wet*(1-deep)*(k+1)/5*Math.max(0,Math.min(1,(w-.02-perch(...c))/.1)),wy=Math.atan2(a[0]-c[0],a[1]-c[1])+swim*(.05+.055*k)*Math.sin(t*2.1-k*.8)+(1-wet)*drape*.05*k*Math.sin(t*.13+k*.5),wp=-Math.atan2(hq-hc,n)
        l.rotation.set(wp-P,wrapA(wy-Y),0,'YXZ');Y=wy;P=wp;a=c;hq=hc})
      const n1=K.spot(s+.26),n2=K.spot(s+.5),hy=Math.atan2(n2[0]-n1[0],n2[1]-n1[1]),hp=-Math.atan2(hgt(s+.5)-hgt(s+.26),.24)
      // It turns its head slowly, now and then, mostly towards the walkway on its left.
      if((ln-=dt)<=0){ln=rnd(10,28);lt=goal===null?rnd(-.12,.42):0}
      look+=((goal===null?lt:0)-look)*e(.7);u.head.rotation.y=wrapA(hy-yaw)*(.35+.5*Math.min(1,v/.06))+look
-     u.pit=Math.max(-.4,Math.min(.4,hp-pit))*(1-.6*wet)+.11*wet*(1-deep);u.gape(0)
+     u.pit=Math.max(-.4,Math.min(.4,hp-pit))*(1-.6*wet)+(o.nose??.11)*wet*(1-deep);u.gape(0)
      if((blink-=dt)<=0){shut=goal===null&&mode==='limb'&&Math.random()<.4?rnd(3,12):.25;blink=shut+rnd(5,14)}shut-=dt;u.lids.visible=shut>0
      u.mode=mode;u.wet=wet;u.goal=goal;u.v=v;u.deep=deep;u.drape=drape}})}
 function dwarfCrocodileSwamp(){
@@ -10803,6 +10806,44 @@ function dwarfCrocodileSwamp(){
  dwarfCrocodile()
 }
 AREA_HOOKS.push([-29,-31,dwarfCrocodileSwamp])
+
+// A dwarf caiman in a dark, rock-edged pool between the lower Rainforest walkway and the bridge stairs, which look down on it. It hangs
+// at the surface with little more than eyes and nostrils showing, sinks, drifts up, and slides out to rest on a mud bank.
+// Sources and guesses are in habitats/dwarf-caiman.md.
+const CAIMAN_POOL=[177.6,458.9,2.1,1.3],CAIMAN_WATER=84.68,CAIMAN_BANK=[177.6,458.35,1.3,.5]
+function dwarfCaimanActor(x,y,z,a){const g=siameseCrocodileActor(x,y,z,a,'caiman');g.scale.setScalar(.5);g.userData.species='Dwarf caiman';return g}
+function caimanBed(x,z){const [cx,cz,rx,rz]=CAIMAN_POOL,q=1-Math.hypot((x-cx)/rx,(z-cz)/rz),w=CAIMAN_WATER,sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ return Math.max(H(x,z)+.04,q<0?w+.05*sm(-q/.14):w-.34*sm(q/.4))}
+// A low mud bank that slopes under the water at both ends and towards the middle of the pool.
+function caimanBank(x,z){const [cx,cz,half,wide]=CAIMAN_BANK,k=(x-cx)/half,d=(z-cz)/wide;return Math.abs(k)>1.15||Math.abs(d)>1?-99:CAIMAN_WATER+.06-.12*k*k-.17*k**4-(d>.45?.75*(d-.45)**2:.12*Math.max(0,-d-.5)**2)}
+const CAIMAN_TRACK={len:DWARF_TRACK.len,spot(s){const [x,z]=DWARF_TRACK.spot(s);return [x-DWARF_LIMB[0]+CAIMAN_BANK[0],z-DWARF_LIMB[1]+CAIMAN_BANK[1]]}}
+function caimanPool(){
+ const w=CAIMAN_WATER,[cx,cz,rx,rz]=CAIMAN_POOL,[bx,bz,half,wide]=CAIMAN_BANK,stone=new T.IcosahedronGeometry(1,1),sheet=(P,ix,c)=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap((v,i)=>i%3?[]:[v,P[i+2]]),2));q.setIndex(ix);q.computeVertexNormals();add(scene,q,c,0,0,0,1,1,1)}
+ {const P=[],ix=[],n=64,m=16;for(let i=0;i<n;i++)for(let j=0;j<=m;j++){const t=i/n*2*Math.PI,q=j/m*1.2,x=cx+rx*q*Math.cos(t),z=cz+rz*q*Math.sin(t);P.push(x,caimanBed(x,z)+(j===m?-.05:0),z);if(j<m){const a=i*(m+1)+j,b=(i+1)%n*(m+1)+j;ix.push(a,b,a+1,b,b+1,a+1)}}sheet(P,ix,'#4d4232')}
+ {const P=[],ix=[],n=30,m=10;for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const x=bx+(i/n*2-1)*half*1.12,z=bz+(j/m*2-1)*wide*.99;P.push(x,Math.max(caimanBed(x,z)-.03,caimanBank(x,z)),z);if(i<n&&j<m){const a=i*(m+1)+j;ix.push(a,a+1,a+m+1,a+m+1,a+1,a+m+2)}}sheet(P,ix,'#7a6648')}
+ const oval=[];for(let i=0;i<48;i++){const t=i/48*2*Math.PI;oval.push(new T.Vector2(cx+rx*1.03*Math.cos(t),-(cz+rz*1.03*Math.sin(t))))}
+ const pool=new T.ShapeGeometry(new T.Shape(oval));pool.rotateX(-Math.PI/2)
+ if(cpu)add(scene,pool,'#2c2517',0,w,0,1,1,1)
+ else{const q=new T.Mesh(pool,new T.MeshLambertMaterial({color:'#2f2616',transparent:true,opacity:.8,depthWrite:false}));q.position.y=w;q.receiveShadow=true;scene.add(q)}
+ // Two courses of rock hold the water above the ground around it.
+ for(let i=0;i<34;i++){const t=(i+.3*Math.sin(i*3.7))/34*2*Math.PI,k=1.17+.05*Math.sin(i*2.1),x=cx+rx*k*Math.cos(t),z=cz+rz*(k+.05)*Math.sin(t),lo=H(x,z)-.12,hi=w+.07+.06*Math.sin(i*2.3);B(scene,['#6f675a','#7d7466','#625b4f'][i%3],x,(lo+hi)/2,z,.25+.05*Math.sin(i*1.7),(hi-lo)/2+.03,.21,stone).rotation.y=i*1.3
+   if(i%2){const X=cx+rx*(k+.13)*Math.cos(t),Z=cz+rz*(k+.2)*Math.sin(t),y=H(X,Z);B(scene,'#686053',X,y+.06,Z,.2,.13,.17,stone).rotation.y=i}}
+ // A sunken log, fallen leaves on the water, and broad leaves behind.
+ L(scene,'#5a4b38',[cx+1.05,w-.06,cz+1.06],[cx+2.0,w+.17,cz+.34],.08);L(scene,'#6b5a44',[cx+1.6,w+.08,cz+.65],[cx+1.78,w+.34,cz+.78],.026)
+ const leaf=new T.CircleGeometry(1,6).rotateX(-Math.PI/2),lane=[];for(let i=0;i<60;i++)lane.push(CAIMAN_TRACK.spot(CAIMAN_TRACK.len*i/60))
+ for(let i=0;i<60;i++){const t=i*2.39996,q=.95*Math.sqrt((i+.5)/60),x=cx+rx*q*Math.cos(t),z=cz+rz*q*Math.sin(t);if(caimanBed(x,z)>w-.03||caimanBank(x,z)>w-.03||lane.some(([a,b])=>Math.hypot(a-x,b-z)<.2))continue;const n=.03+.012*(i%4);B(scene,['#a8752f','#8a7434','#7f8a3a'][i%3],x,w+.005+.0006*(i%5),z,n,1,n*.5,leaf).rotation.y=i}
+ for(const [dx,dz,q] of [[-1.35,-1.75,1],[.15,-1.85,.9],[-2.6,-.75,.85]]){const x=cx+dx,z=cz+dz,y=Math.max(H(x,z),caimanBed(x,z)-.1);for(let k=0;k<9;k++){const a=k*2.4,n=.3+.2*((k*5%9)/9),h=.45+.4*((k*7%9)/9),X=x+n*q*Math.cos(a),Z=z+n*q*Math.sin(a);L(scene,'#4c6b35',[x,y-.03,z],[X,y+h*q,Z],.011)
+   B(scene,['#3f7a38','#4f8a3f','#356b33'][k%3],X+.12*q*Math.cos(a),y+h*q-.01,Z+.12*q*Math.sin(a),.2*q,.012,.085*q,round).rotation.set(0,-a,-.35)}}
+ // Clear panels between slim posts keep visitors on the walkway without hiding the pool.
+ const edge=[[178,461.35],[179.5,460.95],[180.95,460.45],[181.65,459.75],[181.65,458.1],[181.65,456.5]],pane=cpu?null:new T.MeshLambertMaterial({color:'#cfe3e0',transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide})
+ edge.forEach(([x,z],i)=>{const y=H(x,z);L(scene,'#3d4442',[x,y-.1,z],[x,y+.92,z],.026);if(!i)return
+   const [X,Z]=edge[i-1],Y=H(X,Z);L(scene,'#3d4442',[X,Y+.92,Z],[x,y+.92,z],.021)
+   if(pane){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute([X,Y+.06,Z,x,y+.06,z,x,y+.9,z,X,Y+.9,Z],3));q.setIndex([0,1,2,0,2,3]);q.computeVertexNormals();scene.add(new T.Mesh(q,pane))}
+   if(!caimanPool.built&&typeof EarthMotion!=='undefined')EarthMotion.wall(trailSolids,X,Z,x,z,83.5,86,.06)})
+ caimanPool.built=true
+ dwarfCrocodile({water:w,track:CAIMAN_TRACK,ground:caimanBed,rest:caimanBank,actor:dwarfCaimanActor,dry:[60,130],wet:[90,200],nose:-.01})
+}
+AREA_HOOKS.push([178,459,caimanPool])
 // Red-headed agamas on a small pile of boulders where two Africa Rocks paths part. The male comes out from under a slab dull
 // brown, climbs to the top and, as he warms, his head turns red and his body and tail bright blue. Then he bobs up and down on
 // his front legs. A brown female keeps to the lower rock. Sources and guesses are in habitats/agama.md.

@@ -803,6 +803,20 @@
     ]
   },
   {
+    "habitat": "Basecamp Rainforest",
+    "species": "Dwarf caiman",
+    "variants": [
+      "Dwarf caiman"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/powerful-predators-of-amazonia",
+    "date": "2023-08-10",
+    "notes": "The story places dwarf caimans in the care of the reptile team at Basecamp. The 2022 fact sheet lists a watery caiman habitat in the Rainforest beside the two-level bridge. Its exact spot is an estimate.",
+    "tests": [
+      "zoo-dwarf-caiman.cjs"
+    ]
+  },
+  {
     "habitat": "Africa Rocks · West African Forest",
     "species": "Red-headed agama",
     "variants": [

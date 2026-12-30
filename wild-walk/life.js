@@ -10844,6 +10844,84 @@ function caimanPool(){
  dwarfCrocodile({water:w,track:CAIMAN_TRACK,ground:caimanBed,rest:caimanBank,actor:dwarfCaimanActor,dry:[60,130],wet:[90,200],nose:-.01})
 }
 AREA_HOOKS.push([178,459,caimanPool])
+
+// Three Burmese star tortoises on a sunny terrace with rock spires, inside the railed island at the foot of the Rainforest stairs.
+// They bask with neck and legs stretched out, plod about one at a time, and munch greens. Sources: habitats/star-tortoise.md.
+const STAR_TERRACE=[172.65,464.68,2.35,1.02],STAR_Y=84.46,STAR_FOOD=[171.35,464.95],STAR_ROCKS=[[172.14,464.17,.3],[173.29,463.94,.3],[170.75,464.3,.22],[174.35,464.35,.2]]
+function starTortoiseActor(x,y,z,a,size=.31){
+ const g=group(scene,x,y,z,a),u=g.userData,dark='#2d2820',star='#e6cc80',skin='#b89a5c',scale='#e2c986',A=.36,tall=.36,C=.5
+ // Scute centres on the shell, unrolled from its top: five down the middle, four each side, and the rim.
+ const mid=[];for(const Z of [-.74,-.4,0,.4,.74])mid.push([0,Z,8]);for(const q of [-1,1])for(const Z of [-.55,-.19,.19,.55])mid.push([q*(.5-.12*Math.abs(Z)),Z,8])
+ for(let i=0;i<24;i++){const t=(i+.5)/24*2*Math.PI;mid.push([.93*Math.sin(t),.93*Math.cos(t),0,t])}
+ const near=(X,Z)=>{let b=0,d=9;mid.forEach((m,i)=>{const e=Math.hypot(X-m[0],Z-m[1])*(m[2]?1:1.35);if(e<d){d=e;b=i}});return [b,d]}
+ const at=(X,Z,lift=0)=>{const R=Math.hypot(X,Z)||1e-6,p=Math.min(1.12,R)*1.55,[b,d]=near(X,Z),k=1+(mid[b][2]?.085*Math.max(0,1-d/.24):.03*Math.max(0,1-d/.16))+lift,flare=1+.05*Math.max(0,R-.8)/.2;return [A*Math.sin(p)*X/R*k*flare,.19+tall*Math.cos(p)*k*(1-.12*(Z/1)**2),C*Math.sin(p)*Z/R*k*flare]}
+ const sheet=(b,P,ix,c)=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));q.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap(v=>[v[0],v[2]]),2));q.setIndex(ix);q.computeVertexNormals();add(b,q,c,0,0,0,1,1,1)}
+ u.body=limb(g,0,0,0,b=>{
+   const P=[at(0,0)],ix=[],n=44,m=13;for(let j=1;j<=m;j++)for(let i=0;i<n;i++){const t=i/n*2*Math.PI,r=j/m;P.push(at(r*Math.sin(t),r*Math.cos(t)))}
+   for(let i=0;i<n;i++){const k=(i+1)%n;ix.push(0,1+i,1+k);for(let j=0;j<m-1;j++){const a=1+j*n+i,c=1+j*n+k;ix.push(a,a+n,c,c,a+n,c+n)}}sheet(b,P,ix,dark)
+   // Yellow rays run from the peak of each scute to its edge, widening as they go.
+   for(const [i,M] of mid.entries()){const rays=M[2]||3;for(let k=0;k<rays;k++){const t=M[2]?(k+.5*(i%2))/rays*2*Math.PI:M[3]+Math.PI+(k-1)*.75,dx=Math.sin(t),dz=Math.cos(t);let L0=.03;while(L0<.34&&near(M[0]+dx*L0,M[1]+dz*L0)[0]===i&&Math.hypot(M[0]+dx*L0,M[1]+dz*L0)<.99)L0+=.01
+     const Q=[],I=[];for(let j=0;j<=5;j++){const e=L0*j/5,w=(M[2]?.013+.012*j/5:.014);for(const s of [-1,1])Q.push(at(M[0]+dx*e+s*w*dz,M[1]+dz*e-s*w*dx,.014));if(j){const o=2*j;I.push(o-2,o-1,o,o,o-1,o+1)}}sheet(b,Q,I,star)}
+     const c=at(M[0],M[1],.008);B_(b,star,c,M[2]?.025:.014)}
+   B(b,'#d3b265',0,.165,0,A*.97,.055,C*.97,round);for(const s of [-1,1])for(let i=0;i<4;i++)B(b,'#3a2f22',s*.17,.123,-.27+.18*i,.07,.014,.05,round)
+   L(b,skin,[0,.17,-.46],[0,.11,-.56],.035,cone)})
+ function B_(b,c,p,r){B(b,c,p[0],p[1],p[2],r,r*.4,r,round)}
+ u.head=limb(g,0,.2,.4,h=>{L(h,skin,[0,-.01,-.12],[0,.03,.12],.062);for(let i=0;i<4;i++)B(h,'#a78a50',0,.01+.012*i,-.06+.05*i,.066,.062,.014,round)
+   stockProfile(h,scale,[[.08,.04,.05,.045],[.13,.048,.072,.06],[.19,.044,.07,.055],[.235,.034,.05,.042],[.262,.026,.026,.026],[.27,.022,.004,.004]]);B(h,'#8b7340',0,.012,.24,.034,.012,.03,round)
+   for(const s of [-1,1]){B(h,'#15100b',s*.063,.055,.185,.0155);B(h,'#f0ead8',s*.0755,.061,.19,.0035);B(h,'#6d5930',s*.012,.045,.262,.005)}
+   for(let i=0;i<7;i++)B(h,'#c9a95e',.03*Math.sin(i*2.4),.082-.012*Math.abs(Math.sin(i*2.4))-.0025*Math.max(0,i-3),.11+.014*i,.014,.007,.014,round)})
+ u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])B(h,'#a98d52',s*.064,.055,.185,.0175)});u.lids.visible=false
+ u.legs=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([s,d])=>limb(g,s*.23,.19,d*.27,p=>{const f=d>0,e=[s*.09,-.085,f?.05:-.03],q=[s*.1,-.17,f?.07:-.035];L(p,skin,[0,0,0],e,f?.075:.08);L(p,skin,e,q,f?.062:.07);B(p,'#8d7443',...q,.07,.026,.075,round)
+   for(let i=0;i<11;i++){const t=i*2.4,k=(i%4)/3;B(p,scale,e[0]+s*.036+.018*Math.sin(t),e[1]-.06*k+.02,e[2]+(f?.045:.02)*Math.cos(t),.021,.019,.021,round)}
+   for(let i=-1.5;i<2;i++)L(p,'#5f4e2e',[q[0]+i*.026,-.178,q[2]+.05],[q[0]+i*.03,-.187,q[2]+.085],.011,cone)}))
+ g.scale.setScalar(size);u.species='Burmese star tortoise';return g}
+function starTerrace(x,z){const [cx,cz,rx,rz]=STAR_TERRACE,q=1-Math.hypot((x-cx)/rx,(z-cz)/rz),k=Math.max(0,Math.min(1,-q/.16));return Math.max(H(x,z),STAR_Y-.35*k*k)}
+function starTortoises(){
+ const herd={mover:null,all:[]},[cx,cz,rx,rz]=STAR_TERRACE,rnd=(a,b)=>a+Math.random()*(b-a)
+ // The nearest a straight walk comes to a point.
+ const pass=(ax,az,bx,bz,x,z)=>{const l=(bx-ax)**2+(bz-az)**2||1,k=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(z-az)*(bz-az))/l));return Math.hypot(ax+(bx-ax)*k-x,az+(bz-az)*k-z)}
+ for(const [x,z,a,size,mode0] of [[171.95,465.1,.9,.32,'bask'],[173.7,464.85,-2.2,.25,'bask'],[171.35,465.25,Math.PI,.255,'eat']])actor(()=>starTortoiseActor(x,STAR_Y,z,a,size),g=>{
+   const u=g.userData,p=g.position,me={p,r:size*.62};herd.all.push(me)
+   let yaw=a,mode=mode0,then='bask',left=rnd(15,70),goal=null,face=null,v=0,turn=0,ph=0,out=1,flop=mode==='bask'?1:0,nod=0,look=0,lt=0,ln=3,blink=4,shut=0,tuck=0,pace=0
+   const inside_=(X,Z)=>Math.hypot((X-cx)/rx,(Z-cz)/rz)<1-me.r/rz,free=(X,Z)=>herd.all.every(o=>o===me||Math.hypot(o.p.x-X,o.p.z-Z)>me.r+o.r+.05)&&STAR_ROCKS.every(([x,z,r])=>Math.hypot(x-X,z-Z)>r+me.r)&&Math.hypot(X-STAR_FOOD[0],Z-STAR_FOOD[1])>.19+size*.4
+   const way=(X,Z)=>herd.all.every(o=>o===me||pass(p.x,p.z,X,Z,o.p.x,o.p.z)>me.r+o.r)&&STAR_ROCKS.every(([x,z,r])=>pass(p.x,p.z,X,Z,x,z)>r+me.r-.02)&&pass(p.x,p.z,X,Z,...STAR_FOOD)>.19+size*.35
+   const plan=()=>{const eat=mode!=='eat'&&Math.random()<.45
+     for(let i=0;i<30;i++){let X,Z;if(eat){const t=rnd(0,6.283),d=.17+size*.62;X=STAR_FOOD[0]+d*Math.sin(t);Z=STAR_FOOD[1]+d*Math.cos(t)}else{X=cx+rx*rnd(-1,1);Z=cz+rz*rnd(-1,1);if(Math.hypot(X-p.x,Z-p.z)<.4)continue}
+       if(inside_(X,Z)&&free(X,Z)&&way(X,Z)){goal=[X,Z];then=eat?'eat':'bask';face=eat?Math.atan2(STAR_FOOD[0]-X,STAR_FOOD[1]-Z):null;herd.mover=me;mode='walk';return}}}
+   return (A_,t,dt)=>{const e=k=>Math.min(1,dt*k),h=habitatClock().hour,day=h>=8&&h<18;left-=dt;let want=0,rate=0
+     if(mode==='walk'){const dx=goal[0]-p.x,dz=goal[1]-p.z,q=Math.hypot(dx,dz)
+       if(q>.012&&v>=0&&!u.home){const o=wrapA(Math.atan2(dx,dz)-yaw);rate=Math.max(-.5,Math.min(.5,o*2.5))*Math.min(1,q*14);want=Math.min(.07,.008+q*.5)*Math.max(0,Math.cos(o))**4}
+       else{u.home=true;const o=face===null?0:wrapA(face-yaw);rate=Math.max(-.5,Math.min(.5,o*2.5));if(Math.abs(o)<.03&&v<.004){u.home=false;goal=null;mode=then;herd.mover=null;left=mode==='eat'?rnd(30,70):rnd(50,150)}}}
+     else if(left<=0){left=rnd(4,10);if(day&&!herd.mover)plan()}
+     // Rise off the ground before setting out, and settle after stopping.
+     const lie=mode==='bask'?1:0;flop+=Math.max(-.7*dt,Math.min(.35*dt,lie-flop));tuck+=Math.max(-.4*dt,Math.min(.4*dt,(day||mode==='walk'?0:1)-tuck))
+     const F=flop*flop*(3-2*flop),K=tuck*tuck*(3-2*tuck),go=flop<.05&&tuck<.05;turn+=((go?rate:0)-turn)*e(4);v+=((go?want:0)-v)*e(3);yaw+=turn*dt;p.x+=Math.sin(yaw)*v*dt;p.z+=Math.cos(yaw)*v*dt
+     pace+=Math.max(-1.6*dt,Math.min(1.6*dt,Math.min(1,(v+.08*Math.abs(turn))/.03)-pace));ph+=(v+.09*Math.abs(turn))*dt/(.36*size)*2*Math.PI
+     p.y=starTerrace(p.x,p.z)+size*(-.055*Math.max(F,K)+.006*pace*Math.abs(Math.sin(ph)));g.rotation.set(.012*pace*Math.sin(ph),yaw,.02*pace*Math.cos(ph))
+     u.legs.forEach((l,i)=>{const s=i%2?-1:1,f=i<2,q=ph+(i===0||i===3?0:Math.PI);l.rotation.y=s*(.42*pace*Math.sin(q)+(f?-.35:.5)*F*(1-K));l.rotation.z=s*(.22*pace*Math.max(0,Math.cos(q))+.55*F*(1-K)+.32*K);l.position.set(s*(.23-.06*K),.19+.02*K,(f?1:-1)*(.27-.05*K))})
+     // Munching: down for a bite, a tug, then chewing with the head up.
+     const c=(t*.23+size*9)%1,bite=mode==='eat'&&!K?c<.55?1:0:0;nod+=(bite-nod)*e(2.6);if((ln-=dt)<=0){ln=rnd(3,9);lt=mode==='bask'?rnd(-.5,.5):0}look+=(lt-look)*e(.9)
+     const ext=.05*F-.2*K+.05*nod;u.head.position.set(0,.2-.035*F*(1-K)-.045*nod+.006*(1-nod)*(mode==='eat'?Math.sin(t*7):0),.4+ext);u.head.rotation.set((.12*F+.42*nod+Math.max(0,nod-.7)*.3*Math.sin(t*6))*(1-K)-.05*pace,look*(1-K)*(1-nod),0)
+     if((blink-=dt)<=0){shut=mode==='bask'&&Math.random()<.4?rnd(4,14):.2;blink=shut+rnd(4,12)}shut-=dt;u.lids.visible=shut>0||K>.6;Object.assign(u,{mode,goal,v,flop,tuck,nod,r:me.r})}})
+}
+function starIsland(){
+ const [cx,cz,rx,rz]=STAR_TERRACE,stone=new T.IcosahedronGeometry(1,1),sand=['#b08a62','#a57f58','#bc976d','#9c7650']
+ {const P=[],ix=[],n=60,m=16;for(let i=0;i<n;i++)for(let j=0;j<=m;j++){const t=i/n*2*Math.PI,q=j/m*1.2,x=cx+rx*q*Math.cos(t),z=cz+rz*q*Math.sin(t);P.push(x,starTerrace(x,z)+(q>1.1?-.03:.004),z);if(j<m){const a=i*(m+1)+j,b=(i+1)%n*(m+1)+j;ix.push(a,b,a+1,b,b+1,a+1)}}
+  const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap((v,i)=>i%3?[]:[v,P[i+2]]),2));q.setIndex(ix);q.computeVertexNormals();add(scene,q,'#a78a63',0,0,0,1,1,1)}
+ // A course of stones round the terrace.
+ for(let i=0;i<44;i++){const t=(i+.3*Math.sin(i*3.1))/44*2*Math.PI,k=1.05+.03*Math.sin(i*2.3),x=cx+rx*k*Math.cos(t),z=cz+rz*(k+.03)*Math.sin(t),lo=Math.min(H(x,z),STAR_Y)-.1,hi=STAR_Y+.08+.035*Math.sin(i*1.7);B(scene,sand[i%4],x,(lo+hi)/2,z,.17,(hi-lo)/2+.02,.12,stone).rotation.y=i*1.3}
+ // Spires of banded sandstone, stacked in weathered drums that lean and taper.
+ for(const [x,z,h,r] of [[170.62,464.02,1.15,.17],[170.95,463.72,.7,.14],[171.35,463.5,1.4,.18],[172.7,463.48,.95,.16],[174.0,463.75,1.25,.17],[174.42,464.05,.75,.15],[174.75,464.3,.5,.13]]){const y0=Math.min(H(x,z),STAR_Y)-.1,n=9,all=STAR_Y+h-y0;let y=y0
+   for(let i=0;i<n;i++){const k=i/n,w=r*(1.25-.85*k)*(1+.13*Math.sin(i*2.6+x*7)),d=all/n;L(scene,sand[(i+Math.round(x*3))%4],[x+.05*k*Math.sin(x*9),y,z+.04*k*Math.cos(z*5)],[x+.05*(k+1/n)*Math.sin(x*9),y+d*1.04,z+.04*(k+1/n)*Math.cos(z*5)],w);y+=d}
+   B(scene,sand[1],x+.05*Math.sin(x*9),y,z+.04*Math.cos(z*5),r*.42,r*.35,r*.42,stone)}
+ // Greens and a few red hibiscus flowers on a flat stone.
+ const [fx,fz]=STAR_FOOD;B(scene,'#8f8371',fx,STAR_Y+.004,fz,.19,.022,.16,round)
+ for(let i=0;i<34;i++){const t=i*2.4,k=.15*Math.sqrt((i+.5)/34);B(scene,['#6f9a3c','#86ad49','#557f31'][i%3],fx+k*Math.sin(t),STAR_Y+.03+.006*(i%4),fz+.85*k*Math.cos(t),.035,.006,.016,round).rotation.set(.25*Math.sin(i),i*1.1,.25*Math.cos(i*2))}
+ for(const [X,Z] of [[.06,.05],[-.08,.03],[.01,-.08]])for(let k=0;k<5;k++){const t=k*1.257;B(scene,'#c8322f',fx+X+.018*Math.sin(t),STAR_Y+.056,fz+Z+.018*Math.cos(t),.013,.005,.019,round).rotation.y=t}
+ for(let i=0;i<40;i++){const t=i*2.39996,q=.93*Math.sqrt((i+.5)/40),x=cx+rx*q*Math.cos(t),z=cz+rz*q*Math.sin(t);if(STAR_ROCKS.some(([a,b,r])=>Math.hypot(a-x,b-z)<r))continue;B(scene,['#a3713c','#8d8a4a','#7c5f3c'][i%3],x,STAR_Y+.008,z,.028,.003,.013,round).rotation.y=i}
+ starTortoises()
+}
+AREA_HOOKS.push([173,464,starIsland])
 // Red-headed agamas on a small pile of boulders where two Africa Rocks paths part. The male comes out from under a slab dull
 // brown, climbs to the top and, as he warms, his head turns red and his body and tail bright blue. Then he bobs up and down on
 // his front legs. A brown female keeps to the lower rock. Sources and guesses are in habitats/agama.md.

@@ -817,6 +817,20 @@
     ]
   },
   {
+    "habitat": "Basecamp Rainforest",
+    "species": "Burmese star tortoise",
+    "variants": [
+      "Burmese star tortoise"
+    ],
+    "status": "documented",
+    "source": "https://ielc.libguides.com/sdzg/factsheets/index/wildlife-explorers-basecamp",
+    "date": "2026-12-30",
+    "notes": "The SDZWA Library's Basecamp species list, read 2026-12-30, includes this tortoise. The 2022 fact sheet lists a tortoise habitat with rock spires in the Rainforest. That these tortoises live in that habitat, and its exact spot, are estimates.",
+    "tests": [
+      "zoo-star-tortoise.cjs"
+    ]
+  },
+  {
     "habitat": "Africa Rocks · West African Forest",
     "species": "Red-headed agama",
     "variants": [

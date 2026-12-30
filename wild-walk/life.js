@@ -2060,6 +2060,65 @@ function follower(g,mom,o={}){
    if(o.extra)o.extra(g,t,dt,moving?'walk':'look',a)
  }
 }
+// Scratching with a stick: the adult walks over to a loose branch, picks it up by one end, turns side on to the path, rubs
+// behind its foreleg with it, and lays it back where it was. Sources and guesses are in habitats/elephant.md.
+const ELE_STICK={x:-198,z:116.5,yaw:.5,long:1.25}
+function elephantStick(g){
+ const u=g.userData,scale=g.scale.x,K=ELE_STICK,len=K.long,rig=len/scale,S={stage:null,k:0,due:30+Math.random()*50,tries:0,times:0,ends:[-1,1].map(e=>{const x=K.x+e*len/2*Math.sin(K.yaw),z=K.z+e*len/2*Math.cos(K.yaw);return new V(x,H(x,z)+.035,z)})}
+ // limb() keeps the scenery that is still waiting to be drawn out of the stick.
+ const bark='#8a6d4d',stick=S.stick=limb(scene,0,0,0,p=>{L(p,bark,[0,-len/2,0],[.018,-.1,.012],.034);L(p,bark,[.018,-.1,.012],[-.012,len/2,0],.028);L(p,'#9b7d5a',[.012,.12,.01],[.11,.27,.05],.014);L(p,'#9b7d5a',[0,.36,0],[-.09,.5,-.03],.012);B(p,'#d8c199',-.012,len/2,0,.027,.006,.027)})
+ tileProp(stick)
+ // Shadows are drawn once, so one cast by the stick would stay behind on the ground.
+ stick.traverse(m=>{m.castShadow=false})
+ const up=new V(0,1,0),grip=new V(),end=new V(),dir=new V(),want=new V(),tipAt=new V(),axis=new V(),chest=new V(),lay=()=>{dir.subVectors(S.ends[1],S.ends[0]).normalize();stick.quaternion.setFromUnitVectors(up,dir);stick.position.addVectors(S.ends[0],S.ends[1]).multiplyScalar(.5)}
+ lay()
+ const to=q=>{S.stage=q;S.k=0},ease=k=>k*k*(3-2*k),near=()=>S.ends[0].distanceTo(g.position)<S.ends[1].distanceTo(g.position)?0:1
+ // The skin behind the foreleg: outside both ovals of the body.
+ const skin=(y,z)=>Math.max(1.15*Math.sqrt(Math.max(0,1-((y-2.2)/1.15)**2-(z/1.9)**2)),.98*Math.sqrt(Math.max(0,1-((y-2.25)/1.03)**2-(z-1)**2)))
+ // Once it has set out for the stick, fresh hay doesn't turn it back.
+ S.spot=()=>{S.going=false;if(S.stage||S.due>0||elephantNap())return null;if(++S.tries>12){S.tries=0;S.due=90;return null}S.going=true;const q=S.ends[near()],dx=g.position.x-q.x,dz=g.position.z-q.z,d=Math.hypot(dx,dz)||1;return [q.x+dx/d*2.4*scale,q.z+dz/d*2.4*scale]}
+ S.ready=()=>!S.stage&&S.due<=0&&!elephantNap()&&!u.dOn&&u.tp==null&&!(u.meal?.w>0)&&S.ends[near()].distanceTo(g.position)<3.05*scale
+ S.start=()=>{S.going=false;S.hand=near();S.q=u.trunk.map(s=>[s.rotation.x,s.rotation.z]);S.w=0;S.tries=0;S.yaw=null;u.gt=null;const q=S.ends[S.hand];S.face=Math.atan2(q.x-g.position.x,q.z-g.position.z)
+   const n=nearest(g.position.x,g.position.z),v=n&&n.X!=null?Math.atan2(n.X-g.position.x,n.Z-g.position.z):S.face+1.4;S.side=wrapA(v-S.face)<0?-1:1;S.show=v-S.side*1.45;to('face')}
+ const turn=(a,dt,t)=>{const off=wrapA(a-g.rotation.y),v=Math.max(-.42,Math.min(.42,off*1.6));g.rotation.y+=v*dt;const k=S.step=(S.step||0)+(Math.min(1,Math.abs(v)*3.5)-(S.step||0))*Math.min(1,dt*4);u.legs.forEach((l,i)=>l.rotation.x+=(.15*k*Math.sin(t*3.4+(i===0||i===3?0:Math.PI))-l.rotation.x)*Math.min(1,dt*7));return Math.abs(off)<.03}
+ S.run=(t,dt)=>{
+   if(!S.stage){S.due-=dt;return false}
+   S.k+=dt;const k=S.k,e=Math.min(1,dt*3),q=S.stage,side=S.side,A=S.ends[S.hand],Z=S.ends[1-S.hand],held=q==='lift'||q==='show'||q==='rub'||q==='back'||q==='lay'
+   let hx=.05,hy=0,arrived=true
+   if(q==='face'||q==='reach'||q==='lay'||q==='rest')arrived=turn(S.face,dt,t)
+   else arrived=turn(q==='back'?S.face:q==='lift'?S.face:S.show,dt,t)
+   elephantFeet(g,S.step>.05)
+   // Where the trunk tip and the far end of the stick should be, beside the animal.
+   const y=1.85+.36*Math.sin(k*3.6),z=.42+.12*Math.sin(k*3.6+.6),x=skin(y,z)+.02,off=q==='rub'?.5*(1-ease(Math.min(1,k/1.1)))+(k>9.5?.5*ease(Math.min(1,(k-9.5)/.8)):0):0
+   if(q==='rub'){end.set(side*(x+off),y,z);dir.set(side*.42,-.12,.9).normalize();grip.copy(end).addScaledVector(dir,rig);hx=.12;hy=.34*side}
+   else if(q==='lift'||q==='show'||q==='back'){grip.set(side*.75,1.15,3.2);end.set(side*(.75+rig*.86),1.05,3.2-rig*.45)}
+   if(q==='rub'||q==='lift'||q==='show'||q==='back'){S.end.lerp(end,Math.min(1,dt*(q==='rub'&&k>1.5?14:2.6)));g.updateWorldMatrix(true,false)}
+   else{hx=.2;g.updateWorldMatrix(true,false);g.worldToLocal(grip.copy(A).setY(A.y+.05));if(q==='lay')S.end.lerp(g.worldToLocal(end.copy(Z)),Math.min(1,dt*2.2))}
+   if(q==='reach')S.at=(S.at||new V()).copy(grip);else if(S.at)S.at.lerp(grip,Math.min(1,dt*(q==='rub'&&k>1.5?14:2.6),2.2*dt/Math.max(.001,S.at.distanceTo(grip))));if(S.at)g.localToWorld(want.copy(S.at))
+   u.head.rotation.x+=(hx-u.head.rotation.x)*e;u.head.rotation.y+=(hy-u.head.rotation.y)*e
+   const flap=.12+.22*Math.max(0,Math.sin(t*1.3));u.ears.forEach((ear,i)=>{const own=(i?1:-1)===side,a=(i?-1:1)*(q==='rub'&&own?.04:flap);ear.rotation.y+=(a-ear.rotation.y)*e})
+   u.tail.rotation.z+=(.3*Math.sin(t*2.1)-u.tail.rotation.z)*e;u.tail.rotation.x+=(-.12-u.tail.rotation.x)*e
+   if(q==='face'||q==='rest'){u.trunk.forEach((s,i)=>{const h=[.02,0,.02,.04,.08][i];s.rotation.x+=(h-s.rotation.x)*e;s.rotation.z+=(0-s.rotation.z)*e})
+     if(q==='face'&&arrived&&k>.6){S.q=u.trunk.map(s=>[s.rotation.x,s.rotation.z]);to('reach')}
+     if(q==='rest'&&k>1.6){S.stage=null;S.times++;S.due=200+Math.random()*220;return false}
+     return true}
+   S.w=Math.min(1,S.w+dt/.8);const w=ease(S.w),was=u.reach;u.reach=S.q;g.localToWorld(chest.set(0,2.2,1.05));const old=S.q.map(q=>[...q]);const miss=trunkReach(g,want,Math.min(1,w*(dt*7+w**6)),dt,held?[chest,1.12*scale]:null);u.reach=was;S.miss=miss
+   // No joint bends faster than a trunk does.
+   if(S.w>=1)S.q.forEach((q,i)=>{for(const j of [0,1])q[j]=old[i][j]+Math.max(-1.9*dt,Math.min(1.9*dt,q[j]-old[i][j]));u.trunk[i].rotation.x=q[0];u.trunk[i].rotation.z=q[1]})
+   u.trunk[4].updateWorldMatrix(true,false);u.trunk[4].localToWorld(tipAt.set(0,-.5,.092))
+   if(q==='reach'&&S.w>=1&&k>1.1&&(miss<.06||k>4)){to('lift');g.updateWorldMatrix(true,false);S.end=g.worldToLocal(Z.clone());S.slip=A.clone().sub(tipAt);S.dir=Z.clone().sub(A).normalize()}
+   if(S.stage!=='reach'){
+     // The trunk tip holds one end; the other points at S.end.
+     S.slip.multiplyScalar(1-Math.min(1,dt*3));g.localToWorld(end.copy(S.end));tipAt.add(S.slip);dir.subVectors(end,tipAt).normalize()
+     // It swings round no faster than a trunk would turn it.
+     const a=S.dir.angleTo(dir),most=2.4*dt;if(a>most){axis.crossVectors(S.dir,dir);if(axis.lengthSq()<1e-6)axis.set(0,1,0);dir.copy(S.dir).applyAxisAngle(axis.normalize(),most)}
+     const low=H(tipAt.x+dir.x*len,tipAt.z+dir.z*len)+.035-tipAt.y-dir.y*len;if(low>0){dir.y+=low/len;dir.normalize()}S.dir.copy(dir)
+     stick.quaternion.setFromUnitVectors(up,S.hand?dir.clone().negate():dir);stick.position.copy(tipAt).addScaledVector(dir,len/2);S.tip=tipAt;S.far=dir.multiplyScalar(len).add(tipAt)}
+   if(q==='lift'&&k>1.9)to('show');else if(q==='show'&&arrived&&k>1)to('rub');else if(q==='rub'&&k>10.4)to('back');else if(q==='back'&&arrived&&k>1.4)to('lay')
+   else if(q==='lay'&&k>1&&(miss<.06&&S.far.distanceTo(Z)<.06||k>6)){to('rest');lay()}
+   return true}
+ return S
+}
 AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:0,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
  const hay=scatterFeed(yard,{n:[3,4],size:3,colors:['#c9b06a','#b89c58'],face:2.6})
  const browse=elephantBrowse()
@@ -2071,7 +2130,7 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
      B(scene,['#a19249','#b69c57','#d7be73'][i%3],X,H(X,Z)+.035,Z,.07,.06+.09*(1-r),.26).rotation.y=a+.8
    }
  }
- const ele=(x,z,a,s,family=false)=>actor(()=>elephantActor(x,z,a,s),g=>{const wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
+ const ele=(x,z,a,s,family=false)=>actor(()=>elephantActor(x,z,a,s),g=>{const itch=family?null:g.userData.itch=elephantStick(g),wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
    const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
    // Let the independent adult continue the full-yard and pool circuit.
    // The pair feed together at several points on the dry shelf. Keep the
@@ -2089,13 +2148,15 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
    }
    const food=hay.spot(g,def)
    const here=()=>{const a=Math.random()*6.3;return [g.position.x+Math.sin(a)*.3,g.position.z+Math.cos(a)*.3]}
-   const roam=roamer(g,yard,{...eo,spot:()=>elephantNap()?here():family?forage():Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):family?(Math.random()<.2?-15:20+Math.random()*26):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!family&&!!(hay.interrupt&&hay.interrupt(g)))})
+   const roam=roamer(g,yard,{...eo,spot:()=>elephantNap()?here():family?forage():itch.spot()||Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):family?(Math.random()<.2?-15:20+Math.random()*26):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!family&&!itch.going&&!!(hay.interrupt&&hay.interrupt(g)))})
    let meal=family?24:0
    return (state,t,dt)=>{
      g.userData.pile=hayAhead(g,[...browse.hay,...hay.pieces.filter(q=>q.by===g).map(q=>[q.x,q.z])])
      if(g.userData.hug){elephantLife(g,t,dt,'look',state);return}
      if(meal>0){meal-=dt;elephantLife(g,t,dt,'graze',state);return}
+     if(itch&&itch.run(t,dt))return
      roam(state,t,dt)
+     if(itch&&itch.ready())itch.start()
    }
  })
  const mom=ele(...browse.mom,true)

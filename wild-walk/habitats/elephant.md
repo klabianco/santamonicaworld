@@ -10,6 +10,7 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
 | E3 | San Diego Zoo Animals & Plants, "Elephant": elephants "roll in the mud or dust for protection from the sun and biting insects"; "powdering with dirt, is an important part of elephant skin care". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/elephant |
 | E4 | E3's page: "Trunks are used in greeting: a lower-ranking individual will insert its trunk tip into the other's mouth"; a trunk held out as a greeting "is also used in caressing". E1's page: "Sometimes insert trunk tip into another elephant's mouth"; "Mother often uses trunk to guide or communicate with calf". | read 2026-12-29 | as E1, E3 |
 | E5 | E3's page: a trunk is "so agile that it can pick up a single piece of straw"; elephants use it "to grab, hold, pick up, reach, touch, pull, push, and throw"; they "spend an average of 16 hours per day eating". | undated, read 2026-12-29 | as E3 |
+| E6 | SDZWA story "Understanding Elephant Behavior & Interactions", written for visitors to Elephant Odyssey and the Safari Park: "Look for elephants using sticks or branches to scratch themselves in places their trunks and tails can’t quite reach." | 2026-03-17 | https://sandiegozoowildlifealliance.org/story-hub/2026/understanding-elephant-behavior-interactions |
 
 ## Changelog
 ### 2026-12-17: the early-afternoon rest, standing, together
@@ -82,3 +83,14 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
   - First version: the drops were too few and too big, and looked like polka dots.
 - Estimates: which way it faces, how often it showers and drinks, the number and speed of the drops, and the timing.
 - Not shown: wet skin turning darker, ripples where the drops land, and water pouring into the mouth.
+
+### 2026-12-30: scratching with a stick
+- Source: E6. It tells visitors to look for this. It doesn't name an animal or show a photo of it.
+- Before: no elephant used a stick, and there was none in the yard.
+- Change (`elephantStick`): a loose branch 1.25 m long lies on the flat ground north of the pool, at (-198, 116.5). Every several minutes the independent adult walks over and picks it up by one end. It turns side on to the path and rubs behind its foreleg for about ten seconds, with that ear held back. Then it turns back and lays the branch down where it was. It doesn't start during the herd's early-afternoon rest.
+- Best view: the rail by the elephant pool, near (-204, 130), about 15 m away. The stick shows without zooming.
+- Check:
+  - `tests/zoo-elephant-stick.cjs`, half an hour each with six random sequences: four or five scratches each time. The trunk holds the stick's end, the other end stays within 2 cm of its side, and the stick goes back exactly where it lay.
+  - Before and after pictures from the path. 60 fps before and after, no page errors.
+  - First versions: loose hay kept calling the elephant away before it reached the stick, the stick's shadow stayed on the ground, the trunk moved too fast as it lifted, and nearby scenery was drawn as part of the stick.
+- Estimates: which elephant, the stick and where it lies, how often, how long, where it rubs, and that it turns side on to visitors and puts the stick back.

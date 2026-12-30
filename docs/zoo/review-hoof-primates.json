@@ -271,6 +271,34 @@
     ]
   },
   {
+    "habitat": "Monkey Trail colobus habitat",
+    "species": "Angolan colobus",
+    "variants": [
+      "Angolan colobus"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2017/03/15/it-takes-a-village-to-raise-an-infant",
+    "date": "2017-03-15",
+    "notes": "The story places the Angolan colobus troop along Monkey Trail and describes every member taking turns with the baby. The Zoo's Monkey page, read 2026-12-29, still lists colobus on Monkey Trails. Which netted enclosure is theirs is an estimate from a satellite view.",
+    "tests": [
+      "zoo-colobus.cjs"
+    ]
+  },
+  {
+    "habitat": "Monkey Trail colobus habitat",
+    "species": "Infant Angolan colobus",
+    "variants": [
+      "Infant Angolan colobus"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2017/03/15/it-takes-a-village-to-raise-an-infant",
+    "date": "2017-03-15",
+    "notes": "Born all white and handed from one adult to another; the coat changes within six months. Whether there is a baby today is not known.",
+    "tests": [
+      "zoo-colobus.cjs"
+    ]
+  },
+  {
     "habitat": "Lost Forest pygmy hippo habitat",
     "species": "Pygmy hippopotamus",
     "variants": [

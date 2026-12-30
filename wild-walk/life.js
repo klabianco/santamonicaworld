@@ -10826,3 +10826,114 @@ function pygmyYard(){
  const W=pygmyShare();pygmyHippo(W);wolfMonkey(W,0);wolfMonkey(W,1)
 }
 AREA_HOOKS.push([46,309,pygmyYard])
+// Angolan colobus monkeys in the netted enclosure beside Monkey Trail. They sit and leap about a timber frame level with the
+// walkway, and the whole troop shares the care of a snow-white baby: every minute or so another adult comes to sit beside
+// the one that holds it, and the baby is handed from lap to lap. Sources and guesses are in habitats/colobus.md.
+const COLOBUS_YARD=[[7.4,293.8],[13.2,289.4],[20,290.4],[20.35,293.9],[20.3,310],[15.4,309.2],[7.6,304.2],[7.4,293.8]]
+// Beams: [x, z, x, z, height]. Seats: [beam, x, z, 1 if fresh leaves hang there]. The first two are the pair where the baby is passed.
+const COLOBUS_BEAMS=[[18.6,295.5,18.6,301.4,88.75],[15.62,294.9,15.18,300.4,89.6],[16.6,303.5,13.2,305.2,88.95],[11.05,295.5,11.6,301.1,88.3]]
+const COLOBUS_SEATS=[[0,18.6,297.7,0],[0,18.6,298.2,0],[0,18.6,296.1,1],[0,18.6,299.5,0],[0,18.6,300.9,0],[1,15.59,295.3,1],[1,15.46,296.9,0],[1,15.33,298.5,0],[1,15.21,300,0],
+ [2,16.1,303.75,1],[2,14.9,304.35,0],[2,13.6,305,0],[3,11.1,296,0],[3,11.32,298.2,0],[3,11.54,300.5,1]]
+function colobusActor(x,y,z,a,size=.92,baby=false){
+ const g=group(scene,x,y,z,a),u=g.userData,k=baby?'#f1ede4':'#1b1a1c',w='#f3f0e8',skin=baby?'#c99c8e':'#2b2829';g.scale.setScalar(size)
+ u.body=limb(g,0,.34,-.13,b=>{B(b,k,0,.02,.14,.1,.115,.27,round);B(b,k,0,.03,.33,.09,.1,.11,round);})
+ u.head=limb(u.body,0,.12,.4,h=>{
+   B(h,k,0,.03,-.01,.076,.08,.08,round);B(h,skin,0,-.004,.055,.046,.055,.038,round);B(h,skin,0,-.03,.09,.03,.026,.028,round)
+   B(h,'#151314',-.009,-.018,.116,.006,.005,.004,round);B(h,'#151314',.009,-.018,.116,.006,.005,.004,round)
+   // A white brow, and long white whiskers that sweep back over the cheeks.
+   B(h,w,0,.053,.046,.043,.0105,.026,round)
+   for(const s of [-1,1]){B(h,w,s*.055,-.016,.022,.022,.05,.036,round);for(let i=0;i<5;i++)L(h,w,[s*.058,.018-.018*i,.018],[s*(.105+.008*(i%2)),.024-.03*i,-.028],.0125,cone)
+     B(h,'#7a4a2a',s*.021,.017,.086,.0085);B(h,'#0b0a0a',s*.021,.017,.0915,.006)}})
+ const front=[-1,1].map(s=>limb(u.body,s*.066,-.005,.31,p=>monkeyLeg(p,k,.31,true,skin,skin))),back=[-1,1].map(s=>limb(g,s*.066,.34,-.13,p=>monkeyLeg(p,k,.35,false,skin,skin)))
+ u.legs=[...front,...back]
+ // The cape: long white hair hanging from the shoulders and flanks.
+ u.cape=baby?[]:[-1,1].map(s=>limb(u.body,s*.074,.075,.3,p=>{B(p,w,s*.008,-.012,-.04,.026,.042,.1,round);for(let i=0;i<9;i++){const f=i/8;L(p,w,[s*.012,-.005,.055-.2*f],[s*(.032+.006*(i%2)),-.15-.06*Math.sin(Math.PI*f)-.012*(i%2),.03-.3*f],.0215,cone)}}))
+ u.tail=limb(u.body,0,.03,-.11,p=>{for(let i=0;i<3;i++)L(p,k,[0,.03*Math.sin(i*.9),-.06*i],[0,.03*Math.sin(i*.9+.9),-.06*(i+1)],.0165)
+   u.tip=limb(p,0,.03*Math.sin(2.7),-.18,q=>{const n=6,len=baby?.32:.56;for(let i=0;i<n;i++)L(q,k,[0,.0,-len*i/n],[0,0,-len*(i+1)/n],.0155)
+     if(!baby){B(q,w,0,0,-len-.05,.036,.036,.11,round);B(q,w,0,0,-len-.13,.026,.026,.07,round)}})})
+ u.leaf=baby?[]:front.map(l=>{const m=new T.Mesh(new T.SphereGeometry(1,7,5),new T.MeshLambertMaterial({color:'#7fae4a'}));m.scale.set(.03,.008,.055);m.position.set(0,-.3,.05);m.visible=false;l.add(m);return m})
+ u.lap=new T.Object3D();u.lap.position.set(0,.115,.2);g.add(u.lap)
+ u.species=baby?'infant Angolan colobus':'Angolan colobus';return g}
+function colobusShare(){const seats=COLOBUS_SEATS.map(([b,x,z])=>new V(x,COLOBUS_BEAMS[b][4]+.06,z)),to=seats.map(()=>[]),posts=[[14,293],[17,302],[19,307],[13,307]]
+ seats.forEach((a,i)=>seats.forEach((b,j)=>{if(i===j)return;const same=COLOBUS_SEATS[i][0]===COLOBUS_SEATS[j][0],d=a.distanceTo(b)
+   if(same){if(d<2.4&&!seats.some((c,k)=>k!==i&&k!==j&&Math.abs(c.distanceTo(a)+c.distanceTo(b)-d)<.02))to[i].push([j,'walk'])}
+   else if(d<4.1&&Math.abs(a.y-b.y)<1.45&&!posts.some(([x,z])=>{const q=Math.max(0,Math.min(1,((x-a.x)*(b.x-a.x)+(z-a.z)*(b.z-a.z))/((b.x-a.x)**2+(b.z-a.z)**2)));return Math.hypot(a.x+(b.x-a.x)*q-x,a.z+(b.z-a.z)*q-z)<.5}))to[i].push([j,'leap'])}))
+ // hold: who has the baby. take: who is coming for it. k: how far it has been handed over, 0 to 1.
+ return {seats,to,all:[],hold:null,take:null,k:0,wait:12+Math.random()*12,passes:0}}
+function colobus(C,i){
+ const rnd=(a,b)=>a+Math.random()*(b-a),start=[0,3,7,10,13][i],size=[.9,1.02,.88,.92,.86][i]
+ return actor(()=>colobusActor(...C.seats[start].toArray(),Math.PI/2,size),g=>{
+   const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,me={g,at:start,next:-1,ready:false,i};C.all.push(me);if(!i)C.hold=me
+   let mode='rest',left=rnd(3,20),path=[],sit=1,from=new V(),to=new V(),k=0,T0=1,hop=0,ph=0,side=1,gaze=0,look=0,hush=0,eat=-1,hug=i?0:1,tr=0,tt=0,flare=0,off=0,calm=0
+   const taken=j=>C.all.some(m=>m!==me&&(m.at===j||m.next===j))
+   const route=goal=>{const prev=new Map([[me.at,null]]),q=[me.at];while(q.length){const a=q.shift();if(a===goal)break;for(const [b,how] of C.to[a])if(!prev.has(b)&&!taken(b)){prev.set(b,[a,how]);q.push(b)}}
+     if(!prev.has(goal))return [];const r=[];for(let a=goal;a!==me.at;a=prev.get(a)[0])r.unshift([a,prev.get(a)[1]]);return r}
+   me.can=j=>route(j).length>0
+   const face=(yaw,dt,rate)=>{const d=wrapA(yaw-g.rotation.y);g.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,d));return Math.abs(d)}
+   return (A,t,dt)=>{const e=q=>Math.min(1,dt*q),holding=C.hold===me,taking=C.take===me,pair=(holding||taking)&&!!C.take&&mode==='rest'&&C.take.at<2&&C.hold.at<2&&C.take.next<0
+     left-=dt;let seated=0,goalYaw=null
+     // Whoever is coming for the baby sets off promptly, and the others clear that beam.
+     if(C.take&&!holding&&C.k===0&&(taking||COLOBUS_SEATS[me.at][0]===0))left=Math.min(left,1.5)
+     if(mode==='rest'){
+       const S=COLOBUS_SEATS[me.at],partner=me.at===0?1:me.at===1?0:-1
+       if(holding){path=[];seated=1;left=Math.max(left,2)}
+       else if(taking){if(partner>=0&&C.hold.at===partner){seated=1;me.ready=sit>.97&&Math.abs(off)<.08;path=[]}else if(!path.length&&left<=0){eat=-1;path=route(C.hold.at?0:1);if(!path.length)left=.7}}
+       else if(!path.length&&left<=0&&eat<0){const list=C.seats.map((_,j)=>j).filter(j=>j>1&&j!==me.at&&!taken(j)&&(Math.random()<.5||COLOBUS_SEATS[j][3]));path=route(list[Math.floor(Math.random()*list.length)]??me.at);if(!path.length)left=rnd(1,3)}
+       if(path.length){const [b,how]=path[0]
+         if(taken(b)){path=[];left=rnd(.5,1.5)}
+         else{me.next=b;const q=C.seats[b],d=face(Math.atan2(q.x-p.x,q.z-p.z),dt,5);if(d<.1&&sit<.03){path.shift();to.copy(q);from.copy(p);k=0;const L0=from.distanceTo(to);if(how==='leap'){mode='leap';T0=.32+.17*L0;hop=.12+.1*L0}else{mode='walk';T0=L0/.8}}}
+       }else{seated=1;const alongX=Math.PI/2;goalYaw=me.at<2?alongX+(pair?(me.at?.55:-.55):0):side*alongX
+         if(S[3]&&!holding&&!taking){eat=eat<0?(sit>.98&&Math.random()<dt*.6?0:-1):eat+dt;if(eat>2.6)eat=-1}}
+     }else{k=Math.min(1,k+dt/T0);p.lerpVectors(from,to,k);if(mode==='leap')p.y+=4*hop*k*(1-k)
+       if(k>=1){p.copy(to);me.at=C.seats.findIndex(q=>q.distanceTo(to)<.01);me.next=-1;mode='rest';if(!path.length){left=rnd(9,30);side=Math.random()<.65?1:-1;eat=-1}}}
+     if(goalYaw!==null){off=wrapA(goalYaw-g.rotation.y);face(goalYaw,dt,2.4);off=wrapA(goalYaw-g.rotation.y)}
+     sit+=Math.max(-dt/.3,Math.min(dt/.55,seated-sit));const K=sit*sit*(3-2*sit);if(mode==='rest')p.y=C.seats[me.at].y-.25*size*K
+     // Arms: round the baby, held out while it is passed, or carrying leaves to the mouth.
+     const giving=pair&&C.k>0,want=giving?(holding?1-.75*C.k:.25+.75*C.k):holding?1:0;hug+=(want-hug)*e(4)
+     const c=lifeCam&&lifeCam.position,dist=c?Math.hypot(c.x-p.x,c.z-p.z):99
+     if((gaze-=dt)<=0){gaze=rnd(3,9);look=rnd(-.8,.8);hush=dist<11&&Math.random()<.5?1:0}
+     const lean=mode==='leap'?-Math.atan2(to.y-from.y+(1-2*k)*hop*3,Math.hypot(to.x-from.x,to.z-from.z))*.75:.1,q=mode==='leap'?Math.sin(Math.PI*Math.min(1,k*1.05)):0,r=e(14)
+     if(mode==='walk'){ph+=dt*8.5;const s=.42;[[fl,0],[fr,Math.PI],[bl,Math.PI],[br,0]].forEach(([l,o])=>{l.rotation.x+=(s*Math.sin(ph+o)-l.rotation.x)*r;l.rotation.z*=1-r});u.body.rotation.x+=(.1-u.body.rotation.x)*r}
+     else{u.body.rotation.x+=((mode==='leap'?lean:.1*(1-K)-1*K)-u.body.rotation.x)*r
+       for(const l of [bl,br])l.rotation.x+=((mode==='leap'?(1.2-2*k)*q:-1.35*K)-l.rotation.x)*r
+       const ek=eat<0?0:Math.min(1,Math.max(0,eat/.5))*Math.min(1,Math.max(0,(2.6-eat)/.4)),up=eat<0?0:Math.max(0,Math.min(1,(eat-.75)/.4))
+       ;[fl,fr].forEach((l,j)=>{const s=j?1:-1,a=mode==='leap'?-1.35*q:(1*K)*(1-hug)+.74*hug-(giving?.75*Math.sin(Math.PI*C.k):0)-(j?0:ek*(1.05+.95*up)),b=mode==='leap'?0:-s*(.3*hug)+(j?0:.2*ek*up)
+         l.rotation.x+=(a-l.rotation.x)*e(9);l.rotation.z+=(b-l.rotation.z)*e(9);l.scale.y+=((j||!ek?1-.18*hug:1-.42*up)-l.scale.y)*e(9)})
+       u.leaf[0].visible=eat>.55&&eat<1.9}
+     const see=hush&&K>.9&&!pair&&!(eat>=0),toC=c?wrapA(Math.atan2(c.x-p.x,c.z-p.z)-g.rotation.y):0,hx=mode==='leap'?-lean+.05:K*(see&&Math.abs(toC)<1.2?1-Math.atan2(c.y-p.y-.4,dist):holding||pair?1.32:.98+(eat>1?.04*Math.sin(t*9):0)),hy=pair?0:see&&Math.abs(toC)<1.2?toC:holding?.25*Math.sin(t*.5):look*K
+     u.head.rotation.x+=(hx-u.head.rotation.x)*e(5);u.head.rotation.y+=(hy-u.head.rotation.y)*e(3)
+     // The cape lifts and the tail streams out in a leap; at rest the tail hangs straight down.
+     flare+=((mode==='leap'?q:0)-flare)*e(9);u.cape.forEach((l,j)=>{const s=j?1:-1;l.rotation.z=s*(.1+.75*flare+.05*Math.sin(t*1.4+i)*K);l.rotation.x=-u.body.rotation.x*.85*K+.55*flare})
+     const b=u.body.rotation.x;tr+=((K>.03?-b*K:mode==='leap'?.25-b*.6:.15)-tr)*e(6);tt+=((K>.03?-1.5*K+.05*Math.sin(t*1.1+i*2):0)-tt)*e(6);u.tail.rotation.x=tr;u.tip.rotation.x=tt
+     u.mode=mode;u.at=me.at;u.sit=K;u.holding=holding;u.eat=eat;u.pair=pair;g.updateMatrixWorld(true)
+     // The one that holds the baby runs the handover.
+     if(holding){if(!C.take){if((C.wait-=dt*(dist<12?1.4:1))<=0){const o=C.all.filter(m=>m!==me&&m!==C.last&&m.g.userData.mode==='rest'&&m.can(me.at?0:1)).sort((a,b)=>a.g.position.distanceTo(p)-b.g.position.distanceTo(p));C.take=o[Math.floor(Math.random()*Math.min(3,o.length))]||null;if(C.take){C.take.ready=false;C.gave=0}else C.wait=1.5}}
+       else if(!C.take.ready&&!pair&&(C.gave+=dt)>15){C.take=null;C.wait=1}
+       else if(C.take.ready){calm+=dt;if(calm>1.6&&Math.abs(off)<.08){C.k=Math.min(1,C.k+dt/3.4);if(C.k>=1){C.last=me;C.hold=C.take;C.take=null;C.k=0;C.wait=rnd(30,70);C.passes++;calm=0;me.ready=false;left=rnd(2,5)}}}}}})}
+function colobusBaby(C){
+ return actor(()=>colobusActor(18.6,88.8,297.7,Math.PI/2,.4,true),g=>{const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,a=new V(),b=new V();let first=true,yaw=Math.PI/2,ln=2,look=0
+   return (A,t,dt)=>{const e=q=>Math.min(1,dt*q),h=C.hold;if(!h)return;h.g.userData.lap.getWorldPosition(a);let y=h.g.rotation.y,s=0
+     if(C.take&&C.k>0){C.take.g.userData.lap.getWorldPosition(b);s=C.k*C.k*(3-2*C.k);a.lerp(b,s);a.y+=.03*Math.sin(Math.PI*s);y+=wrapA(C.take.g.rotation.y-y)*s}
+     p.copy(a);yaw=first?y:yaw+wrapA(y-yaw)*e(8);first=false
+     if((ln-=dt)<=0){ln=1.5+Math.random()*4;look=(Math.random()-.5)*1.6}
+     // It sits up in the lap, looks about, and waves an arm.
+     g.rotation.set(0,yaw+.35,0);const m=Math.sin(Math.PI*s);u.body.rotation.x=-1.05+.04*Math.sin(t*1.7);u.head.rotation.x=.95;u.head.rotation.y+=(look-u.head.rotation.y)*e(4)
+     fl.rotation.x=.1-.5*m-.35*Math.max(0,Math.sin(t*.8));fr.rotation.x=.15-.5*m-.3*Math.max(0,Math.sin(t*.57+2));fl.rotation.z=-.25;fr.rotation.z=.25;bl.rotation.x=-1.1+.9*m;br.rotation.x=-1.2+.9*m;u.tail.rotation.x=1;u.tip.rotation.x=-1.4
+     u.k=C.k}})}
+function colobusYard(){
+ const Y=COLOBUS_YARD,first=!colobusYard.built,TOP=98.8,net=[],post='#30352f'
+ for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],a=H(x,z)-.3,b=H(u,v)-.3;net.push(x,a,z,u,b,v,u,TOP,v,x,a,z,u,TOP,v,x,TOP,z);L(scene,post,[x,a,z],[x,TOP,z],.075);L(scene,post,[x,TOP,z],[u,TOP,v],.03);L(scene,post,[x,a+.45,z],[u,b+.45,v],.03);if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),TOP)}
+ const sh=new T.Shape();sh.moveTo(Y[0][0],-Y[0][1]);for(const [x,z] of Y.slice(1))sh.lineTo(x,-z)
+ const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position;for(const i of rg.index.array)net.push(rp.getX(i),TOP,rp.getZ(i))
+ northNet(Y,net,true);colobusYard.built=true
+ const wood='#80694c',bark='#6c573f',rope='#b09a72'
+ COLOBUS_BEAMS.forEach(([x,z,u,v,y],n)=>{L(scene,wood,[x,y,z],[u,y,v],.062)
+   for(const f of [.06,.94]){const X=x+(u-x)*f,Z=z+(v-z)*f;L(scene,bark,[X,H(X,Z)-.3,Z],[X,y+(n===1?.9:.35),Z],.08)}})
+ // Ropes that sag between the beams.
+ for(const [a,b,s] of [[[18.6,88.75,301.05],[16.4,88.95,303.6],.35],[[15.2,89.6,300.1],[16.4,89.2,303.6],.5],[[15.59,90.4,295.2],[11.08,88.6,295.8],.55],[[13.4,88.95,305.1],[11.57,88.3,300.8],.6]])for(let i=0;i<8;i++){const q=f=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f-4*s*f*(1-f),a[2]+(b[2]-a[2])*f];L(scene,rope,q(i/8),q((i+1)/8),.021)}
+ // Fresh-cut leafy branches tied up where they feed.
+ for(const [b,x,z,leafy] of COLOBUS_SEATS)if(leafy){const y=COLOBUS_BEAMS[b][4],e=b===2?[.35,-.2]:b===3?[0,.55]:[0,-.5],X=x+e[0],Z=z+e[1];L(scene,bark,[X,y,Z],[X+e[0]*.5,y+.62,Z+e[1]*.5],.014)
+   for(let i=0;i<26;i++){const a=i*2.4,f=.25+.75*(i%9)/9,r=.07+.17*((i*7%13)/13),q=B(scene,['#5d8f3a','#78a848','#4c7c33'][i%3],X+e[0]*.5*f+r*Math.cos(a),y+.62*f+.08*Math.sin(i),Z+e[1]*.5*f+r*Math.sin(a),.032,.008,.066,round);q.rotation.set(.7*Math.sin(i*3),a,.5*Math.cos(i*5))}}
+ const C=colobusShare();for(let i=0;i<5;i++)colobus(C,i);colobusBaby(C)
+}
+AREA_HOOKS.push([14,300,colobusYard])

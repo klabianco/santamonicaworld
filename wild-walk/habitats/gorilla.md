@@ -51,3 +51,20 @@
   - `tests/zoo-hoof-primates.cjs` checks the distance, speed, contact with the ground, and that he settles again.
 - Estimates: how often (half of the drummings), the speed and distance, stopping short, and running toward the visitor.
 - Not shown: screaming, baring his teeth, and shaking branches.
+
+### 2026-12-29: two youngsters romp
+- Sources:
+  - WG3, zoo story "Prognosis: Evolutionary", July 2, 2026 (https://sandiegozoowildlifealliance.org/story-hub/2026/07/02/prognosis-evolutionary): the five gorillas of the bachelor troop "spend much of their time chasing, wrestling, and foraging". That troop lives at the Safari Park, not the Zoo.
+  - WG4, zoo story "Troop Dynamics", September 1, 2026 (https://sandiegozoowildlifealliance.org/story-hub/2026/09/01/troop-dynamics): photo caption "Njemba and Frank romp."
+  - WG1, Play: "Social play - wrestling, mock biting"; "Diminishes around 6 years of age".
+  - WG2: young gorillas learn "by play fighting with other youngsters"; the adults rest "while the youngsters play".
+- Before: the two smaller gorillas only walked, sat, ate and napped. Only the baby played, alone.
+- Change (`gorillaRomp`, `apeReach`, `apeRest` in life.js):
+  - Every few minutes the two smallest walkers meet on the open bank at (-46,319). One chases the other round, then they sit down face to face, hands on each other's shoulders, swatting and dipping their muzzles to each other's necks.
+  - The smaller one goes over on its back and kicks while the bigger one leans in and mouths its belly. After two or three rounds they sit apart and go back to their day.
+  - They don't start if food is out or another gorilla is close, and stop early if one walks in.
+- Check: `tests/zoo-gorilla-romp.cjs`, 50 simulated minutes per seed. View: the path at (-37.6,330.5), 14 m away.
+- Estimates: which two play, how often and for how long, the speeds, the place, and the smaller one always being the one that goes over. No footage could be opened, so the poses come from the words above.
+- Not shown: open-mouthed play faces and laughing.
+- Result: 8 to 10 romps in 50 simulated minutes on each of 12 random sequences, about one every five minutes. They use (-60,313) or (-41,314) if another gorilla is on the first spot. 60.6 fps before and after, no page errors.
+- Old fault fixed on the way: a piece of food left half eaten stayed "taken" for good, so the keeper never fed that yard again. After four seconds anyone may now finish it. This also covers the elephants' hay and the bear yard in areas.js that uses `scatterFeed`.

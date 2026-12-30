@@ -3785,6 +3785,119 @@ function babyPlay(g,t,dt,mode,a){const u=g.userData,r=u.baby;if(!r)return
  const bx=u.body.rotation.x,dy=gy-u.body.position.y,py=dy*Math.cos(bx)+gz*Math.sin(bx),pz=gz*Math.cos(bx)-dy*Math.sin(bx)
  r.position.set(px*k,1.496+(py-1.496)*k,-.12+(pz+.12)*k);r.rotation.x=.25+.5*k;r.rotation.z=k*(Math.sin(t*.5)>.85?Math.sin(t*4)*1.2:.15*Math.sin(t*2))
  r.rotation.y=k*(.8*Math.sin(t*.3))}
+// Two of the younger gorillas romp. The zoo's bachelor gorillas "spend much of their time chasing, wrestling, and
+// foraging" (story of July 2, 2026), and its fact sheet lists "Social play - wrestling, mock biting". They meet on the
+// open bank, one chases the other round, they sit and grapple with their muzzles at each other's necks, and one goes
+// over on its back, kicking, while the other mouths its belly. Sources and guesses are in habitats/gorilla.md.
+// Open, dry, fairly level ground seen from the paths: x, z. They take the first that no other gorilla is using.
+const GORILLA_ROMP=[[-46,319],[-60,313],[-41,314]]
+// The body's three big parts [y, z, half height, half length]: they decide how high it rests at any pitch.
+const APE_TRUNK=[[.76,-.4,.373,.395],[.95,.02,.462,.8],[1.1,.43,.407,.44]]
+function apeRest(p){const c=Math.cos(p),s=Math.sin(p);return -Math.min(...APE_TRUNK.map(([y,z,h,l])=>y*c-z*s-Math.hypot(h*c,l*s)))}
+// Shoulder and elbow angles that bring a hand to a point given in the body's own space.
+function apeReach(arm,q){
+ const dx=q.x-arm.position.x,dy=q.y-arm.position.y,dz=q.z-arm.position.z,far=Math.hypot(dx,dy,dz)||1,U=.52,F=.58,d=Math.max(.45,Math.min(1.08,far))
+ const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-U*U-F*F)/(2*U*F))))
+ return [Math.atan2(-dz,-dy)+Math.atan2(F*Math.sin(bend),U+F*Math.cos(bend)),Math.asin(Math.max(-.95,Math.min(.95,dx/far))),-bend]
+}
+function gorillaRomp(food){
+ const r=1.7;let cx,cz,along
+ const R={who:[],call:false,ready:[],wait:35+Math.random()*50,ph:null,k:0,rounds:0,spots:[]}
+ const place=([x,z])=>{cx=x;cz=z;const gx=H(x+1,z)-H(x-1,z),gz=H(x,z+1)-H(x,z-1),l=Math.hypot(gx,gz)||1;along=[-gz/l,gx/l];R.spots=[[x+along[0]*r,z+along[1]*r],[x-along[0]*r,z-along[1]*r]]}
+ const crowd=d=>[...ACTORS].some(b=>b.g.userData.species==='gorilla'&&!R.who.some(w=>w.g===b.g)&&Math.hypot(b.g.position.x-cx,b.g.position.z-cz)<d)
+ const other=i=>R.who[1-i],phase=n=>{R.ph=n;R.k=0}
+ // Walk straight there if no trunk stands in the way, else by way of a spot with two clear legs.
+ const open=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.4);for(let k=1;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;if(!insideBy(x,z,GORILLA_YARD,.4)||trunkGap(x,z)<.6)return false}return true}
+ R.goTo=i=>{if(!R.call)return null;const p=R.who[i].g.position,a=[p.x,p.z],b=R.spots[i];if(open(a,b))return b
+   for(let k=0;k<40;k++){const q=[-71+48*Math.random(),298+32*Math.random()];if(insideBy(...q,GORILLA_YARD,1.6)&&GORILLA_KEEP.every(([x,z,d])=>Math.hypot(q[0]-x,q[1]-z)>d)&&open(a,q)&&open(q,b)){R.who[i].via=q;return q}}
+   return b}
+ R.atGoal=(at,i)=>{if(R.call&&at&&at===R.who[i].via)return -.3;if(!R.call||!at||Math.hypot(at[0]-R.spots[i][0],at[1]-R.spots[i][1])>.01)return 0;R.ready[i]=true;return -40}
+ // Runs once a frame, from the first youngster.
+ const plan=dt=>{
+   R.k+=dt
+   if(R.ph)return
+   if(!R.call){R.wait-=dt;if(R.wait<=0&&R.who.length===2){if(food.pieces.length||!GORILLA_ROMP.some(q=>{place(q);return !crowd(r+1.6)})){R.wait=8;return}
+       const [a,b]=R.who.map(w=>w.g.position),D=(p,q)=>Math.hypot(p.x-q[0],p.z-q[1]);if(D(a,R.spots[0])+D(b,R.spots[1])>D(a,R.spots[1])+D(b,R.spots[0]))R.spots.reverse()
+       R.call=true;R.ready=[];R.k=0}return}
+   if(R.k>150||food.pieces.length){R.call=false;R.wait=15+Math.random()*20;return}
+   // Close enough will do once they have had time to settle: they can stand in each other's way on the last steps.
+   if((R.ready[0]&&R.ready[1]||R.k>25&&R.who.every(w=>Math.hypot(w.g.position.x-cx,w.g.position.z-cz)<3.6))&&R.who.every(w=>!(w.a.nk>0))&&!crowd(r+1.3)){
+     R.call=false;R.rounds=2+Math.floor(Math.random()*2);R.lead=Math.random()<.5?0:1;R.dir=Math.random()<.5?1:-1;for(const w of R.who)w.o=null;chase()}
+ }
+ const chase=()=>{phase('chase');for(const w of R.who){w.run=0;w.v=0}}
+ const step=(i,t,dt)=>{
+   const w=R.who[i],g=w.g,u=g.userData,p=g.position,s=g.scale.x,body=u.body,[al,ar,ll,lr]=u.legs,head=u.head,m=other(i),q=m.g.position,lead=i===R.lead
+   if(!w.o)w.o={w:Math.max(0,Math.min(1,body.rotation.x/-.75)),ph:0}
+   const o=w.o,face=(yaw,v)=>{const off=wrapA(yaw-g.rotation.y),n=Math.max(-v*dt,Math.min(v*dt,off));g.rotation.y+=n;return Math.abs(off)}
+   // P is this frame's target pose: pitch, seated share, limb angles [shoulder, spread, elbow], legs, head, sway.
+   const P={p:0,w:0,al:[0,0,0],ar:[0,0,0],ll:0,lr:0,hx:0,hy:0,z:0},reach=(sx,up,ahead=0)=>{
+     const T0=m.g.userData.body.localToWorld(new T.Vector3(-sx*.33,1.42,.42+ahead));T0.y+=up;return apeReach(sx<0?al:ar,body.worldToLocal(T0))}
+   let slope=0
+   if(R.ph==='chase'){
+     const f=Math.atan2(p.x-cx,p.z-cz),fo=Math.atan2(q.x-cx,q.z-cz);let gap=(lead?f-fo:fo-f)*R.dir;gap=((gap%tau)+tau)%tau*r;if(!lead)R.gap=gap
+     // Up on all fours first. The one behind is quicker, and lets the first get away.
+     const go=1-o.w,sp=lead?1.65:R.k<.9?0:gap<1.3?1.55:2.1,ahead=.75/r,aim=[cx+r*Math.sin(f+R.dir*ahead),cz+r*Math.cos(f+R.dir*ahead)]
+     const off=face(Math.atan2(aim[0]-p.x,aim[1]-p.z),4.2),want=go>.8?sp*Math.max(.12,Math.cos(Math.min(1.45,off))):0
+     w.v+=Math.max(-6*dt,Math.min(3.4*dt,want-w.v));const d=w.v*dt;p.x+=Math.sin(g.rotation.y)*d;p.z+=Math.cos(g.rotation.y)*d;w.run+=d
+     o.ph+=(d+(off>.05?.25*dt:0))/(1.75*s)*Math.PI;const k=Math.min(1,.25+w.v/1.6),sw=.55*k
+     P.al[0]=sw*Math.sin(o.ph);P.ar[0]=sw*Math.sin(o.ph-.5);P.ll=sw*Math.sin(o.ph+2.6);P.lr=sw*Math.sin(o.ph+2.2);P.p=.035*k*Math.sin(o.ph*2);P.hop=k*(.03+.05*Math.abs(Math.sin(o.ph)));P.hx=-.1
+     if(!lead)P.hy=0;else P.hy=.5*Math.sin(t*1.7)
+     const fx=Math.sin(g.rotation.y)*.4,fz=Math.cos(g.rotation.y)*.4;slope=-Math.atan2(H(p.x+fx,p.z+fz)-H(p.x-fx,p.z-fz),.8)
+     if(i===1){const L=R.who[R.lead],y=L.g.rotation.y,flat=Math.abs(Math.sin(y)*along[1]-Math.cos(y)*along[0])
+       if(L.run>8&&R.gap<1.45&&flat<.2||R.k>26||crowd(r+.7)){
+         const sg=Math.sin(y)*along[0]+Math.cos(y)*along[1]>0?1:-1;R.ax=[along[0]*sg,along[1]*sg]
+         const a=L.g.position,b=other(R.lead).g.position;R.mid=[(a.x+b.x)/2,(a.z+b.z)/2];R.for=7+Math.random()*5;R.stop=crowd(r+.7)||R.k>26;phase('grapple')}}
+   }else{
+     // Seats on the bank's level line, set by where the rumps rest. The one on top shifts in over the other.
+     const sg=lead?1:-1,yaw=Math.atan2(-R.ax[0]*sg,-R.ax[1]*sg),pin=R.ph==='pin',under=pin&&g.scale.x<m.g.scale.x,on=pin&&!under
+     const apart=.43+.42*(R.ph==='part'?.6:R.ph==='up'?1:1-o.w)-(on?.2*Math.min(1,R.k/1.2)*Math.min(1,Math.max(0,(R.for-R.k)/1)):0)
+     const X=R.mid[0]+R.ax[0]*sg*(apart-.81*s),Z=R.mid[1]+R.ax[1]*sg*(apart-.81*s),dx=X-p.x,dz=Z-p.z,d=Math.hypot(dx,dz),off=face(yaw,4.6)
+     const near=d<.12&&off<.25;w.v+=Math.max(-7*dt,Math.min(3*dt,(off<1.2||d<.4?Math.min(1.5,d*3.2):0)-w.v));w.v=Math.max(0,w.v)
+     if(d>1e-4){const n=Math.min(d,w.v*dt);p.x+=dx/d*n;p.z+=dz/d*n;o.ph+=n/(1.75*s)*Math.PI}
+     if(near)w.sat=true;if(R.k<.05)w.sat=o.w>.5
+     if(!w.sat){const k=Math.min(1,.35+w.v);P.al[0]=.45*k*Math.sin(o.ph+t*4);P.ar[0]=-P.al[0];P.ll=-P.al[0];P.lr=P.al[0]}
+     else{
+       P.w=1;const push=Math.sin(t*2.3+(lead?0:Math.PI)),bite=Math.max(0,Math.sin(t*1.45+(lead?0:2.2)))
+       if(R.ph==='part'){P.p=-.75;P.rest=1;P.al=[.55,0,0];P.ar=[.5,0,0];P.ll=P.lr=-1.2;P.hx=.6;P.hy=0}
+       else{
+         P.p=under?-2.95:on?-.5+.06*push:-.85+.13*push;P.z=under?.13*Math.sin(t*3.1):.07*Math.sin(t*1.9+i*2)
+         P.hx=under?.55:on?.95+.3*bite:.85+.3*bite;P.hy=under?.35*Math.sin(t*2.7):on?.3*Math.sin(t*2.2):.45*(lead?1:-1)*(.5+.5*bite)
+         const met=other(i).sat
+         // Mock bites: the head dips to the side of the other's neck, or to its belly when it is down.
+         if(met&&!under){const T1=body.worldToLocal(m.g.userData.body.localToWorld(new T.Vector3(on?0:.24,on?.62:1.2,on?.2:.6))),hx=T1.x,hy=T1.y-1.24,hz=T1.z-.735,k=on?.55+.45*bite:bite
+           P.hx+=(Math.max(-.3,Math.min(1.4,Math.atan2(-hy,Math.hypot(hx,hz))))-P.hx)*k;P.hy+=(Math.max(-.9,Math.min(.9,Math.atan2(hx,Math.max(.1,hz))))-P.hy)*k}
+         // Hands on the other's shoulders; now and then one lifts and swats.
+         for(const [sx,key] of [[-1,'al'],[1,'ar']]){const c=(t*.62+i*.31+(sx>0?.5:0))%1,swat=c<.3?Math.sin(Math.PI*c/.3):0
+           P[key]=met?reach(sx,swat*.2,on?-.35:0):[-.6-.3*swat,sx*.15,-.5]}
+         if(under){P.ll=.25+.5*Math.sin(t*5.2);P.lr=.25+.5*Math.sin(t*5.2+2.4)}
+       }}
+     if(i===1){const both=R.who.every(x=>x.sat);if(!both&&R.ph==='grapple'&&(R.hold=(R.hold||0)+dt)<6)R.k=Math.min(R.k,.5);else R.hold=0
+       if(R.ph==='grapple'&&R.k>(R.stop?1:R.for)){if(R.stop)phase('part');else{R.for=5+Math.random()*4;phase('pin')}}
+       else if(pin&&R.k>R.for){R.rounds--;if(R.rounds>0&&!food.pieces.length&&!crowd(r+1)){phase('up')}else phase('part')}
+       else if(R.ph==='up'&&R.k>1.5){if(Math.random()<.5)R.lead=1-R.lead;const L=R.who[R.lead],y=L.g.rotation.y+Math.PI,e=Math.atan2(L.g.position.x-cx,L.g.position.z-cz);R.dir=Math.sin(y)*Math.cos(e)-Math.cos(y)*Math.sin(e)>0?1:-1;chase()}
+       else if(R.ph==='part'&&R.k>3){R.over=true}}
+   }
+   // Ease every joint toward the pose, and rest the body on the ground at whatever pitch it has reached.
+   const e=Math.min(1,dt*(R.ph==='part'?4.5:6)),e2=Math.min(1,dt*11),to=(j,v,k=e2)=>j+(v-j)*k
+   o.w+=Math.max(-dt/.55,Math.min(dt/.7,P.w-o.w));const sm=o.w*o.w*(3-2*o.w),b=body.rotation.x+=Math.max(-3*dt,Math.min(3*dt,(P.p-body.rotation.x)*e)),c=Math.cos(b),n=Math.sin(b)
+   o.rest=to(o.rest??1,P.rest||0,Math.min(1,dt*3));const y=apeRest(b)*(1-o.rest)-.1*o.rest
+   o.hop=to(o.hop||0,P.hop||0);body.position.y=y*sm+o.hop*(1-sm);body.position.z=sm*(-.81-(.76*n-.4*c));body.position.x=to(body.position.x,0);body.rotation.z=to(body.rotation.z,P.z,e)
+   for(const [l,v] of [[al,P.al],[ar,P.ar]]){const cap=x=>Math.max(-7*dt,Math.min(7*dt,x*e2));l.rotation.x+=cap(wrapA(v[0]-l.rotation.x));l.rotation.z+=cap(v[1]-l.rotation.z);const fa=l.userData.forearm.rotation;fa.x+=cap(v[2]-fa.x);fa.z=to(fa.z,0)}
+   // Seated, the feet reach the ground in front; on its back they kick in the air.
+   let L1=P.ll,L2=P.lr;if(P.w&&!P.rest&&b>-1.7){const hip=body.position.y+.72*c+.45*n;L1=L2=-Math.acos(Math.max(-.2,Math.min(1,hip/.7)))-b}
+   ll.rotation.x=to(ll.rotation.x,L1);lr.rotation.x=to(lr.rotation.x,L2);head.rotation.x=to(head.rotation.x,P.hx,e);head.rotation.y=to(head.rotation.y,P.hy,e)
+   g.rotation.x=to(g.rotation.x,slope,e);const back=.81*s*sm*(1-o.rest);p.y=H(p.x-Math.sin(g.rotation.y)*back,p.z-Math.cos(g.rotation.y)*back)
+   u.romp=R.ph
+   // Hand them back in exactly the sitting pose the ordinary day starts from.
+   if(R.over){R.over=false;R.ph=null;R.wait=90+Math.random()*110;for(const x of R.who){const v=x.g.userData;v.romp='';x.g.rotation.x=0;v.body.position.set(0,-.1,0);v.body.rotation.set(-.75,0,0);for(const l of v.legs.slice(0,2)){l.rotation.z=0;l.userData.forearm.rotation.set(0,0,0)}}}
+ }
+ R.wrap=(g,i,roam)=>(a,t,dt)=>{
+   const w=R.who[i]||(R.who[i]={g,a});dt=Math.min(.1,Math.max(0,dt));if(i===0)plan(dt)
+   if(R.call&&a.nap>0)a.nap=0
+   if(!R.ph)return roam(a,t,dt)
+   step(i,t,dt);return true}
+ return R
+}
 // Starting forage groups on the visitor bank and on the far side of
 // the stream. Keep the ground positions clear of the plunge pool and logs.
 const gorillaStarts=[[-37.52,319.06,.51,1.05,true],[-41.6,320.13,.89,.82,false,true],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-36.22,316.66,.27,.55,false]]
@@ -3792,11 +3905,12 @@ const gorillaStarts=[[-37.52,319.06,.51,1.05,true],[-41.6,320.13,.89,.82,false,t
 const GORILLA_KEEP=[[-43.6,325.6,3.2],[-55,316,3.3],[-66.5,313.5,4]]
 const gorillaBrowse=[[-38.84,318.2],[-40.12,317],[-37.45,316.18],[-36.72,319.2],[-40.33,320.26]]
 AREA_HOOKS.push([-50,315,()=>{
- const food=scatterFeed(GORILLA_YARD)
- for(const [x,z,a,s,m,baby] of gorillaStarts){
+ const food=scatterFeed(GORILLA_YARD),romp=gorillaRomp(food),young=[2,4]
+ for(const [n,[x,z,a,s,m,baby]] of gorillaStarts.entries()){
    if(!inside(x,z,GORILLA_YARD))continue
    actor(()=>{const g=apeActor(x,z,a,s,m);g.userData.yard=GORILLA_YARD;if(baby)babyOnBack(g);return g},g=>{
      let first=true
+     const youth=young.indexOf(n),clear=q=>youth>=0||Math.hypot(q[0]-GORILLA_ROMP[0][0],q[1]-GORILLA_ROMP[0][1])>4
      const def=()=>{
        if(x>-43&&(first||Math.random()<.48)){
          first=false
@@ -3808,11 +3922,12 @@ AREA_HOOKS.push([-50,315,()=>{
        }
        for(let i=0;i<40;i++){
          const u=-71+48*Math.random(),v=298+32*Math.random()
-         if(insideBy(u,v,GORILLA_YARD,1.6)&&GORILLA_KEEP.every(([x,z,d])=>Math.hypot(u-x,v-z)>d))return [u,v]
+         if(insideBy(u,v,GORILLA_YARD,1.6)&&GORILLA_KEEP.every(([x,z,d])=>Math.hypot(u-x,v-z)>d)&&clear([u,v]))return [u,v]
        }
        return null
      }
-     return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m,true),rise:g=>g.userData.show>0?g.userData.show:g.userData.nap>0?g.userData.nap+2.2:Math.abs(g.userData.body.rotation.z)>.2?2.2:0,spot:food.spot(g,def),atGoal:food.atGoal,interrupt:food.interrupt})
+     const roam=roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m,true),goTo:youth<0?null:()=>romp.goTo(youth),rise:g=>g.userData.show>0?g.userData.show:g.userData.nap>0?g.userData.nap+2.2:Math.abs(g.userData.body.rotation.z)>.2?2.2:0,spot:food.spot(g,def),atGoal:(at,g)=>youth>=0&&romp.atGoal(at,youth)||food.atGoal(at,g),interrupt:food.interrupt})
+     return youth<0?roam:romp.wrap(g,youth,roam)
    })
  }
 }])
@@ -5535,7 +5650,10 @@ function scatterFeed(poly,o={}){
      const v=Math.min(d,1.2*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);ph+=v/.7*Math.PI;legs.forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+i*Math.PI));arm.rotation.x=-.3*Math.sin(ph);return false}
    return (a,t,dt)=>{
      for(let i=food.pieces.length-1;i>=0;i--){const f=food.pieces[i]
-       if(f.eat>0&&f.by&&Math.hypot(f.by.position.x-f.x,f.by.position.z-f.z)<((o.face||.45)+1.2)*f.by.scale.x){f.eat-=dt;const k=Math.max(.05,f.eat/f.t0);f.m.scale.setScalar(Math.min(1,k*1.5));if(f.eat<=0){f.m.removeFromParent();food.pieces.splice(i,1)}}
+       const by=f.eat>0&&f.by,near=by&&Math.hypot(by.position.x-f.x,by.position.z-f.z)<((o.face||.45)+.8)*by.scale.x+.45
+       // Left half eaten: after a few seconds anyone may finish it. Held for good, one piece stopped all later feeds.
+       if(by&&!near&&(f.away=(f.away||0)+dt)>4){f.size=Math.max(.05,(f.size||1)*f.eat/f.t0);f.by=null;f.eat=0;f.away=0}
+       else if(near){f.away=0;f.eat-=dt;const k=Math.max(.05,(f.size||1)*f.eat/f.t0);f.m.scale.setScalar(Math.min(1,k*1.5));if(f.eat<=0){f.m.removeFromParent();food.pieces.splice(i,1)}}
        else if(f.by&&!(f.eat>0)&&Math.random()<dt/40)f.by=null}
      if(mode==='off'){a.hidden=true;wait-=dt;if(wait<=0&&!food.pieces.length){mode='in';a.hidden=false;cnt=n[0]+Math.floor(Math.random()*(n[1]-n[0]+1))}return}
      if(mode==='in'){if(walk(...stand,dt)){mode='aim';left=1.2;legs.forEach(l=>l.rotation.x=0)}return}

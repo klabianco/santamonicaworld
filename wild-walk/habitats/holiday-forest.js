@@ -68,20 +68,85 @@ function mirrorBall(g,time,lit,day,[x,z,a,b]){
  geo.addEventListener('dispose',()=>heights.dispose())
  return {ball,halo,flecks}
 }
+// How brightly the lights show: full in the dark, faint against a bright sky.
+let forestCheck=-9,forestOn=false
+function forestGlow(t){
+ if(t>=forestCheck||t<forestCheck-3){forestCheck=t+2;forestOn=forestLit(forestDay(),habitatClock().hour)}
+ return forestOn?1-.9*Math.min(1,exhibitDay.value):0
+}
+// The leaves share one floodlit grove, so the one nearest the guest has it. The two are 400 m apart.
+function paintGrove(x,z,reach,night,dx,dz){
+ if(lifeCam&&Math.hypot(lifeCam.position.x-x,lifeCam.position.z-z)>150)return
+ groveLight.value.set(x,z,reach,night);grovePaint.value.set(dx,dz)
+}
 function holidayForest(){
  if(cpu||!forestUp(forestDay()))return
- const lit={value:0},time={value:0},day=exhibitDay;let balls,check=0,on=false
+ const lit={value:0},time={value:0},day=exhibitDay;let balls
  actor(()=>{
    const x=-358.7,z=306.6,g=group(scene,x,H(x,z)+5,z)
    balls=MIRROR_BALLS.map(b=>mirrorBall(g,time,lit,day,b));return g
  },()=>(a,t)=>{
-   if(t>=check){check=t+2;on=forestLit(forestDay(),habitatClock().hour)}
-   const night=on?1-.9*Math.min(1,exhibitDay.value):0
+   const night=forestGlow(t)
    lit.value=night
    // Once a minute, about the speed of a small mirror-ball motor.
    time.value=(t*tau/60)%tau
-   groveLight.value.set(-358.7,303,24,night)
+   paintGrove(-358.7,303,24,night,0,0)
    for(const b of balls){b.ball.rotation.y=time.value;b.halo.visible=b.flecks.visible=night>.02}
  })
 }
 AREA_HOOKS.push([-358.7,306.6,holidayForest])
+// Holiday Light Discovery on Tiger Trail: an arch of small lights over the path, and floodlit trees: green to the left,
+// orange to the right, blue beyond. (dx,dz) is the way the trail runs through the arch.
+const LIGHT_ARCH={x:48.69,z:386.5,dx:.6105,dz:-.792,half:1.95,leg:1.05}
+function tigerLights(){
+ if(cpu||!forestUp(forestDay()))return
+ const {x,z,dx,dz,half,leg}=LIGHT_ARCH,lit={value:0},floor=pathTop(x,z),o=[x,floor+1,z]
+ // side: metres to the left; on: metres along the trail.
+ const at=(side,on,up)=>[x+dz*side+dx*on-o[0],floor+up-o[1],z-dx*side+dz*on-o[2]],low=(side,on)=>H(x+dz*side+dx*on,z-dx*side+dz*on)-floor
+ const glow=new T.Group()
+ actor(()=>{
+   const g=group(scene,...o),pts=[],tint=[],led=(p,c)=>{pts.push(...p);tint.push(...c)}
+   // Both feet reach the ground, which slopes across the trail.
+   const curve=[[half,low(half,0)-.05],[half,leg]];for(let i=1;i<18;i++)curve.push([half*Math.cos(i/18*pi),leg+half*Math.sin(i/18*pi)]);curve.push([-half,leg],[-half,low(-half,0)-.05])
+   for(let i=1;i<curve.length;i++)L(g,'#23262b',at(curve[i-1][0],0,curve[i-1][1]),at(curve[i][0],0,curve[i][1]),.035)
+   for(let i=1;i<curve.length;i++){const [a,b]=curve[i-1],[c,d]=curve[i],n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/.1))
+     for(let k=0;k<n;k++)for(const f of [-.045,.045])led(at(a+(c-a)*k/n,f,b+(d-b)*k/n),[.70,.66,1])}
+   // Upright strings among the plants.
+   for(const [side,on,tall,c] of [[2.5,.9,1.5,[.45,.62,1]],[2.35,-1.1,1.25,[.45,.62,1]],[-2.7,1.3,1.6,[1,.24,.10]],[-3.1,3.1,1.4,[1,.24,.10]]]){
+     const y=low(side,on);L(g,'#23262b',at(side,on,y-.05),at(side,on,y+tall),.016)
+     for(let k=0;k<tall/.07;k++)for(const f of [-.025,.025])led(at(side,on+f,y+.08+k*.07),c)}
+   // Two lamps on stakes, aimed up into the trees.
+   for(const [side,on] of [[2.7,-3],[-2.8,-2.4]]){const y=low(side,on);L(g,'#23262b',at(side,on,y-.05),at(side,on,y+.42),.018)
+     const q=Q(g,'#1d2023',...at(side,on,y+.5),.3,.2,.12);q.rotation.set(-.6,Math.atan2(dz*side,-dx*side),0,'YXZ')
+     led(at(side*1.05,on,y+.56),[.25,1,.45])}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('tint',new T.Float32BufferAttribute(tint,3))
+   glow.add(new T.Points(geo,new T.ShaderMaterial({uniforms:{lit},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+     vertexShader:`attribute vec3 tint;varying vec3 c;void main(){c=tint;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(62./max(.6,-m.z),2.6,26.);gl_Position=projectionMatrix*m;}`,
+     fragmentShader:`uniform float lit;varying vec3 c;void main(){float k=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4((c*k*k*1.1+vec3(.8)*pow(k,5.))*lit,1.);}`})))
+   // Light on the trunks: a skin just over the bark, brightest low down on the side the lamps are.
+   for(const tree of data.trees){const [u,v,h]=tree,ex=u-x,ez=v-z,on=ex*dx+ez*dz,side=ex*dz-ez*dx
+     if(h<5||Math.hypot(ex,ez)>19)continue
+     const crowns=treeCrowns.get(tree)||[],w=Math.min(.39,h*.018),y=H(u,v);let top=h*.78
+     if(crowns.length)top=crowns[0][5]>=4?crowns[0][1]-y:Math.min(top,Math.max(...crowns.map(q=>q[1]-y+q[4]*.17)))
+     const c=on>8?[.10,.20,.95]:side>0?[.08,.85,.22]:[1,.33,.05],skin=new T.CylinderGeometry(.475*w,1.03*w,top,12,1,true)
+     const m=new T.Mesh(skin,new T.ShaderMaterial({uniforms:{lit,c:{value:new T.Color(...c)},toward:{value:new V(-ex-dx*2,0,-ez-dz*2).normalize()}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+       vertexShader:`varying vec3 n;varying vec2 q;void main(){n=normal;q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+       fragmentShader:`uniform float lit;uniform vec3 c,toward;varying vec3 n;varying vec2 q;
+         float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
+         float grain(vec2 p){vec2 i=floor(p),f=smoothstep(0.,1.,fract(p));return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+         void main(){float bark=.45+.75*grain(q*vec2(34.,11.))*(.6+.6*grain(q*vec2(9.,37.)));
+         gl_FragColor=vec4(c*lit*.52*bark*(1.-.75*q.y)*smoothstep(-.55,.9,dot(normalize(n),toward)),1.);}`}))
+     m.position.set(u-o[0],y+top/2-o[1],v-o[2]);glow.add(m)}
+   // Coloured pools on the path and soil, following the slope.
+   const N=36,R0=9,pool=new T.PlaneGeometry(R0*2,R0*2,N,N),pp=pool.attributes.position,col=new Float32Array(pp.count*3)
+   for(let i=0;i<pp.count;i++){const a=pp.getX(i),b=pp.getY(i),X=x+a,Z=z+b,on=a*dx+b*dz,side=a*dz-b*dx,k=Math.max(0,1-Math.hypot(a,b)/R0)**.8*(.7+.3*Math.sin(X*1.3)*Math.sin(Z*1.1+1))
+     pp.setXYZ(i,a,pathTop(X,Z)+.04-o[1],b)
+     const s=Math.max(0,Math.min(1,.5-side/3.2)),c=on>5?[.05,.09,.36]:[.10+.38*s,.07,.30-.22*s];for(let j=0;j<3;j++)col[i*3+j]=c[j]*k}
+   pool.setAttribute('tint',new T.BufferAttribute(col,3))
+   glow.add(new T.Mesh(pool,new T.ShaderMaterial({uniforms:{lit},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,
+     vertexShader:`attribute vec3 tint;varying vec3 c;void main(){c=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+     fragmentShader:`uniform float lit;varying vec3 c;void main(){gl_FragColor=vec4(c*lit,1.);}`})))
+   g.add(glow);return g
+ },()=>(a,t)=>{const night=forestGlow(t);lit.value=night;glow.visible=night>.02;paintGrove(x,z,26,night,dx,dz)})
+}
+AREA_HOOKS.push([48.69,386.5,tigerLights])

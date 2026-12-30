@@ -14,4 +14,11 @@ for(const [x,z,...ties] of balls){
  assert.ok(data.trees.every(q=>Math.hypot(q[0]-x,q[1]-z)>1.5))
 }
 assert.ok(run('BALL_UP-BALL_R')>4,'well above every head')
-console.log('Holiday Forest: dates, hours, path and cables')
+// Tiger Trail's arch stands across the trail with its feet off the paving and room for tall guests.
+const A=run('LIGHT_ARCH'),trail=data.paths.find(p=>p[0]==='Tiger Trail'),half=trail[1]/2
+assert.ok(Math.abs(Math.hypot(A.dx,A.dz)-1)<.001)
+const from=(x,z)=>Math.min(...trail[3].slice(1).map((q,i)=>gap(x,z,trail[3][i],q)))
+assert.ok(from(A.x,A.z)<.1);for(const s of [-1,1])assert.ok(from(A.x+A.dz*A.half*s,A.z-A.dx*A.half*s)>half+.3,'foot off the paving')
+assert.ok(A.leg+A.half*Math.sqrt(1-(1/A.half)**2)>2.5,'2.5 m of headroom a metre from the middle')
+assert.ok(balls.every(([x,z])=>Math.hypot(x-A.x,z-A.z)>300),'only one floodlit grove near a guest')
+console.log('Holiday lights: dates, hours, path and cables')

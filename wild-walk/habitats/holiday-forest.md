@@ -17,7 +17,7 @@ Code: `habitats/holiday-forest.js`, and `groveLight` in `visuals.js` for the blu
 
 ## Not shown
 - The warm path lamps, flecks on trunks, buildings and people, the other holiday décor, and the lamps that light the balls.
-- The other light areas (Tiger Trail, Front Street, Africa Rocks).
+- The other light areas (Front Street, Africa Rocks). Tiger Trail is below.
 
 ## Each season
 The dates in `HOLIDAY_FOREST` are only for 2026-27. After January 3, 2027 nothing is built until new published dates are entered.
@@ -26,3 +26,25 @@ The dates in `HOLIDAY_FOREST` are only for 2026-27. After January 3, 2027 nothin
 - From eye level on the path at (-357, 292), 10 m from the first ball, by simulated night in the standalone preview, whose sky picture stays a daytime one. In the full game the sky is dark, but I didn't film it there.
 - Uncapped speed at night there: 407-429 fps before, 418-419 after. Longest frame 4-5 ms before, 4-6 ms after. No page errors.
 - The balls hang more than 4 m above the path, so nothing blocks the way or the signs.
+
+# Holiday Light Discovery, Tiger Trail
+
+## Sources
+- The same [Jungle Bells](https://zoo.sandiegozoo.org/junglebells) page, read 2026-12-29: "Holiday Light Discovery, Tiger Trail, Lost Forest, 5-8 p.m. (Continuous). Venture down to explore the Painted Jungle, Rainbow Forest, and Laser Trail, where sparkling paths of lights, special effects, and seasonal surprises await you."
+- Its photo on that page (file name `SDZ25_AT7634_Jungle-Bells-holiday-light-discovery`, so from the 2025 season). It shows an arch over a curving path with a line of small pale violet lights, upright light strings in the plants (blue-white on the left, red-orange on the right), a floodlit green trunk and leaves on the left, orange on the right, deep blue trees behind, violet and red light on the path edges, and floodlights on stakes.
+
+## Verified
+- The trail, dates and hours, and everything listed from the photo. The photo is a year older than the dates.
+
+## Estimated
+- Where on the trail: across it at (48.69, 386.5), beside the tapirs. The arch is 3.9 m wide and 3 m high, guessed from the people under it.
+- How far the colours reach (26 m), their brightness, the number of lights and strings, and which trees are lit.
+- That the arch stays up, unlit, by day during the season and on December 24.
+
+## Not shown
+- The Laser Trail, the Rainbow Forest, other special effects and seasonal surprises, and coloured light on people, fences and branches.
+
+## Checked, 2026-12-29
+- From eye level on the trail at (40.4, 393.6), (44.6, 390.6), (55.5, 375.6) and (51.5, 382.8), by simulated night in the standalone preview, not in the full game.
+- Uncapped speed at night: 272-279 fps before, 262-272 after. One frame of about 60 ms in each. No page errors.
+- The arch's feet stand more than 30 cm off the paving, with at least 2.5 m of headroom across the middle 2 m.

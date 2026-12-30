@@ -108,6 +108,7 @@ function roster(){
  b('Keel-billed toucan',()=>keelToucanActor(0,0,0,0))
  b('Andean cock-of-the-rock male',()=>rockCockActor(0,0,0,0))
  b('Andean cock-of-the-rock female',()=>rockCockActor(0,0,0,0,true))
+ b('Emerald starling',()=>emeraldStarlingActor(0,0,0,0))
  r('Western fence lizard',()=>lizardModel())
  for(const [n,k] of [['Monarch','monarch'],['Painted lady','lady'],['Cabbage white','white']])r(n,()=>butterflyModel(k))
  if(typeof basecampTurtle==='function'){

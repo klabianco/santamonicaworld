@@ -565,6 +565,7 @@ function scrippsAviary([p]){
      actor(()=>aviaryBird(-2.6,branch,337.8,2.28,body,wing,null,0,false,'turaco'),g=>flitter(g,p,level-1,true,null,free))
    }else perchedBird(x,y,z,a,body,wing,null,0,kind)}
  for(const [x,y,z,a,body,wing,kind] of flyers)actor(()=>aviaryBird(x,y,z,a,body,wing,null,0,false,kind),g=>flitter(g,p,level-1,false,null,free))
+ starlingFlock(-4.2,359.75,[-5.2,358.75,.8],[-3.5,358.2,.98])
 }
 
 // Eagle Trail, the wooden boardwalk below Polar Bear Plunge: OpenStreetMap maps three bird habitats along it, "Condor",

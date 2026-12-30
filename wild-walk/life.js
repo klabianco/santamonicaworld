@@ -2598,6 +2598,66 @@ function lagoonFooting(x,z){
 AREA_HOOKS.push([104,268,()=>flock(FLAMINGO_LAGOON,10,lagoonFooting,lagoonStarts)])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 
+// Emerald starlings in Scripps Aviary: a small flock picks fallen figs beside the lower walk and flies up to a low limb
+// together. Their colour shifts with the angle you see them from. Sources and guesses: habitats/emerald-starling.md.
+function starlingGloss(g){
+ // Thin layers in the feathers reflect: green face on, sliding to blue toward the edges, with a glint on the sunny side.
+ let gloss=null
+ g.traverse(m=>{if(!m.isMesh)return
+   if(!gloss){const o=m.material;gloss=o.clone();gloss.customProgramCacheKey=()=>'emerald-starling-1'
+     gloss.onBeforeCompile=s=>{o.onBeforeCompile(s)
+       s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ vec3 eyeV=normalize(vViewPosition);float facing=abs(dot(normal,eyeV));
+ float greenF=step(vColor.r*2.,vColor.g)*step(vColor.b*1.3,vColor.g),purpleF=step(vColor.g*2.,vColor.b);
+ // What the feather reflects: open sky above, dark ground below.
+ float sky=smoothstep(-.25,.95,dot(reflect(-eyeV,normal),normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)));
+ vec3 greenC=mix(vec3(.004,.02,.075),mix(vec3(.002,.1,.085),vec3(.006,.12,.03),smoothstep(.45,.9,facing)),smoothstep(.1,.55,facing))*(.35+3.4*sky*sky);
+ vec3 purpleC=mix(vec3(.012,.012,.07),vec3(.075,.012,.085),smoothstep(.2,.8,facing))*(.5+2.6*sky);
+ diffuseColor.rgb=mix(mix(diffuseColor.rgb,greenC,greenF),purpleC,purpleF);`).replace('#include <opaque_fragment>',`
+ #if NUM_DIR_LIGHTS > 0
+ {vec3 halfV=normalize(directionalLights[0].direction+eyeV);float gl=max(0.,dot(normal,halfV)),lit=clamp(dot(reflectedLight.directDiffuse,vec3(3.)),0.,1.);
+ outgoingLight+=lit*(greenF*(vec3(.12,.95,.42)*.42*pow(gl,18.)+vec3(1.,.95,.6)*.8*pow(gl,110.))+purpleF*vec3(.85,.3,.95)*.45*pow(gl,16.));}
+ #endif
+ #include <opaque_fragment>`)}}
+   m.material=gloss})
+}
+function emeraldStarlingActor(x,y,z,a){
+ // The origin is at the feet; the body tips at the hips to peck.
+ const g=group(scene,x,y,z,a),u=g.userData,gr='#0f8a45',pu='#5a1f7a',bk='#141316'
+ for(const s of [-1,1]){L(g,bk,[s*.012,.036,-.002],[s*.013,.004,.002],.0026);for(const k of [-1,0,1])L(g,bk,[s*.013,.003,.002],[s*.013+k*.006,.0015,.019],.0018);L(g,bk,[s*.013,.003,.002],[s*.013,.001,-.012],.0018)}
+ u.body=limb(g,0,.036,0,p=>{B(p,gr,0,.026,0,.03,.029,.05,round).rotation.x=-.42;B(p,pu,0,.014,.008,.027,.025,.042,round).rotation.x=-.42;B(p,gr,0,.052,.034,.021,.023,.024,round)
+   L(p,gr,[0,.008,-.038],[0,-.012,-.1],.0125);B(p,gr,0,-.014,-.103,.016,.004,.012,round)
+   u.fold=limb(p,0,0,0,w=>{for(const s of [-1,1])B(w,gr,s*.026,.022,-.014,.008,.019,.047,round).rotation.x=-.42})})
+ u.head=limb(u.body,0,.066,.042,h=>{B(h,gr,0,.006,0,.0185,.0175,.0205,round);for(const s of [-1,1]){B(h,pu,s*.0125,.003,.002,.008,.0085,.012,round);B(h,'#1a1512',s*.0172,.0085,.0095,.0032)}L(h,bk,[0,.004,.017],[0,.001,.04],.0048,cone)})
+ u.wings=[-1,1].map(s=>limb(u.body,s*.022,.036,.004,p=>{B(p,gr,s*.045,0,-.008,.046,.005,.026,round);for(let i=0;i<5;i++)B(p,gr,s*(.078-.003*(i-1)**2),-.001,-.032+.01*i,.03,.0025,.0065,round).rotation.y=s*.3}))
+ u.wings.forEach(w=>w.visible=false);u.species='Emerald starling';return g}
+function starlingFlock(cx,cz,limbA,limbB){
+ // limbA and limbB are the ends of a low limb behind the fig patch.
+ const rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>q*q*(3-2*q),wood='#6d5b45',ends=[limbA,limbB].map(([x,z,h])=>[x,H(x,z)+h,z]);L(scene,wood,[limbA[0]-.38,H(limbA[0]-.38,limbA[1])-.12,limbA[1]-.1],[limbA[0]+.02,ends[0][1]+.005,limbA[1]],.05);L(scene,wood,ends[0],ends[1],.017);L(scene,wood,ends[0],[limbA[0]+.16,ends[0][1]+.42,limbA[1]-.2],.016);L(scene,wood,ends[1],[limbB[0]+.42,ends[1][1]+.2,limbB[1]-.02],.011);L(scene,wood,ends[1],[limbB[0]+.3,ends[1][1]-.09,limbB[1]+.12],.008);for(let j=0;j<7;j++)B(scene,j%2?'#3f7f3a':'#5a9a45',limbB[0]+.2+.045*j,ends[1][1]+.12+.05*Math.sin(j*2.1),limbB[1]+.09*Math.cos(j*2.4),.022,.004,.05,round).rotation.set(.3*Math.sin(j),j*1.3,.3)
+ const figs=[];for(let i=0;i<16;i++){const q=i*2.4,r=1.05*Math.sqrt((i+.5)/16),x=cx+r*Math.cos(q),z=cz+.8*r*Math.sin(q);figs.push([x,z]);B(scene,['#6b2f4a','#8a4a3a','#7d8a3a'][i%3],x,H(x,z)+.009,z,.013,.012,.013,round)}
+ const st={up:false,left:rnd(14,26)},all=[]
+ for(let i=0;i<5;i++){const q=i*1.26,x0=cx+.55*Math.cos(q),z0=cz+.5*Math.sin(q),f=(i+.8)/5.6,seat=[0,1,2].map(j=>ends[0][j]+(ends[1][j]-ends[0][j])*f);seat[1]+=.016
+   all.push(actor(()=>emeraldStarlingActor(x0,H(x0,z0),z0,q*2),g=>{const u=g.userData,me={x:x0,z:z0,tx:x0,tz:z0,nx:x0,nz:z0};u.me=me;let mode='peck',k=0,left=rnd(.3,1.5),pecks=2,ry=q*2,hop=1,hx0=0,hz0=0,hx1=0,hz1=0,lag=0,tip=0,hd=0,hy=0,ph=Math.random()*6,A=null,Bp=null,T0=1
+     const spot=()=>{for(let n=0;n<12;n++){const s=figs[Math.floor(Math.random()*figs.length)],b=Math.random()*6.283,x=s[0]+.05*Math.cos(b),z=s[1]+.05*Math.sin(b);if(all.every(o=>o.g===g||Math.hypot(o.g.userData.me.tx-x,o.g.userData.me.tz-z)>.24&&Math.hypot(o.g.userData.me.nx-x,o.g.userData.me.nz-z)>.2)){me.tx=x;me.tz=z;return}}}
+     const fly=(to,m)=>{A=g.position.clone();Bp=new V(...to);T0=.35+A.distanceTo(Bp)/2.6;mode=m;if(m==='drop'){me.nx=me.tx;me.nz=me.tz}else me.nx=me.nz=1e6;k=0;u.wings.forEach(w=>w.visible=true);u.fold.visible=false}
+     return (a,t,dt)=>{k+=dt
+       if(i===0){st.left-=dt;const h=habitatClock().hour,day=h>6.5&&h<18;if(st.left<=0||(!day&&!st.up)){st.up=!st.up||!day;st.left=st.up?rnd(7,14):rnd(24,45)}}
+       let T1=0,H1=0,Y1=0
+       if(mode==='rise'||mode==='drop'){const q=Math.min(1,k/T0),e=sm(q);g.position.lerpVectors(A,Bp,e);g.position.y+=.22*Math.sin(Math.PI*q);const w=Math.atan2(Bp.x-A.x,Bp.z-A.z),aim=mode==='rise'&&q>.65?u.seatY:w,o=wrapA(aim-ry)*Math.min(1,dt*9);ry+=Math.max(-8*dt,Math.min(8*dt,o));T1=-.25*Math.sin(Math.PI*q);const fl=Math.sin(t*68+ph);u.wings.forEach((l,j)=>l.rotation.z=(j?1:-1)*(.12+.85*fl))
+         if(q>=1){u.wings.forEach(l=>l.visible=false);u.fold.visible=true;me.x=me.tx;me.z=me.tz;const was=mode;mode=was==='rise'?'sit':'peck';k=0;left=rnd(.4,1.2);pecks=1;lag=rnd(.05,.9)}}
+       else if(mode==='sit'){const w=t*1.1+ph,q=Math.tanh(5*Math.sin(w));Y1=.75*q*Math.max(0,Math.sin(w*.41));H1=.1;const o=wrapA(u.seatY-ry)*Math.min(1,dt*4);ry+=o;if(!st.up&&(lag-=dt)<=0){spot();fly([me.tx,H(me.tx,me.tz),me.tz],'drop')}}
+       else{
+         if(st.up&&hop>=1&&(lag-=dt)<=0){u.seatY=(i%2?1:-1)*.35+Math.atan2(ends[1][2]-ends[0][2],-(ends[1][0]-ends[0][0]));fly(seat,'rise')}
+         else if(hop<1){hop=Math.min(1,hop+dt/.17);const e=sm(hop);me.x=hx0+(hx1-hx0)*e;me.z=hz0+(hz1-hz0)*e}
+         else if(mode==='go'){const dx=me.tx-me.x,dz=me.tz-me.z,d=Math.hypot(dx,dz);if(d<.012){mode='peck';k=0;pecks=1+Math.floor(Math.random()*4);left=rnd(.35,.6)}
+           else{const o=wrapA(Math.atan2(dx,dz)-ry);ry+=Math.max(-8*dt,Math.min(8*dt,o*Math.min(1,dt*12)));if(Math.abs(o)<.3&&(left-=dt)<=0){const s=Math.min(1,.105/d),X=me.x+dx*s,Z=me.z+dz*s;if(all.some(o=>{const w=o.g.userData.me,n=Math.hypot(w.nx-X,w.nz-Z);return o.g!==g&&n<.15&&n<Math.hypot(w.nx-me.x,w.nz-me.z)})){spot();left=rnd(.15,.4)}else{hx0=me.x;hz0=me.z;me.nx=hx1=X;me.nz=hz1=Z;hop=0;left=rnd(.03,.12)}}}}
+         else if(mode==='peck'){const q=k/.42;T1=q<1?.85*Math.sin(Math.PI*q):0;H1=q<1?.35*Math.sin(Math.PI*q):0;if(k>.42+(pecks?.12:0)){k=0;if(--pecks<=0){mode='look';left=rnd(.5,2.2)}}}
+         else{Y1=.7*Math.tanh(5*Math.sin(t*1.7+ph));if((left-=dt)<=0){spot();mode='go';left=.05}}
+         if(mode!=='rise')g.position.set(me.x,H(me.x,me.z)+(hop<1?.028*Math.sin(Math.PI*hop):0),me.z)}
+       const e=Math.min(1,dt*15);tip+=(T1-tip)*e;hd+=(H1-hd)*e;hy+=(Y1-hy)*Math.min(1,dt*9);u.body.rotation.x=tip;u.head.rotation.set(hd,hy,0,'YXZ');g.rotation.set(0,ry,0);u.mode=mode;u.hop=hop<1}}))}
+ if(!cpu)for(const a of all)starlingGloss(a.g)
+ return all
+}
 // Andean cocks-of-the-rock in Parker Aviary: two males face off on a limb in bursts of bowing, bouncing and flapping while
 // a brown female looks on. Sources and guesses: habitats/cock-of-the-rock.md.
 function rockCockActor(x,y,z,a,hen){

@@ -380,6 +380,20 @@
     ]
   },
   {
+    "habitat": "Lost Forest · Scripps Aviary",
+    "species": "Emerald starling",
+    "variants": [
+      "Emerald starling"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/11/17/flying-colors",
+    "date": "2026-11-17",
+    "notes": "The Zoo names this species in Scripps and describes its colors. Flock size, ground feeding, the branch and the timings are estimates.",
+    "tests": [
+      "zoo-starlings.cjs"
+    ]
+  },
+  {
     "habitat": "Africa Rocks · West Africa aviary",
     "species": "Golden-breasted starling",
     "variants": [

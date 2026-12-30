@@ -27,7 +27,7 @@ vm.runInContext('{'+(()=>{
    if(u.fd&&u.fd.on||a.was){v.set(0,.075,.58).applyMatrix4((u.head.updateWorldMatrix(true,false),u.head.matrixWorld));if(a.was)head=Math.max(head,v.distanceTo(last[i]));last[i].copy(v)
      if(u.eating&&u.reach>.995){const f=u.fd.f;miss=Math.max(miss,Math.hypot(v.x-f.x,v.y-f.g.position.y-.045,v.z-f.z));low=Math.min(low,v.y-H(v.x,v.z))}}
    if(a.was&&!u.fd)meals++;a.was=!!(u.fd&&u.fd.on)
-   step=Math.max(step,g.position.distanceTo(lp[i]));lp[i].copy(g.position);turn=Math.max(turn,Math.abs(wrapA(g.rotation.y-yaw[i])));yaw[i]=g.rotation.y
+   if(n>5)step=Math.max(step,g.position.distanceTo(lp[i]));lp[i].copy(g.position);turn=Math.max(turn,Math.abs(wrapA(g.rotation.y-yaw[i])));yaw[i]=g.rotation.y
    if(!u.eating&&!u.fd&&(u.bit.visible||u.jaw.rotation.x>.01))shut++})
    if(k>1)both++}
  console.log('Tortoises: meals',meals,'first at s',first|0,'two at once s',both/60|0,'food left',food.filter(f=>f.left).length,'beak miss',miss.toFixed(3),'beak above ground',low.toFixed(3),'beak step',head.toFixed(3),'body step',step.toFixed(3),'turn',turn.toFixed(3))

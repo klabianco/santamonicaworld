@@ -59,3 +59,13 @@
   - `tests/zoo-tortoise.cjs` follows the herd for 40 simulated minutes.
 - Verified: the foods, and that they bite off, mash and quickly swallow.
 - Estimates: where the food is put, how much, that it lies loose on the ground, the pace, the tug. Bermuda hay isn't shown.
+
+### 2026-12-29: the mud wallow
+- Sources: GT4 = the San Diego Zoo page in GT3: tortoises spend their time "eating, relaxing in the sun, or wallowing in puddles"; "At night, they may rest partially submerged in mud, water, or brush to keep warm during cool evenings. Mud wallows can also keep a tortoise cool during the day." GT5 = zoom-20 aerial imagery of the yard (date not shown, read 2026-12-29): two brown pans about 4 m across, ringed with pale stone, near the path, and a third toward the building.
+- Before: a dry dish about 2.3 m across with a stone ring. Nothing ever used it.
+- Change (`TORT_PAN`, `tortoiseWallow`, `tortoisePan`, `mudWallow`): a stone-ringed mud pan about 4 m long with a gap on the yard side. One tortoise at a time plods in facing the path, rocks itself down until the mud reaches the rim of its shell, and soaks 90-200 s by day or 5-7 minutes at night. It walks out with a tide line of mud on its shell, which dries off over about four minutes. One is already soaking when the yard loads.
+- Best view: the rail near (59.4, 444.4), about 5.5 m away.
+- Also fixed: every tortoise had a strip of green in its mouth all the time. The bite of lettuce was baked into the jaw, so it could not be hidden.
+- Check: `tests/zoo-tortoise-mud.cjs` (one simulated hour, several seeds): turns are taken, only the gap is used, no overlaps or jumps. About 60 frames per second before and after, no page errors.
+- Verified: wallowing by day and at night; that the real yard has stone-ringed pans here.
+- Estimates: the pan sits about 1.2 m west of its place in the aerial, to clear a tree in our yard. That the brown in the aerial is mud, how deep it is, the gap, how often and how long they soak, and the rocking.

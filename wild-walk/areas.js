@@ -3002,11 +3002,14 @@ function tortoiseEdge(stone){
 // HG 56:30–56:52. Shallow rock-lined water basin, barrel cacti and columnar
 // succulents. The locations within the mapped enclosure are approximate.
 function tortoiseGarden(stone){
- const x=59,z=449,y=H(x,z)
- B(scene,'#938568',x,y+.115,z,1.17,.052,.96,round)
- for(let i=0;i<12;i++){
-   const a=i*tau/12,X=x+1.21*C(a),Z=z+.97*S(a)
-   B(scene,'#c7aa8d',X,H(X,Z)+.087,Z,.33,.17,.45,stone).rotation.y=-a
+ // The aerial shows mud pans about 4 m across, ringed with pale stone. This is the one nearest the path. The stones stop
+ // where the tortoises walk in, on the yard side.
+ const {x,z,rx,rz,dir}=TORT_PAN
+ mudWallow(x,z,1.31,.76)
+ for(let i=0;i<24;i++){
+   const a=i*tau/24,X=x+(rx+.22)*C(a),Z=z+(rz+.24)*S(a),u=(X-x)*dir[0]+(Z-z)*dir[1],v=(X-x)*dir[1]-(Z-z)*dir[0]
+   if(u>0&&Math.abs(v)<.95)continue
+   B(scene,i%3?'#c7aa8d':'#b99c80',X,H(X,Z)+.055,Z,.27+.04*S(i*5),.15+.03*C(i*3),.36,stone).rotation.y=-a+.2*S(i*7)
  }
  for(const [u,v] of [[56.3,449.8],[66.1,457.7],[74.7,452.7],[50.9,463.2],[80,447]]){
    const h=H(u,v)
@@ -3071,8 +3074,8 @@ AREA_HOOKS.push([62,452,()=>{
  const stone=new T.IcosahedronGeometry(1,0)
  tortoiseEdge(stone);tortoiseGarden(stone)
  // Food lies about 5 m from the path. The two nearest tortoises start hungry.
- const herd=[],food=tortoiseFood(66.5,446.5)
- for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD)){let me;roam(()=>{const g=me=tortoiseActor(x,z,a);g.userData.hungry=x>60;herd.push(g);return g},TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,spot:()=>tortoiseSpot(me,TORTOISE_YARD,food),atGoal:tortoiseStop,rise:tortoiseRise,extra:(g,t,dt,mode)=>tortoiseLife(g,t,dt,mode,herd)})}}])
+ const herd=[],food=tortoiseFood(66.5,446.5),pan=TORT_PAN;pan.busy=null;pan.herd=herd;yardObstacle(pan.x,pan.z,2.2)
+ for(const [x,z,a] of [[pan.x,pan.z,Math.atan2(-pan.dir[0],-pan.dir[1])],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD)){let me;roam(()=>{const g=me=tortoiseActor(x,z,a);g.userData.hungry=x>62;tortoiseCoat(g);if(x===pan.x){pan.busy=g;tortoiseMuddy(g,60+Math.random()*60,9)}herd.push(g);return g},TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,spot:()=>tortoiseSpot(me,TORTOISE_YARD,food),atGoal:tortoiseStop,rise:tortoiseRise,extra:(g,t,dt,mode)=>{tortoiseLife(g,t,dt,mode,herd);tortoisePan(g,dt)}})}}])
 
 // Mountain lions, peccaries and Visayan warty pigs, outlined from OpenStreetMap (ways 529837548 and 1074916538
 // "Mountain Lion(s)", 1481677964 "Peccary", 1481677965 "Visayan Warty Pig"). The cougars reuse the plain tawny big cat;
@@ -3086,12 +3089,12 @@ const PECCARY_YARD=[[-300.9,297.7],[-287.9,296.5],[-287.6,287.7],[-291,284.1],[-
 const WARTY_YARD=[[-300.9,297.7],[-299.5,313.1],[-283.6,311.8],[-285.4,307],[-288,300.9],[-287.9,296.5],[-300.9,297.7]]
 // The warty pigs' mud wallow, on open ground beside the path. Its place and size are guesses. See habitats/warty-pig.md.
 const WARTY_WALLOW=[-295.5,303.75]
-function mudWallow(cx,cz){
+function mudWallow(cx,cz,size=1,flat=.86){
  // Churned mud laid over the ground: trampled lumps round the edge, and a thin wet film in the hollow.
  const pos=[],col=[],ix=[],N=72,M=22,wet=new T.Color('#33271d'),dry=new T.Color('#6a5138')
- const reach=a=>1.45+.13*Math.sin(a*3+1)+.09*Math.sin(a*5)+.03*Math.sin(a*11+2)
+ const reach=a=>size*(1.45+.13*Math.sin(a*3+1)+.09*Math.sin(a*5)+.03*Math.sin(a*11+2))
  for(let i=0;i<=M;i++)for(let k=0;k<=N;k++){
-   const a=k%N/N*Math.PI*2,q=i/M,r=q*reach(a),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*.86
+   const a=k%N/N*Math.PI*2,q=i/M,r=q*reach(a),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*flat
    const lump=(.5+.5*Math.sin(x*15+z*6)*Math.sin(z*17-x*7))*(.35+.65*Math.sin(x*5.3+z*8.1)**2),rough=Math.min(1,Math.max(0,(q-.4)*4))*Math.min(1,(1-q)*7)
    pos.push(x,H(x,z)+(i===M?-.05:.022+.05*rough*lump),z)
    const c=wet.clone().lerp(dry,Math.max(0,Math.min(1,(q-.5)*1.7+(lump-.4)*.5*rough)));col.push(c.r,c.g,c.b)

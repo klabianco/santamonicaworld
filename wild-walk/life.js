@@ -13474,9 +13474,11 @@ AREA_HOOKS.push([168.2,473.2,twirlDeck])
 // poles, and little Kaja hangs beside her and scrambles up the rope. Aisha sits in the grass. Sources and guesses: habitats/orangutan.md.
 // A two-part limb bends so its hand or foot lands on x, y, z in the body's own space. The elbow or knee points along hx, hy, hz.
 const APE_V=[]
-function orangReach(l,x,y,z,hx,hy,hz){
+// soft (0 to about .08) eases a limb into its full stretch, so the joint doesn't snap straight.
+function orangReach(l,x,y,z,hx,hy,hz,soft=0){
  const [d,p,n,Y,Z,M]=APE_V.length?APE_V:(APE_V.push(new V(),new V(),new V(),new V(),new V(),new T.Matrix4()),APE_V),{a,b}=l
- d.set(x,y,z).sub(l.up.position);const D=Math.max(Math.abs(a-b)+.03,Math.min(a+b-.004,d.length()||.1));d.normalize()
+ d.set(x,y,z).sub(l.up.position);let far=d.length()||.1;const full=a+b-.004;if(soft>1e-4&&far>full-soft)far=full-soft*Math.exp(-(far-full+soft)/soft)
+ const D=Math.max(Math.abs(a-b)+.03,Math.min(full,far));d.normalize()
  p.set(hx,hy,hz);p.addScaledVector(d,-p.dot(d));if(p.lengthSq()<1e-6)p.set(0,0,1);p.normalize();n.crossVectors(d,p)
  const A=Math.acos((a*a+D*D-b*b)/(2*a*D)),K=Math.acos((a*a+b*b-D*D)/(2*a*b))
  Y.copy(d).multiplyScalar(-Math.cos(A)).addScaledVector(p,-Math.sin(A));Z.crossVectors(n,Y);l.up.quaternion.setFromRotationMatrix(M.makeBasis(n,Y,Z));l.fore.rotation.x=K-Math.PI
@@ -13540,7 +13542,7 @@ function apePose(g,p){
  const u=g.userData,b=u.body,t=u.v??=new V(),q=u.q??=b.quaternion.clone();u.pose=p
  b.position.y=p.y;b.rotation.set(p.rx,p.ry,p.rz);q.copy(b.quaternion).invert()
  const inBody=()=>t.applyQuaternion(q)
- u.limbs.forEach((l,i)=>{t.set(...p.at[i]);t.y-=p.y;inBody();const {x,y,z}=t;t.set(...p.to[i]);inBody();orangReach(l,x,y,z,t.x,t.y,t.z)})
+ u.limbs.forEach((l,i)=>{t.set(...p.at[i]);t.y-=p.y;inBody();const {x,y,z}=t;t.set(...p.to[i]);inBody();orangReach(l,x,y,z,t.x,t.y,t.z,p.soft)})
  // The arms' long hair hangs straight down whichever way the arm points.
  u.fringe.forEach((f,i)=>{t.set(0,-1,0);inBody();const l=u.limbs[i>>1],r=u.q2??=q.clone();t.applyQuaternion(r.copy(l.up.quaternion).invert());if(i&1)t.applyQuaternion(r.copy(l.fore.quaternion).invert())
    const m=Math.hypot(t.x,t.z),x=t.x,z=t.z-.3*(1-m);f.rotation.y=Math.atan2(-x,-z);f.scale.z=.3+.7*m})
@@ -13570,6 +13572,23 @@ const orangMound=h=>{const f=(h+.06)/.93;return .42*((1-f)**.62*.62+.38*Math.sqr
 const orangNight=()=>{const h=habitatClock().hour;return h<6.4||h>=19.2}
 // Where the rope runs: it dips under Indah between the two leaning poles, then climbs to a third.
 function orangRope(x){const R=ORANG_ROPE,y=H(R.x,R.z)+R.seat,d=x-R.x;return d<1.2?y+.11*d*d:y+.158+(d-1.2)*.52-.05*Math.sin(Math.PI*Math.min(1,(d-1.2)/3))}
+// The canvas hammock: u runs from side to side and v from back to front, each -1 to 1. It sags under a load and swings a
+// little; the corners hold still. Both the apes in it and the canvas itself use this.
+const ORANG_HAMMOCK={x:30.4,z:236.9,wide:1.1,deep:.74}
+function hammockAt(u,v,load,swing){const K=ORANG_HAMMOCK,k=(1-u*u);return [K.x+u*K.wide*(1-.05*v*v),H(K.x,K.z)+.47+.48*u*u+(v<0?.46:.13)*v*v-load*k*(.075+.05*(1-v*v)),K.z+v*K.deep+swing*k]}
+function orangHammock(){
+ const N=12,M=8,pos=new Float32Array((N+1)*(M+1)*3),uv=[],idx=[],geo=new T.BufferGeometry(),A={load:0,swing:0,speed:0,want:0}
+ for(let i=0;i<=N;i++)for(let j=0;j<=M;j++)uv.push(i/N,j/M)
+ for(let i=0;i<N;i++)for(let j=0;j<M;j++){const q=i*(M+1)+j;idx.push(q,q+1,q+M+1,q+1,q+M+2,q+M+1)}
+ geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx)
+ let drawn=[9,9];const draw=()=>{if(Math.abs(drawn[0]-A.load)<.002&&Math.abs(drawn[1]-A.swing)<.0007)return;drawn=[A.load,A.swing]
+   for(let i=0,n=0;i<=N;i++)for(let j=0;j<=M;j++){const q=hammockAt(i/N*2-1,j/M*2-1,A.load,A.swing);pos[n++]=q[0]-ORANG_HAMMOCK.x;pos[n++]=q[1]-A.y;pos[n++]=q[2]-ORANG_HAMMOCK.z}
+   geo.attributes.position.needsUpdate=true;geo.computeVertexNormals()}
+ A.y=H(ORANG_HAMMOCK.x,ORANG_HAMMOCK.z);draw()
+ const m=A.mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:'#aca48f',side:T.DoubleSide}));m.position.set(ORANG_HAMMOCK.x,A.y,ORANG_HAMMOCK.z);m.receiveShadow=true;m.frustumCulled=false;scene.add(m);tileProp(m)
+ A.step=dt=>{A.load+=(A.want-A.load)*Math.min(1,dt*2.5);A.speed+=(-7.5*A.swing-.55*A.speed)*dt;A.swing+=A.speed*dt;draw()}
+ return A
+}
 function orangGroup(){
  const duo={m:0},side=[1,-1],from=ORANG_MOUNDS,seat=(m,k)=>[from[m][0]+side[k]*(k?.92:.82),from[m][1]+.12],face=(m,k)=>{const q=seat(m,k);return Math.atan2(from[m][0]-q[0],from[m][1]-q[1])}
  const trip=(m,k)=>{const n=1-m,mid=k?[[32.9,235.5],[34.3,234.7],[37.2,235]]:[[36.6,234.5],[39.8,234.4],[41.4,235.3]];return {pts:[...(m?mid.reverse():mid),seat(n,k)],i:0,yaw:face(n,k)}}
@@ -13577,6 +13596,37 @@ function orangGroup(){
  const lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),look=(u,x,y,k)=>{const h=u.head.rotation;h.y+=(y-h.y)*k;h.x+=(x-h.x)*k}
  const move=(g,W,sit,dt)=>{const done=apeGo(g,W,dt),on=apeEase(W.k);if(!done){apePose(g,apeSwing(W.from,apeStride(g,g.userData.ph||0),on));look(g.userData,-.62*on,0,Math.min(1,dt*3))}return done}
  const settle=(g,S,sit,dt)=>{S.k=Math.min(1,S.k+dt/1.2);return apeSwing(S.from,sit,apeEase(S.k))}
+ // Labu and Aisha share the hammock now and then. He gets in; once he has settled she comes over by herself, climbs in beside
+ // him, and leaves first. side: 1 for Labu, -1 for Aisha, as they face the glass.
+ const ham=duo.ham=orangHammock()
+ const lounger=(g,side,there,home)=>{
+   const u=g.userData,s=g.scale.x,K=ORANG_HAMMOCK,U=side*.4,back=-.2,front=[K.x+side*.5,K.z+1.32],Z={stage:null,k:0,rest:0},p0=new V(),t0=new V(),W=new V()
+   const here=(u,v,up=0)=>{const q=hammockAt(u,v,ham.load,ham.swing);return local(g,q[0],q[1]+up,q[2])}
+   const seat=()=>{const q=hammockAt(U,back,ham.load,ham.swing);return t0.set(q[0],q[1]+.06,q[2])}
+   // Lying back side by side, leaning in to the low middle, feet up on the canvas.
+   const lie=t=>{const p={y:.14,rx:-.5+.014*Math.sin(t*1.05+side),rz:.28*side,ry:-.1*side,at:[],to:[[-1,-.5,-.1],[1,-.5,-.1],[-.55,1,.2],[.55,1,.2]]},outer=side>0?1:0
+     for(const e of [-1,1])p.at[e>0?3:2]=here(U+e*.13*s,back+.62*s,.05)
+     p.at[outer]=side>0?here(.93,.15,.04):here(-.97,-.72,.05);p.to[outer]=[side,-.6,.3]
+     p.at[1-outer]=side>0?[-.1,.3,.27]:[.16,.24,.4];p.to[1-outer]=[-side,-.5,.1];p.soft=.08;return p}
+   // k runs from standing on all fours in front (0) to lying in it (1): hands take the edge, the hips swing up, the feet follow.
+   const climb=(k,t)=>{const S1=x=>apeEase(x),h=S1((k-.36)/.42),rise=S1((k-.2)/.36),a=seat();g.position.copy(p0).lerp(W.copy(a),h);g.position.y=p0.y+(a.y-p0.y)*rise+.2*Math.sin(Math.PI*rise)*(1-h*.4)
+     const st=Z.stand,end=lie(t),p=apeMix(st,end,h);p.y=st.y+(end.y-st.y)*h
+     for(let i=0;i<4;i++){const f=Z.ground[i],w0=local(g,f.x,f.y,f.z),e=i%2?1:-1
+       if(i<2){const rim=here(U+e*.3,.96,.04),x=S1(k/.3),y=S1((k-.66)/.34),b=Math.sin(Math.PI*y),o=Math.sin(Math.PI*x);p.at[i]=lerp(lerp(w0,rim,x),end.at[i],y);p.at[i][0]+=e*(.24*b+.3*o);p.at[i][2]+=.12*b;p.to[i]=lerp(lerp(st.to[i],[e,.4,.1],S1(k/.15)),end.to[i],y)}
+       else{const y=S1((k-(i>2?.25:.19))/.44);const over=here(U+e*.15*s,1.02,.17);p.at[i]=y<.5?lerp(w0,over,S1(y*2)):lerp(over,end.at[i],S1(y*2-1))}}
+     p.soft=.08*S1(k/.12);apePose(g,p)}
+   const ready=()=>{p0.copy(g.position);Z.stand=apeStride(g,u.ph||0);const q=g.quaternion,s=g.scale.x;Z.ground=Z.stand.at.map(a=>new V(...a).multiplyScalar(s).applyQuaternion(q).add(g.position))}
+   Z.start=()=>{Z.stage='go';Z.W={pts:[...there(),front],i:0,yaw:0,from:u.pose}}
+   Z.run=(t,dt,stay)=>{
+     if(!Z.stage)return false
+     if(Z.stage==='go'||Z.stage==='back'){if(move(g,Z.W,null,dt)){if(Z.stage==='back'){Z.stage=null;return false}ready();Z.stage='in';Z.k=0}return true}
+     if(Z.stage==='in'){Z.k=Math.min(1,Z.k+dt/4.6);if(Z.k>.45&&!Z.in){Z.in=true;ham.want+=side>0?.6:.4;ham.speed-=side>0?.42:.28}climb(Z.k,t);if(Z.k===1){Z.stage='rest';Z.rest=0}}
+     else if(Z.stage==='rest'){Z.rest+=dt;g.position.copy(seat());apePose(g,lie(t));if(!stay){Z.stage='out';Z.k=1}}
+     else{Z.k=Math.max(0,Z.k-dt/4.6);if(Z.k<.55&&Z.in){Z.in=false;ham.want-=side>0?.6:.4;ham.speed+=side>0?.3:.2}climb(Z.k,t);if(!Z.k){g.position.copy(p0);const h=home();Z.stage='back';Z.W={pts:h.pts,i:0,yaw:h.yaw,from:u.pose}}}
+     // They look about, and now and then at each other.
+     const near=Math.sin(t*.21+side*.8)>.45,k=Z.stage==='rest'?1:0;look(u,k*(.42+.05*Math.sin(t*.5)),k*(near?-side*.85:.25*Math.sin(t*.29+side)),Math.min(1,dt*1.8));u.jaw.rotation.x+=(.02-u.jaw.rotation.x)*Math.min(1,dt*4)
+     return true}
+   return Z}
  // Karen and her stick. One round: into the hole, work it about, draw it out, lick it clean.
  actor(()=>{const [x,z]=seat(0,0),g=orangutanActor(x,z,face(0,0),1,'female');g.userData.name='Karen';g.userData.stick=limb(g,0,0,0,q=>{let a=[0,0,0];for(const b of [[.012,.14,0],[.018,.3,.006],[.008,.44,.004],[-.012,.56,-.006]]){L(q,'#7d5b36',a,b,.0058-.0016*b[1]);a=b}});return g},g=>{
    const u=g.userData,up=new V(0,1,0),dir=new V(),mouth=new V();let t0=0,leave=55+Math.random()*50,W=null,S={k:1,from:null},hole=0,carry=0,gaze=0,hx=.03,hy=.52
@@ -13607,10 +13657,14 @@ function orangGroup(){
  // Labu, the big young male: he leans on the mound and watches, and goes where she goes.
  actor(()=>{const [x,z]=seat(0,1),g=orangutanActor(x,z,face(0,1),1.17,'male');g.userData.name='Labu';return g},g=>{
    const u=g.userData;let m=0,W=null,S={k:1,from:null},wait=0,idle=0,mode=0,next=9,mix=1,was=null
-   duo.labu=true
+   duo.labu=true;let due=60+Math.random()*50
+   const lounge=duo.he=lounger(g,1,()=>[...(m?[[37.9,238.4]]:[]),[33.1,238.4],[32,238.7]],()=>({pts:[[32,238.7],[33.1,238.4],...(m?[[37.9,238.4]]:[]),seat(m,1)],yaw:face(m,1)}))
    const rest=(m,mode)=>{const p=apeSit(.1),z=local(g,from[m][0],0,from[m][1])[2];if(mode<2){p.at[1]=[.14,.55,z-.17];p.to[1]=[1,-.35,-.1]}if(mode===1){p.at[0]=[-.1,.62,z-.15];p.to[0]=[-1,-.3,-.1]}if(mode===2)p.at[0]=[-.1,.4,.44];return p}
    return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight()
+     ham.step(dt)
+     if(lounge.stage){const she=duo.she;if(lounge.run(t,dt,!!she.stage||!night&&she.done!==1&&lounge.rest<60))return;S={k:0,from:u.pose};mix=1;due=200+Math.random()*160;duo.labu=true;return}
      if(W){if(move(g,W,null,dt)){W=null;m=1-m;S={k:0,from:u.pose}}return}
+     if((due-=dt)<0&&!night&&duo.labu&&duo.m===m&&S.k>=1){duo.labu=false;duo.she.done=0;lounge.rest=0;lounge.start();return}
      if(duo.m!==m&&!duo.labu){wait+=dt;if(wait>4){wait=0;W={...trip(m,1),from:u.pose};return}}
      else if(S.k>=1&&duo.m===m)duo.labu=true
      if((next-=dt)<=0&&S.k>=1){next=8+Math.random()*14;was=u.pose;mix=0;mode=night?0:Math.floor(Math.random()*3)}
@@ -13641,10 +13695,16 @@ function orangGroup(){
      climb.at[0]=rope(R.x+step(.2,0),.012);climb.at[1]=rope(R.x+step(.2,.5),.012);climb.at[2]=rope(R.x+step(-.16,.25),.02);climb.at[3]=rope(R.x+step(-.16,.75),.02);climb.to=[[-1,-.6,0],[1,-.6,0],[-1,.1,.6],[1,.1,.6]]
      const p=apeMix(hang,climb,k);p.at[1]=lerp(rope(X,.012),climb.at[1],k);apePose(g,p);look(u,night?.3:-.1+.5*k*-1,(1-k)*.7*Math.sin(t*.45+1),Math.min(1,dt*3));u.jaw.rotation.x=.06*(1-k);Object.assign(u,{along:at,climbing:k})}})
  // Aisha in the grass: she looks about, and now and then picks a blade to chew.
- actor(()=>{const g=orangutanActor(30.6,238.6,.5,.93,'female');g.userData.name='Aisha';return g},g=>{
-   const u=g.userData;let next=6+Math.random()*12,f=-1;return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight();if(f<0&&!night&&(next-=dt)<0)f=0;if(f>=0&&(f+=dt)>7){f=-1;next=14+Math.random()*30}
+ actor(()=>{const g=orangutanActor(26.9,239.1,.5,.93,'female');g.userData.name='Aisha';return g},g=>{
+   const u=g.userData,spot=[g.position.x,g.position.z],yaw=g.rotation.y;let next=6+Math.random()*12,f=-1,wait=8,back=1,was=null
+   const lounge=duo.she=lounger(g,-1,()=>[[28.6,239]],()=>({pts:[[28.6,239],spot],yaw}))
+   return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight()
+     if(lounge.stage){if(lounge.run(t,dt,!night&&lounge.rest<lounge.long))return;lounge.done=1;back=0;was=u.pose;return}
+     // He waits for her to come to him.
+     if(duo.he.stage==='rest'&&!lounge.done&&f<0&&back>=1&&!night){if((wait-=dt)<0){wait=6+Math.random()*9;lounge.long=70+Math.random()*60;lounge.rest=0;lounge.start();return}}
+     if(f<0&&!night&&(next-=dt)<0)f=0;if(f>=0&&(f+=dt)>7){f=-1;next=14+Math.random()*30}
      const k=(x,y)=>f<0?0:apeEase((f-x)/(y-x)),down=k(.2,1.6)*(1-k(2.3,3.8)),eat=k(2.3,3.8)*(1-k(5.4,6.8)),p=apeSit(.05+.28*down+(night?.1:0)+.01*Math.sin(t*1.2));u.head.updateMatrix()
-     const m=new V(0,-.03,.17).applyMatrix4(u.head.matrix).applyQuaternion(u.body.quaternion).add(u.body.position);p.at[1]=lerp(lerp(p.at[1],[.2,.04,.52],down),[m.x+.03,m.y,m.z+.01],eat);p.at[0]=[-.27,.045,.3];p.to[0]=[-1,.2,-.6];apePose(g,p)
+     const m=new V(0,-.03,.17).applyMatrix4(u.head.matrix).applyQuaternion(u.body.quaternion).add(u.body.position);p.at[1]=lerp(lerp(p.at[1],[.2,.04,.52],down),[m.x+.03,m.y,m.z+.01],eat);p.at[0]=[-.27,.045,.3];p.to[0]=[-1,.2,-.6];back=Math.min(1,back+dt/1.2);apePose(g,back<1?apeSwing(was,p,apeEase(back)):p)
      look(u,night?.45:.12+.25*down,night?0:(1-down-eat)*.8*Math.sin(t*.27+a.seed),Math.min(1,dt*2));u.jaw.rotation.x+=((f>4&&f<13?.1+.09*Math.sin(t*7):.02)-u.jaw.rotation.x)*Math.min(1,dt*8)}})
  for(const a of ACTORS)if(a.g.userData.species==='Sumatran orangutan')a.far=85
 }

@@ -3602,11 +3602,8 @@ function orangYard(){
  // The three clusters: poles lean across one another like dropped pick-up sticks.
  const tops=[];ORANG_POLES.forEach(([x,z],c)=>{for(let i=0;i<7;i++){const a=i*.9+c+rr(-.2,.2),r=rr(1.5,2.4),l=rr(1.2,2.4),h=rr(4.8,7),X=x+S(a)*r,Z=z+C(a)*r,U=x-S(a+.35)*l,W=z-C(a+.35)*l;pole([X,H(X,Z)-.3,Z],[U,H(x,z)+h,W],.075);if(i%2===0)tops.push([U,H(x,z)+h-.4,W]);if(first)EarthMotion.addPackSolid(trailSolids,X,Z,.1,H(X,Z)-.4,H(X,Z)+1.5)}})
  for(const [a,b,sag] of [[0,5,1.2],[3,4,1.6],[4,8,.7],[5,10,.8],[7,9,.6],[1,2,.4],[6,11,.9]])line(tops[a],tops[b],sag)
- // A canvas hammock slung by the back clusters.
- {const y=H(37,221.3)+2.1,W=(u,v)=>[36+2.1*u,y+.75*((2*u-1)**2)*.8+.16*(2*v-1)**2,220.7+1.25*v],pos=[],idx=[],uv=[];for(let i=0;i<=8;i++)for(let j=0;j<=4;j++){pos.push(...W(i/8,j/4));uv.push(i/8,j/4)}for(let i=0;i<8;i++)for(let j=0;j<4;j++){const q=i*5+j;idx.push(q,q+1,q+5,q+1,q+6,q+5)}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();add(scene,g,'#c9c1ab',0,0,0,1,1,1)
-   for(const [u,x] of [[0,35.1],[1,39]])for(const v of [0,1]){const q=W(u,v);L(scene,rope,q,[x,y+1.5,221.2],.016)}
-   for(const x of [35.1,39])L(scene,'#a39a88',[x,H(x,221.2)-.3,221.2],[x+.1,y+1.75,221.2],.09)}
+ // The gray posts that carry the canvas hammock (life.js hangs it), with a rope to each corner.
+ {const K=ORANG_HAMMOCK;for(const e of [-1,1])for(const v of [-1,1]){const [x,y,z]=hammockAt(e,v,0,0),X=K.x+e*(v<0?1.62:1.78),Z=K.z+v*(v<0?1.05:.86),h=v<0?2.5:1.75,at=[X+e*.05,H(X,Z)+h-.25,Z];L(scene,v<0?'#a7a196':'#958e80',[X-e*.06,H(X,Z)-.3,Z],[X+e*.07,H(X,Z)+h,Z],.085);L(scene,'#8b8678',[X+e*.03,H(X,Z)+h*.6,Z],[X+e*.28,H(X,Z)+h*.6+.5,Z+v*.12],.04);L(scene,'#5e6258',[x,y,z],at,.012);B(scene,rope,...at,.1,.04,.1)}}
  // Indah's frame near the glass, with the rope that climbs away to a third pole.
  {const {x,z}=ORANG_ROPE,g=H(x,z),e=6.2;for(const s of [-1,1])pole([x+s*orangPole(-.3),g-.3,z-.02],[x+s*orangPole(e),g+e,z-.02-s*.09],.055)
    const X=x+4.3;pole([X+.5,H(X+.5,z)-.3,z],[X-.25,g+5.6,z],.06);let c=null;for(let i=0;i<=26;i++){const q=x-1.24+i*(4.24+1.24)/26,d=[q,orangRope(q),z];if(c)L(scene,rope,c,d,.019);c=d}

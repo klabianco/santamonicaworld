@@ -14470,3 +14470,99 @@ function orbWeavers(){
  })
 }
 AREA_HOOKS.push([167,455.8,orbWeavers])
+// Leafcutter ants in Spineless Marvels: a trail along a branch, empty-jawed ants going out and green sails coming home.
+// Sources and guesses are in habitats/leafcutter-ant.md. Metres; an ant faces +z with its feet at y=0.
+const ANT_CASE={x:168.3,z:446.64,a:.08,y:87.6,wide:1.5,deep:.44,low:.86,top:2.28}
+const ANT_LEGS=[[.0011,.7],[.0001,0],[-.0009,-.75]] // along the thorax, and which way each pair reaches
+const ANT_PATH=[[-1.3,1.06,.17],[-1.13,1.17,.2],[-.72,1.33,.24],[-.2,1.31,.265],[.28,1.4,.265],[.72,1.55,.24],[1.02,1.62,.2],[1.17,1.66,.17]]
+function antParts(){
+ const make=f=>{const keep=parts.splice(0),g=new T.Group();f(g);bake(g);parts.push(...keep);return g.children.find(c=>c.isMesh).geometry},rust='#8c3d1c',dark='#552411'
+ const body=make(g=>{
+   mammalContour(g,rust,[[-.0013,.003,0,0],[-.0011,.003,.0004,.0005],[-.0002,.0031,.00055,.0007],[.0008,.0034,.00075,.0009],[.0015,.0035,.0004,.0005],[.0017,.0035,0,0]],true)
+   B(g,rust,0,.0029,-.0016,.0003,.0005,.0004,round);B(g,'#743016',0,.0028,-.0031,.00105,.001,.0014,round)
+   for(const s of [-1,1]){B(g,rust,s*.00055,.0037,.0025,.00085,.00085,.0011,round);B(g,'#1d120e',s*.0011,.0038,.0031,.0002,.00022,.00022,round);L(g,dark,[s*.0004,.0033,.0034],[s*.0001,.003,.0043],.00022,cone)
+     L(g,dark,[s*.0003,.0041,.0009],[s*.0006,.0051,.0004],.00013,cone);L(g,dark,[s*.0002,.0034,-.0008],[s*.0005,.0042,-.0014],.00011,cone)
+     L(g,dark,[s*.0005,.0037,.0034],[s*.0018,.0041,.0045],.00012);L(g,dark,[s*.0018,.0041,.0045],[s*.0021,.0022,.0066],.0001)}})
+ const leg=make(g=>{L(g,rust,[0,0,0],[.0034,.0027,0],.00021);L(g,dark,[.0034,.0027,0],[.006,-.0014,0],.00016);L(g,dark,[.006,-.0014,0],[.0071,-.0026,0],.0001)})
+ // A cut piece: one smooth leaf edge, one round nibbled edge, held by its corner.
+ const sail=make(g=>{const p=[],n=[],ix=[],N=22;for(const s of [1,-1]){const o=p.length/3;p.push(0,.004,-.002);n.push(s,0,0);for(let i=0;i<=N;i++){const q=i/N,e=q<.36?0:.00035*(i%2),r=q<.36?0:1,a=Math.PI*(q-.36)/.64;let y,z;if(!r){const k=q/.36;y=.0005+.0145*k;z=.0012-.0105*k-.0012*Math.sin(Math.PI*k)}else{const c=[.00775,-.00405],R=.009-e,t=2.196-a;y=c[0]+Math.sin(t)*R;z=c[1]+Math.cos(t)*R}
+     p.push(s*.00012+.0012*Math.sin(y*260),y,z);n.push(s,0,0)}for(let i=1;i<=N;i++)s>0?ix.push(o,o+i,o+i+1):ix.push(o,o+i+1,o+i)}
+   const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setAttribute('normal',new T.Float32BufferAttribute(n,3));o.setAttribute('uv',new T.Float32BufferAttribute(new Array(p.length/3*2).fill(0),2));o.setIndex(ix);add(g,o,'#ffffff',0,0,0,1,1,1)})
+ return {body,leg,sail}
+}
+// Lays out one ant's legs from its body matrix: put(j,matrix) is called for the six legs, which step as two tripods.
+function antRig(){
+ const M=new T.Matrix4(),E=new T.Euler(0,0,0,'YXZ')
+ return (W,phase,go,put)=>{for(let j=0;j<6;j++){const s=j%2?1:-1,[z,yaw]=ANT_LEGS[j>>1],p=(phase+((j>>1)+(j%2))%2*.5)%1,back=p<.6,w=back?.5-p/.6:-.5+(p-.6)/.4
+   E.set(0,(s>0?-yaw:Math.PI+yaw)-s*w*.75*go,back?0:.22*go*Math.sin((p-.6)/.4*Math.PI));put(j,M.makeRotationFromEuler(E).setPosition(s*.0005,.0026,z).premultiply(W))}}
+}
+function leafcutterActor(x,y,z,a){const g=group(scene,x,y,z,a),q=antParts(),m=new T.MeshLambertMaterial({vertexColors:true}),I=new T.Matrix4(),put=(o,W,mat=m)=>{const e=new T.Mesh(o,mat);W.decompose(e.position,e.quaternion,e.scale);g.add(e);return e};put(q.body,I);antRig()(I,.2,.6,(j,W)=>put(q.leg,W));put(q.sail,new T.Matrix4().makeTranslation(0,.0033,.0036),new T.MeshLambertMaterial({color:'#5f9c33',side:T.DoubleSide}));g.userData.species='Leafcutter ant';return g}
+function antTrail(){
+ const curve=new T.CatmullRomCurve3(ANT_PATH.map(p=>new V(...p)),false,'centripetal'),L=curve.getLength(),n=240,at=[]
+ for(let i=0;i<=n;i++){const p=curve.getPointAt(i/n),d=curve.getTangentAt(i/n),side=new V().crossVectors(d,new V(0,1,0)).normalize(),up=new V().crossVectors(side,d);at.push({p,d,side,up,r:.0215+.0012*Math.sin(i*.31)+.0008*Math.sin(i*.83)})}
+ return {L,n,at}
+}
+// Broad leaves being cut up: middle, turn, size, then bites round the edge as [place round the leaf 0-1, radius].
+const ANT_LEAVES=[{p:[.86,1.77,.31],r:[.25,-.35,.5],s:.15,bites:[[.2,.011],[.245,.012],[.29,.011],[.62,.012]]},{p:[1.12,1.44,.33],r:[-.1,-.5,-.6],s:.14,bites:[[.7,.012],[.745,.011],[.3,.011]]}]
+function antLeafEdge(o,q){const a=q*tau,k=(1-Math.cos(a))/2;return [Math.sin(a)*o.s*.27*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(k,.85))),.35)*(1.05-.35*k),(k-.5)*o.s]}
+function antCase(first){
+ const {x,y,z,a,wide:w,deep:d,low,top}=ANT_CASE,g=group(scene,x,y,z,a),green=['#5f9c33','#4b8429','#77b03f','#3f7224']
+ Q(g,'#25352b',0,(low+top)/2,.03,w*2,top-low,.04);for(let i=0;i<44;i++){const u=-1.4+2.8*((i*.7549)%1),h=low+.12+(top-low-.25)*((i*.5698+.2)%1);B(g,['#2f4634','#2b4030','#34503a'][i%3],u,h,.052,.05,.13+.04*Math.sin(i),.003,round).rotation.z=1.4*Math.sin(i*1.9)};for(const e of [-1,1]){Q(g,'#26342b',e*(w-.004),(low+top)/2,d/2,.012,top-low,d);Q(g,'#936f44',e*(w+.035),(low+top)/2,d/2,.07,top-low+.14,d+.03)}
+ for(const h of [low-.035,top+.035])Q(g,'#936f44',0,h,d/2,w*2+.14,.07,d+.03);Q(g,'#cda274',0,low+.005,d+.02,w*2+.14,.02,.05);Q(g,'#264239',0,(low-.07)/2-.06,d/2-.04,w*2+.02,low+.05,d-.08);Q(g,'#fff1a8',0,top-.006,d-.06,w*2-.12,.01,.04)
+ Q(g,'#5a4430',0,low+.035,d/2,w*2-.02,.07,d-.02)
+ // Forest floor, and the nest mound with its way in.
+ for(let i=0;i<60;i++){const u=-1.42+2.84*((i*.7549)%1),v=.08+.3*((i*.5698)%1);B(g,['#7b5a35','#8c6b41','#5d6b32','#6b4a2b'][i%4],u,low+.074,v,.03,.003,.014,round).rotation.y=i*2.1}
+ for(const [u,h,v,r,k] of [[-1.3,low+.05,.21,.21,'#6d4e33'],[-1.2,low+.03,.27,.15,'#765639'],[-1.38,low+.03,.29,.13,'#5f432c']])B(g,k,u,h,v,r,r*1.02,r*.72,round)
+ for(let i=0;i<46;i++){const q=i*2.4,k=Math.sqrt((i+.5)/46);B(g,['#7f5e40','#6a4b30','#8b6a49'][i%3],-1.27+Math.cos(q)*k*.24,low+.05+.2*Math.sqrt(Math.max(0,1-k*k)),.24+Math.sin(q)*k*.13,.012,.009,.012,round)}
+ const {at,n}=antTrail()
+ {const pos=[],nor=[],ix=[],S=16;for(let i=0;i<=n;i+=2)for(let j=0;j<S;j++){const p=at[i],q=j/S*tau,e=p.up.clone().multiplyScalar(Math.cos(q)).addScaledVector(p.side,Math.sin(q));nor.push(e.x,e.y,e.z);e.multiplyScalar(p.r).add(p.p);pos.push(e.x,e.y,e.z);if(i<n){const o=i/2*S,k=(j+1)%S;ix.push(o+j,o+j+S,o+k,o+k,o+j+S,o+k+S)}}
+  const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('normal',new T.Float32BufferAttribute(nor,3));G.setAttribute('uv',new T.Float32BufferAttribute(new Array(pos.length/3*2).fill(0),2));G.setIndex(ix);add(g,G,'#6f5a3c',0,0,0,1,1,1)
+  // Lichen on the shaded underside, clear of the trail.
+  for(let i=0;i<34;i++){const p=at[24+i*6],q=2+1.6*((i*.618)%1),e=p.up.clone().multiplyScalar(Math.cos(q)).addScaledVector(p.side,Math.sin(q)).multiplyScalar(p.r-.001).add(p.p);B(g,['#7d8a55','#5a4a31','#8a7a52'][i%3],e.x,e.y,e.z,.012,.004,.008,round)}}
+ {const p=at.find(q=>Math.hypot((q.p.x+1.3)/.21,(q.p.y-low-.05)/.214,(q.p.z-.21)/.151)>1);const o=B(g,'#1a120c',p.p.x,p.p.y,p.p.z,.04,.04,.012,round);o.quaternion.setFromUnitVectors(new V(0,0,1),p.d)}
+ // The plant at the other end: a trunk that hides the branch's end, and its leaves.
+ L(g,'#6b5636',[1.2,low+.04,.15],[1.19,1.6,.155],.048);L(g,'#6b5636',[1.19,1.6,.155],[1.14,1.95,.15],.043);L(g,'#6b5636',[1.14,1.95,.15],[1.05,top-.02,.16],.028)
+ const leaf=(o,k)=>{const pts=[],N=72;for(let i=0;i<N;i++){let [X,Y]=antLeafEdge(o,i/N);for(const [q,r] of o.bites||[]){const [cx,cy]=antLeafEdge(o,q),dd=Math.hypot(X-cx,Y-cy);if(dd<r){const l=Math.hypot(cx,cy)||1,ex=cx-cx/l*r*1.5,ey=cy-cy/l*r*1.5,m=1-dd*dd/(r*r);X+=(ex-X)*m*.8;Y+=(ey-Y)*m*.8}}pts.push(new T.Vector2(X,Y))}
+   const G=new T.ShapeGeometry(new T.Shape(pts)),P=G.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,0);const back=G.clone();back.index.array.reverse();const m=add(g,G,k,...o.p,1,1,1),m2=add(g,back,'#7fae58',...o.p,1,1,1);for(const q of [m,m2])q.rotation.set(...o.r);return m}
+ for(const [i,o] of ANT_LEAVES.entries()){leaf(o,green[i]);const base=new V(0,-o.s/2,0).applyEuler(new T.Euler(...o.r)).add(new V(...o.p)),tip=new V(0,o.s*.4,.0008).applyEuler(new T.Euler(...o.r)).add(new V(...o.p));L(g,'#9cc466',base.toArray(),tip.toArray(),.0011);L(g,'#6f8a3f',base.toArray(),[1.15,base.y-.05,.17],.003)}
+ for(let i=0;i<34;i++){const q=i*2.4,h=1.1+i*.034,r=.1+.06*Math.abs(Math.sin(i*1.7)),u=Math.min(1.4,1.16+Math.cos(q)*r),v=Math.max(.07,Math.min(.34,.16+Math.sin(q)*r)),o={p:[u,Math.min(top-.1,h),v],r:[.4*Math.sin(i*1.3),.7*Math.sin(i*2.1),2.2*Math.sin(i*1.1)],s:.13+.04*Math.sin(i*.7)};if(Math.abs(o.p[1]-1.62)<.1&&u<1.12||ANT_LEAVES.some(c=>Math.hypot(c.p[0]-u,c.p[1]-o.p[1])<.12&&v>.2))continue;leaf(o,green[i%4]);L(g,'#6f8a3f',o.p,[1.17,o.p[1]-.05,.155],.0025)}
+ // Leaves right in front of the join, so the ants come and go behind them.
+ for(const [u,h,v,t] of [[1.15,1.7,.235,.5],[1.18,1.62,.24,-1.1],[1.11,1.735,.215,1.4]])leaf({p:[u,h,v],r:[-.1,-.15,t],s:.15},green[2])
+ if(first){const c=Math.cos(a),s=Math.sin(a),to=(u,v)=>[x+u*c+v*s,z-u*s+v*c],q=[to(-w-.07,0),to(-w-.07,d),to(w+.07,d),to(w+.07,0)];for(let i=1;i<4;i++)EarthMotion.wall(trailSolids,...q[i-1],...q[i],y-.4,y+top)}
+}
+function leafcutters(){
+ antCase(!leafcutters.built);leafcutters.built=true
+ const {L,n,at}=antTrail(),K=ANT_CASE,rr=(p,q)=>p+Math.random()*(q-p),lanes=[[],[]],OUT=54,HOME=60,riders=9,cut=ANT_LEAVES.flatMap((o,i)=>o.bites.map(b=>({o,b,ph:rr(0,6)}))),hue=['#6fae38','#5f9c33','#8cc04a','#4f8a2c','#7db844']
+ // Lane 0 leaves the nest, lane 1 carries home. Each list runs from the leader back.
+ for(let i=0;i<OUT;i++)lanes[0].push({s:L-(i+rr(.2,.8))*L/OUT});for(let i=0;i<HOME;i++)lanes[1].push({s:(i+rr(.2,.8))*L/HOME})
+ const ants=lanes.flatMap((l,k)=>l.map(o=>Object.assign(o,{k,size:rr(.92,1.2),v:0,ph:rr(0,1),off:rr(-.16,.16),pace:rr(.85,1.15),stop:0,next:rr(3,30),swing:rr(0,6),leaf:rr(.75,1.15)*(Math.random()<.12?.7:1),roll:rr(-.45,.45),yaw:rr(-.5,.5),hue:Math.floor(rr(0,5)),rider:false})))
+ for(const i of [7,31])lanes[0][i].size=1.65;for(let i=0;i<riders;i++)lanes[1][3+i*6].rider=true
+ let body,leg,sail
+ const one=actor(()=>{const g=group(scene,K.x,K.y,K.z,K.a),q=antParts(),mat=new T.MeshLambertMaterial({vertexColors:true,emissive:'#1f130c'}),total=ants.length+riders+cut.length,mk=(o,c,m)=>{const e=new T.InstancedMesh(o,m,c);e.frustumCulled=false;e.castShadow=false;e.raycast=()=>{};g.add(e);return e}
+   body=mk(q.body,total,mat);leg=mk(q.leg,total*6,mat);sail=mk(q.sail,ants.length,new T.MeshLambertMaterial({emissive:'#16240c',side:T.DoubleSide}));const c=new T.Color();ants.forEach((o,i)=>sail.setColorAt(i,c.set(hue[o.hue])))
+   Object.assign(g.userData,{species:'leafcutter ants',ants,lanes,body,leg,sail,L});return g},()=>{
+   const rig=antRig(),W=new T.Matrix4(),M=new T.Matrix4(),X=new V(),Y=new V(),Z=new V(),P=new V(),sc=new V(),E=new T.Euler(0,0,0,'YXZ'),none=new T.Matrix4().makeScale(0,0,0)
+   const put=(i,phase,go)=>{body.setMatrixAt(i,W);rig(W,phase,go,(j,m)=>leg.setMatrixAt(i*6+j,m))}
+   return (a,t,dt)=>{dt=Math.min(dt,.05)
+     lanes.forEach((lane,k)=>{lane.forEach((o,i)=>{
+       // Keep a body's length behind the ant in front; stop now and then to feel about.
+       const lead=lane[i-1],gap=lead?Math.abs(lead.s-o.s)-.0095*(o.size+lead.size)/2-(k?.007:.002):9
+       if(o.stop>0)o.stop-=dt;else if((o.next-=dt)<0){o.stop=rr(.3,1.3);o.next=rr(8,40)}
+       const want=o.stop>0?0:Math.min((k?.021:.031)*o.pace,Math.max(0,gap*3));o.v+=Math.max(-dt*.2,Math.min(dt*.06,want-o.v));const step=Math.min(o.v*dt,Math.max(0,gap));o.s+=k?-step:step;o.ph+=step/(.0085*o.size)})
+       // At the end of the branch, out of sight, the leader changes lanes: it picks up a leaf, or leaves it in the nest.
+       const o=lane[0],other=lanes[1-k],last=other[other.length-1];if(o&&(k?o.s<=.002:o.s>=L-.002)&&(!last||(k?last.s>.024:last.s<L-.026))){lane.shift();o.k=1-k;o.v=.01;o.s=k?0:L;other.push(o)}})
+     let ride=ants.length
+     ants.forEach((o,i)=>{
+       const f=Math.max(0,Math.min(n-.001,o.s/L*n)),j=Math.floor(f),m=f-j,p=at[j],q=at[j+1]
+       o.lane=(o.lane??(o.k?.12:.78))+((o.k?.12:.78)-(o.lane??0))*Math.min(1,dt*3);const b=o.lane+o.off+.05*Math.sin(o.s*37+o.swing),c=Math.cos(b),s=Math.sin(b),r=p.r+(q.r-p.r)*m
+       Y.copy(p.up).lerp(q.up,m).multiplyScalar(c).addScaledVector(p.side,s).normalize();Z.copy(p.d).lerp(q.d,m).multiplyScalar(o.k?-1:1);Z.addScaledVector(Y,-Z.dot(Y)).normalize();X.crossVectors(Y,Z)
+       P.copy(p.p).lerp(q.p,m).addScaledVector(Y,r);W.makeBasis(X,Y,Z).scale(sc.setScalar(o.size)).setPosition(P);const go=Math.min(1,o.v/.008);put(i,((o.ph%1)+1)%1,go)
+       if(o.k){E.set(-.12+.05*Math.sin(t*2.1+o.swing),o.yaw,o.roll+.07*Math.sin(t*1.7+o.swing)+.05*go*Math.sin(o.ph*tau));M.makeRotationFromEuler(E).scale(sc.setScalar(o.leaf)).setPosition(0,.0033,.0036).premultiply(W);sail.setMatrixAt(i,M)}else sail.setMatrixAt(i,none)
+       // The smallest sisters ride home on the leaves.
+       if(o.rider){if(o.k){X.setFromMatrixColumn(M,0);const len=X.length();X.setFromMatrixColumn(M,0).normalize();Y.setFromMatrixColumn(M,1).normalize();Z.setFromMatrixColumn(M,2).normalize();P.set(.0002+.0012*Math.sin(.0115*260),.0115,-.0045).applyMatrix4(M);const e=.35*Math.sin(t*.5+o.swing);Z.multiplyScalar(-Math.cos(e)).addScaledVector(Y,Math.sin(e)).normalize();Y.crossVectors(Z,X);W.makeBasis(Y,X,Z).scale(sc.setScalar(.42)).setPosition(P);put(ride++,.2,.1*Math.abs(Math.sin(t*.9+o.swing)))}else{W.copy(none);put(ride++,0,0)}}})
+     // Cutters stand astride the edge and saw, rocking on the spot.
+     cut.forEach(({o,b,ph},i)=>{const [cx,cy]=antLeafEdge(o,b[0]),l=Math.hypot(cx,cy),k=1-b[1]*2.05/l,e=Math.atan2(cy,cx)+.9+.12*Math.sin(t*.35+ph);E.set(...o.r,'XYZ');M.makeRotationFromEuler(E).setPosition(...o.p);E.set(0,0,0,'YXZ')
+       Z.set(Math.cos(e),Math.sin(e),0);Y.set(0,0,1);X.crossVectors(Y,Z);P.set(cx*k,cy*k,.0004).addScaledVector(Z,-.002+.0004*Math.sin(t*2.6+ph));W.makeBasis(X,Y,Z).scale(sc.setScalar(1.15)).setPosition(P).premultiply(M);put(ants.length+riders+i,.2,.15*Math.sin(t*2.6+ph))})
+     for(const m of [body,leg,sail])m.instanceMatrix.needsUpdate=true}});one.far=11;return one
+}
+AREA_HOOKS.push([168,446.7,leafcutters])

@@ -1142,5 +1142,19 @@
     "tests": [
       "zoo-orb-weavers.cjs"
     ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Spineless Marvels",
+    "species": "Leafcutter ant",
+    "variants": [
+      "Leafcutter ant"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/friends-of-the-forest",
+    "date": "2023-06-28",
+    "notes": "The story says visitors on the top floor can watch them harvest and carry leaves; its photos guided the model. The case, its place, the numbers and the speeds are estimates.",
+    "tests": [
+      "zoo-leafcutters.cjs"
+    ]
   }
 ]

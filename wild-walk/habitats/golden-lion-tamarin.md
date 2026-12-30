@@ -1,6 +1,6 @@
 # Golden lion tamarins
 
-A pair lives in three small trees just inside Parker Aviary's south mesh. They run along the branches, leap between them, reach into bromeliads and eat what they find, and groom each other, changing places halfway. Before, three single tamarins slid along separate floating sticks 14–22 m from the nearest path.
+A pair, Penny and Milo, lives in three small trees just inside Parker Aviary's south mesh. They run along the branches, leap between them, reach into bromeliads and eat what they find, and groom each other, changing places halfway. Before, three single tamarins slid along separate floating sticks 14–22 m from the nearest path.
 
 ## Verified
 
@@ -11,17 +11,31 @@ All from the [Smithsonian's National Zoo species page](https://nationalzoo.si.ed
 - "Golden lion tamarins groom much like other primates."
 - 15–25 cm long with a tail of 32–40 cm. The model was already that size.
 
-## Partly verified
+From the San Diego Zoo's own story [Park It at Parker](https://sandiegozoowildlifealliance.org/story-hub/zoonooz/park-it-at-parker) (undated in the text, read in full 2026-12-29; an earlier pass could only see a search summary):
 
-- That San Diego keeps a pair in Parker Aviary. A search summary of the zoo's own article "Park It at Parker" says so, but the article itself could not be opened.
+- "Last spring, a pair of golden lion tamarins, Penny and Milo, were added to the lushly forested aviary." Photo caption: "The darker-tailed tamarin is Penny. Milo's tail is more golden."
+- They go "dashing through the treetops, scampering across vines over the walkway".
+- "the tamarins have scent marked their nest box, and it's a cozy, safe place for them to sleep. But sometimes the monkeys like to dillydally and stay out 'late'".
+
+### 2026-12-29: tails, a vine and the nest box
+
+- Before: both tails were the same colour, there was no vine, and the pair stayed out all night.
+- Now Penny's tail is dark and Milo's golden. A sagging vine joins two of the trees and they dash along it. At dusk each goes in through the round door of a nest box, and on about six evenings in ten one of them stays out a few minutes longer. In the morning each looks out of the door before it comes out.
+- Checked with `tests/zoo-display.cjs`: three days for each of three random sequences.
 
 ## Estimated
 
+- That Penny and Milo are still there. The story is several years old.
+- The nest box in the visible trees. The story says they are called in, so the real one is probably in a holding area behind the scenes.
+- The hour they turn in, how often one is late and by how much, the look out of the door, and the exact tail colours.
 - Where in the aviary they live, and the trees, branches and bromeliads. They are by the south mesh because no path in the walk goes inside the aviary.
 - Speeds, leap heights, how long each activity lasts, and the poses.
 
 ## Not shown
 
+- Keepers calling them in with grapes, blueberries and worms.
+- Scent-marking the box.
+- Vines over the walkway: no path in our map goes inside the aviary.
 - The midday nap and the calls the Smithsonian page describes.
 
 ## Checked

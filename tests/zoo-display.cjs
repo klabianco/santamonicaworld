@@ -12,11 +12,11 @@ const life=read('life')
 const rig=vm.runInNewContext([
  section(read('walk'),'let seed=','function animal('),
  section(life,'const ACTORS=','function dropActors('),
- 'const wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d))',
+ 'let hour=10;function habitatClock(){return {hour,month:11}}','const wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d))',
  section(life,'function peafowlActor(','function peaDark('),
  section(life,'const OWL_BLUFF=','function squirrelActor('),
  section(read('areas'),'const tamarinTailPath=','// Parker Aviary ('),
- '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,owlBluff,tamarinActor,tamarinTailPath,tamarinTrees,TAMARIN_BRANCH})'
+ '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,owlBluff,tamarinActor,tamarinTailPath,tamarinTrees,TAMARIN_BRANCH,TAMARIN_VINE,setHour(h){hour=h}})'
 ].join('\n'),{T,V:T.Vector3,H:()=>0,scene,cpu:false,gameHost:null,detail:x=>x})
 function bounds(g){
  g.updateWorldMatrix(true,true)
@@ -79,23 +79,36 @@ tail.visible=true
 const line=rig.tamarinTailPath.map(p=>new T.Vector3(...p))
 range('Tamarin tail along curve',line.reduce((d,v,i)=>i?d+v.distanceTo(line[i-1]):0,0),.32,.4)
 assert(bounds(tail).min.y<-.18)
-// The tamarin pair: always on a branch or in a short leap, never through each other, and both busy.
-{
+// The tamarin pair: always on a branch, the vine or in a short leap, never through each other, and both busy. At dusk both
+// go into the nest box by its door, sometimes one long after the other, and they come out again after dawn.
+for(const seed of [853,11,77]){
+ const real=Math.random;let sd=seed;Math.random=()=>((sd=sd*16807%2147483647)/2147483647)
  for(const a of [...rig.ACTORS])rig.ACTORS.delete(a)
- rig.tamarinTrees(0,0)
+ rig.setHour(10);rig.tamarinTrees(0,0)
  const pair=[...rig.ACTORS];assert.equal(pair.length,2)
- const lines=rig.TAMARIN_BRANCH.map(b=>new T.Line3(new T.Vector3(...b.slice(0,3)),new T.Vector3(...b.slice(3)))),v=new T.Vector3()
- const last=pair.map(a=>a.g.position.clone()),air=[0,0],leaps=[0,0],probe=[0,0];let near=9,beside=0,worst=''
- for(let n=0;n<60*3600;n++){
+ assert.deepEqual(pair.map(a=>a.g.userData.name),['Penny','Milo'])
+ const perch=[];for(const [a,b,c,d,e,f,sag=0] of rig.TAMARIN_BRANCH)for(let k=0;k<=40;k++){const q=k/40;perch.push(new T.Vector3(a+(d-a)*q,b+(e-b)*q-4*sag*q*(1-q),c+(f-c)*q))}
+ for(let k=0;k<=6;k++)perch.push(new T.Vector3(-3.08-.0328*k,3.224,.3-.0229*k)) // the doorway
+ const far=p=>{let m=9;for(const q of perch)m=Math.min(m,q.distanceTo(p));return m}
+ const last=pair.map(a=>a.g.position.clone()),air=[0,0],leaps=[0,0],probe=[0,0],vine=[0,0],inAt=[[],[]],outAt=[[],[]],was=[false,false];let near=9,beside=0,worst='',shown=0
+ const day=2400,dusk=900,total=3*(day+dusk)
+ for(let n=0;n<30*total;n++){const s=n/30,cyc=s%(day+dusk);if(n%30===0)rig.setHour(cyc<day?10:19)
    pair.forEach((a,i)=>{
-     a.brain(a,n/60,1/60);const p=a.g.position,off=Math.min(...lines.map(l=>l.closestPointToPoint(p,true,v).distanceTo(p)))
-     assert(p.distanceTo(last[i])<.09,'tamarin jumped a frame');last[i].copy(p)
-     if(off>.05){if(!air[i]++)leaps[i]++;assert(air[i]<60,'tamarin hung in the air')}else air[i]=0
-     if(a.g.userData.legs.some(l=>Math.abs(l.rotation.z)>1))probe[i]++
+     a.brain(a,s,1/30);const p=a.g.position,u=a.g.userData
+     assert(p.distanceTo(last[i])<.18,'tamarin jumped a frame');last[i].copy(p)
+     if(a.hidden!==!!u.den&&u.den!==undefined)shown++
+     if(u.den&&!was[i])inAt[i].push(cyc-day);if(!u.den&&was[i])outAt[i].push(cyc);was[i]=!!u.den
+     if(u.den){air[i]=0;return}
+     if(far(p)>.09){if(!air[i]++)leaps[i]++;assert(air[i]<60,'tamarin hung in the air '+p.toArray())}else air[i]=0
+     if(p.y>2.9&&p.x>-2.9&&p.x<.9&&p.z>.33&&p.z<.77)vine[i]++
+     if(u.legs.some(l=>Math.abs(l.rotation.z)>1))probe[i]++
    })
+   if(was[0]||was[1])continue
    const d=last[0].distanceTo(last[1]);if(d<near){near=d;worst=n+' '+last.map(p=>p.toArray().map(x=>x.toFixed(2)))+' air '+air};if(d<.25)beside++
  }
- console.log('Tamarin leaps',leaps,'probing s',probe.map(n=>n/60|0),'side by side s',beside/60|0,'closest',near.toFixed(3),worst)
- assert(Math.min(...leaps)>50&&Math.min(...probe)>600&&beside>600,'tamarins busy')
- assert(near>.12,'tamarins passed through each other')
+ Math.random=real
+ console.log('Tamarins',seed,'leaps',leaps,'probing s',probe.map(n=>n/30|0),'on the vine s',vine.map(n=>n/30|0),'side by side s',beside/30|0,'closest',near.toFixed(3),worst,'in after dusk',JSON.stringify(inAt.map(l=>l.map(Math.round))),'out after dawn',JSON.stringify(outAt.map(l=>l.map(Math.round))))
+ assert(Math.min(...leaps)>100&&Math.min(...probe)>900&&Math.min(...vine)>60&&beside>600,'tamarins busy')
+ assert(near>.12,'tamarins passed through each other');assert.equal(shown,0)
+ for(const i of [0,1]){assert.equal(inAt[i].length,3,'in every evening');assert.equal(outAt[i].length,2,'out every morning');assert(inAt[i].every(v=>v>=0&&v<500));assert(outAt[i].every(v=>v<180))}
 }

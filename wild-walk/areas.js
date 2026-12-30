@@ -925,7 +925,7 @@ function africanMarsh(){
 // Golden lion tamarin, facing along a horizontal branch. Anchor the feet
 // at its upper surface and drape the non-prehensile tail over one side.
 const tamarinTailPath=[[0,0,0],[.045,-.015,-.044],[.077,-.071,-.065],[.083,-.188,-.06],[.074,-.282,-.031]]
-function tamarinActor(x,y,z){
+function tamarinActor(x,y,z,brush='#c67928'){
  const g=group(scene,x,y,z,Math.PI/2),gold='#e89a32',mane='#f4b548',dark='#39251d'
  const body=g.userData.body=limb(g,0,0,0,b=>B(b,gold,0,.078,0,.042,.046,.091,round))
  g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([side,k])=>limb(body,side*.022,.081,k*.048,p=>{
@@ -938,7 +938,7 @@ function tamarinActor(x,y,z){
  }))
  g.userData.tail=limb(body,0,.079,-.077,t=>{
    const path=tamarinTailPath
-   for(let i=1;i<path.length;i++){L(t,'#c67928',path[i-1],path[i],.013-i*.001);B(t,'#c67928',...path[i],.013-i*.001)}
+   for(let i=1;i<path.length;i++){L(t,brush,path[i-1],path[i],.013-i*.001);B(t,brush,...path[i],.013-i*.001)}
  })
  g.userData.head=limb(body,0,.112,.081,h=>{
    B(h,mane,0,0,0,.049,.05,.041,round)
@@ -967,28 +967,41 @@ function tamarinStep(u,distance){
 // A pair of golden lion tamarins in two small trees by the aviary's south mesh, where the path comes closest. They run
 // along the branches, leap between them, feel inside bromeliads for food and groom each other. Sources and guesses are in
 // habitats/golden-lion-tamarin.md.
+// The zoo's pair were told apart by their tails: Penny's was darker and Milo's more golden. A vine loops between the trees
+// to a nest box on the left-hand trunk, where they go in at dusk; some evenings one of them stays out late.
 const TAMARIN_AT=[-6.2,276.9]
 // Each branch runs from its trunk (x along the mesh, height, z towards the path) to its tip.
-const TAMARIN_BRANCH=[[0,1.75,.05,2,2.15,.62],[0,2.4,.05,-1.9,2.75,.6],[-3.3,2.05,.02,-2.2,2.4,.55],[3.5,3.2,0,1.3,3.35,.58],[3.5,2.35,0,2.4,2.65,.5]]
+const TAMARIN_BRANCH=[[0,1.75,.05,2,2.15,.62],[0,2.4,.05,-1.9,2.75,.6],[-3.3,2.05,.02,-2.2,2.4,.55],[3.5,3.2,0,1.3,3.35,.58],[3.5,2.35,0,2.4,2.65,.5],[-3.02,3.2,.34,1,3.5,.76,.42]]
+const TAMARIN_VINE=5,TAMARIN_DOOR=[-3.08,3.2,.3,.61]
 // Leaps join [branch, how far along] to [branch, how far along].
-const TAMARIN_LEAP=[[2,.93,1,.95],[1,.22,3,.95],[3,.5,4,.55],[4,.93,0,.93],[0,.3,1,.4]]
+const TAMARIN_LEAP=[[2,.93,1,.95],[1,.22,3,.95],[3,.5,4,.55],[4,.93,0,.93],[0,.3,1,.4],[1,.93,5,.4],[3,.9,5,.96]]
 const TAMARIN_PLANT=[[0,.6],[1,.66],[2,.45],[3,.72],[4,.3]]
+function tamarinDark(){const c=habitatClock(),sp=c.sun;return sp&&isFinite(sp.alt)?sp.alt<.1:c.hour>=17||c.hour<7}
 function tamarinTrees(cx,cz){
  const base=H(cx,cz),dot=.045
  for(const u of [-3.3,0,3.5]){
    const y=H(cx+u,cz);L(scene,'#6a5743',[cx+u,y-.1,cz],[cx+u,base+4.6,cz],.1)
    for(let k=0;k<9;k++){const a=k*.698+u,l=1.15+.2*Math.sin(k*2+u);L(scene,k%2?'#3f7d3a':'#4b8a3f',[cx+u,base+4.55,cz],[cx+u+Math.cos(a)*l,base+4.5+.25*Math.sin(k*3),cz+Math.sin(a)*l],.13,cone)}}
- const at=(b,q)=>{const m=TAMARIN_BRANCH[b];return new V(cx+m[0]+(m[3]-m[0])*q,base+m[1]+(m[4]-m[1])*q,cz+m[2]+(m[5]-m[2])*q)}
+ const at=(b,q)=>{const m=TAMARIN_BRANCH[b];return new V(cx+m[0]+(m[3]-m[0])*q,base+m[1]+(m[4]-m[1])*q-4*(m[6]||0)*q*(1-q),cz+m[2]+(m[5]-m[2])*q)}
  const long=TAMARIN_BRANCH.map((_,b)=>at(b,0).distanceTo(at(b,1)))
- TAMARIN_BRANCH.forEach((_,b)=>{const a=at(b,0),q=at(b,1);L(scene,'#75604a',a.toArray(),q.toArray(),dot);B(scene,'#75604a',...q.toArray(),dot)})
+ TAMARIN_BRANCH.forEach((_,b)=>{if(b===TAMARIN_VINE)return;const a=at(b,0),q=at(b,1);L(scene,'#75604a',a.toArray(),q.toArray(),dot);B(scene,'#75604a',...q.toArray(),dot)})
  for(const [b,q] of TAMARIN_PLANT){
    // A bromeliad: a rosette of strap leaves with a red heart, rooted on the side of the branch facing the path.
    const c=at(b,q);c.z+=.1;c.y-=.01
    for(let k=0;k<13;k++){const a=k*2.4,l=.1+.1*k/13;L(scene,k%3?'#5f9a45':'#7fb255',[c.x,c.y,c.z],[c.x+Math.cos(a)*l,c.y+.17-.09*k/13,c.z+.03+Math.sin(a)*l],.021,cone)}
    for(let k=0;k<5;k++){const a=k*1.257;L(scene,'#c8352b',[c.x,c.y+.02,c.z],[c.x+Math.cos(a)*.045,c.y+.13,c.z+Math.sin(a)*.045],.015,cone)}
  }
- const pair=[],groom={next:35+Math.random()*30,on:null}
- const stand=(b,q)=>{const p=at(b,q);p.y+=dot-.003;return p}
+ // The vine sags between its ends, then climbs on into the crown. The nest box hangs on the trunk, its door turned to the path.
+ const strand=(a,b,w)=>L(scene,'#5f6b35',a,b,w),V0=TAMARIN_VINE,thin=.027
+ for(let k=0;k<16;k++)strand(at(V0,k/16).toArray(),at(V0,(k+1)/16).toArray(),thin)
+ {const a=at(V0,0),b=at(V0,1),up=new T.CatmullRomCurve3([b,new V(cx+1.18,base+3.95,cz+.62),new V(cx+.7,base+4.45,cz+.32),new V(cx+.05,base+4.55,cz+.05)]).getPoints(9).map(q=>q.toArray());for(let k=1;k<10;k++)strand(up[k-1],up[k],.024);strand([a.x,a.y,a.z],[cx-3.27,base+3.02,cz+.12],.024)
+  for(let k=0;k<11;k++){const p=at(V0,.07+k*.085),d=k%3?.05:.2;if(d>.1)strand([p.x,p.y,p.z],[p.x+.02,p.y-d,p.z+.03],.007);B(scene,k%2?'#4f8a3c':'#6a9c47',p.x+.02,p.y-d-.03,p.z+.04,.035,.055,.012,round).rotation.set(.4,k,.3)}}
+ const [doorX,doorY,doorZ,doorA]=TAMARIN_DOOR,out=[Math.cos(doorA),Math.sin(doorA)],den=d=>new V(cx+doorX+out[0]*d,base+doorY+thin-.003,cz+doorZ+out[1]*d)
+ {const q=den(-.2),box=group(scene,q.x,q.y+.05,q.z,Math.PI/2-doorA);Q(box,'#8d6b46',0,0,0,.27,.42,.38);Q(box,'#6f5236',0,.225,.02,.33,.035,.46)
+  for(const y of [-.12,.02,.15])Q(box,'#7a5b3a',0,y,.191,.27,.008,.004)
+  B(box,'#4d3823',0,.035,.19,.083,.083,.006,round);B(box,'#15100c',0,.035,.194,.07,.07,.006,round)}
+ const night={dark:null,late:-1,left:0},pair=[],groom={next:35+Math.random()*30,on:null}
+ const stand=(b,q)=>{const p=at(b,q);p.y+=(b===TAMARIN_VINE?thin:dot)-.003;return p}
  // The shortest way from one branch to another, as a list of leaps.
  const route=(from,to)=>{
    const seen=new Set([from]),line=[[from,[]]]
@@ -996,18 +1009,21 @@ function tamarinTrees(cx,cz){
      for(const [a,p,c,q] of TAMARIN_LEAP)for(const [u,v,w,x] of [[a,p,c,q],[c,q,a,p]])if(u===b&&!seen.has(w)){seen.add(w);line.push([w,[...way,[v,w,x]]])}}
    return []}
  for(let i=0;i<2;i++){const b0=i?3:1
-   actor(()=>{const p=stand(b0,.8);return tamarinActor(p.x,p.y,p.z)},g=>{
+   actor(()=>{const p=stand(b0,.8);return tamarinActor(p.x,p.y,p.z,i?'#e2952f':'#83471f')},g=>{
      const o={i,g,b:b0,q:.8,hold:b0,act:'look',left:1+Math.random()*3,way:[],goal:null,yaw:0,look:0,lx:0,ly:0},u=g.userData
-     g.userData.species='golden lion tamarin';pair[i]=o
+     g.userData.species='golden lion tamarin';g.userData.name=i?'Milo':'Penny';pair[i]=o
      const heading=(b,d)=>{const m=TAMARIN_BRANCH[b];return Math.atan2((m[3]-m[0])*d,(m[5]-m[2])*d)}
-     const slope=(b,d)=>-Math.atan2((TAMARIN_BRANCH[b][4]-TAMARIN_BRANCH[b][1])*d,Math.hypot(TAMARIN_BRANCH[b][3]-TAMARIN_BRANCH[b][0],TAMARIN_BRANCH[b][5]-TAMARIN_BRANCH[b][2]))
+     const slope=(b,d,q=0)=>-Math.atan2((TAMARIN_BRANCH[b][4]-TAMARIN_BRANCH[b][1]-4*(TAMARIN_BRANCH[b][6]||0)*(1-2*q))*d,Math.hypot(TAMARIN_BRANCH[b][3]-TAMARIN_BRANCH[b][0],TAMARIN_BRANCH[b][5]-TAMARIN_BRANCH[b][2]))
      o.dir=1;o.yaw=g.rotation.y=heading(b0,1);g.rotation.x=slope(b0,1)
      const free=b=>pair.every(m=>m===o||(m.b!==b&&m.hold!==b))||(groom.on&&groom.on.from===i&&groom.on.b===b)
      const go=(b,q,then)=>{o.way=route(o.b,b);o.goal={b,q,then};o.act='run'}
      const choose=()=>{
+       if(night.dark&&!(night.late===i&&night.left>0)){if(free(TAMARIN_VINE)||o.b===TAMARIN_VINE)return go(TAMARIN_VINE,.015,'den')}
+       // A dash along the whole vine.
+       else if(Math.random()<.16&&(free(TAMARIN_VINE)||o.b===TAMARIN_VINE)){const w=route(o.b,TAMARIN_VINE);return go(TAMARIN_VINE,(w.length?w.at(-1)[2]:o.q)>.5?.07:.93,'look')}
        const v=Math.random()
        if(v<.62){const [b,q]=TAMARIN_PLANT[Math.floor(Math.random()*TAMARIN_PLANT.length)];if(free(b)||b===o.b)return go(b,q,'probe')}
-       const b=Math.floor(Math.random()*TAMARIN_BRANCH.length)
+       const b=Math.floor(Math.random()*TAMARIN_VINE)
        if(free(b)||b===o.b)go(b,.25+Math.random()*.6,'look');else{o.act='look';o.left=1+Math.random()*2}}
      return (a,t,dt)=>{
        const mate=pair[1-i],e=Math.min(1,dt*12),turn=(want,rate=10)=>{const off=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,off));return Math.abs(off)}
@@ -1015,9 +1031,29 @@ function tamarinTrees(cx,cz){
        const face=(x,y)=>{u.head.rotation.x+=(x-u.head.rotation.x)*e;u.head.rotation.y+=(y-u.head.rotation.y)*e}
        const settle=(y=0,x=0,z=0)=>{u.body.position.y+=(y-u.body.position.y)*e;u.body.rotation.x+=(x-u.body.rotation.x)*e;u.body.rotation.z+=(z-u.body.rotation.z)*e}
        u.tail.rotation.x+=(-u.tail.rotation.x)*e
+       if(i===0){
+         const d=tamarinDark();if(night.dark===null&&d)for(const m of pair)Object.assign(m,{act:'den',b:-1,hold:-1,k:1,left:5+Math.random()*50})
+         if(d&&night.dark===false){night.late=Math.random()<.6?Math.floor(Math.random()*2):-1;night.left=100+Math.random()*200}
+         night.dark=d;if(d)night.left-=dt}
+       if(o.act==='den'){
+         // In through the round door, asleep out of sight, and out again head first in the morning.
+         tamarinStep(u,0);const inn=o.b===TAMARIN_VINE
+         if(inn&&!o.out){
+           const off=turn(Math.atan2(-out[0],-out[1]),7);g.rotation.x+=(0-g.rotation.x)*e;if(off<.2||o.k>0){o.k=Math.min(1,(o.k||0)+dt*1.1);tamarinStep(u,.36*dt*1.1)}
+           g.position.lerpVectors(stand(TAMARIN_VINE,.015),den(-.24),o.k);u.tail.rotation.x=.9*Math.sin(Math.PI*Math.min(1,o.k*.9));face(.1,0)
+           if(o.k>=1){o.b=o.hold=-1;o.left=5+Math.random()*50}
+           return}
+         if(!o.out){a.hidden=true;u.den=true;g.position.copy(den(-.24));if(!night.dark&&(o.left-=dt)<=0&&free(TAMARIN_VINE)){o.out=true;o.peek=2+Math.random()*4;o.b=o.hold=TAMARIN_VINE;o.k=1;g.rotation.set(0,Math.atan2(out[0],out[1]),0);u.tail.rotation.x=0}
+           return}
+         a.hidden=false;u.den=false
+         // A look round from the doorway before it comes out.
+         const wait=o.k<=.57&&o.peek>0;if(wait)o.peek-=dt;else{o.k=Math.max(0,o.k-dt*.8);tamarinStep(u,.36*dt*.8)}
+         g.position.lerpVectors(stand(TAMARIN_VINE,.015),den(-.24),o.k);face(-.1,(wait?.75:.3)*Math.sin(o.peek*2.1));u.tail.rotation.x=.9*o.k
+         if(o.k<=0){o.out=false;o.q=.015;o.dir=1;o.act='look';o.left=1+Math.random()*3}
+         return}
        if(i===0&&mate&&!groom.on&&(groom.next-=dt)<=0&&o.act==='look'&&mate.act==='look'){
          // One stays where it is and the other comes over to sit beside it.
-         const room=(host,guest)=>{const w=route(guest.b,host.b);return host.q>.3&&host.q<.85&&Math.abs((w.length?w.at(-1)[2]:guest.q)-host.q)*long[host.b]>.23}
+         const room=(host,guest)=>{const w=route(guest.b,host.b);return host.b!==TAMARIN_VINE&&host.q>.3&&host.q<.85&&Math.abs((w.length?w.at(-1)[2]:guest.q)-host.q)*long[host.b]>.23}
          const by=room(o,mate)?0:room(mate,o)?1:-1
          if(by>=0){const m=pair[by];groom.on={b:m.b,to:by,from:1-by,k:0,swapped:false,left:14+Math.random()*10};m.act='groomed';pair[1-by].act='come'}else groom.next=3}
        const G=groom.on
@@ -1032,7 +1068,7 @@ function tamarinTrees(cx,cz){
            if(gap*o.dir>0&&Math.abs(gap)<.205){o.act=o.goal.then==='groom'?'groom':'look';o.left=.8+Math.random()*2;return}
            const off=turn(heading(o.b,o.dir))
            if(off<.5){const v=Math.sign(d)*Math.min(Math.abs(d),1.15*dt);o.q+=v/long[o.b];tamarinStep(u,Math.abs(v))}else tamarinStep(u,0)
-           g.rotation.x+=(slope(o.b,o.dir)-g.rotation.x)*e;g.position.copy(stand(o.b,o.q));face(-.05,0);return}
+           g.rotation.x+=(slope(o.b,o.dir,o.q)-g.rotation.x)*e;g.position.copy(stand(o.b,o.q));face(-.05,0);return}
          tamarinStep(u,0)
          if(hop){
            // Wait for the branch to be free and the way there to be clear of the other one.
@@ -1053,14 +1089,14 @@ function tamarinTrees(cx,cz){
        if((o.act==='groom'||o.act==='groomed')&&G){
          if(o.act==='groom')G.ready=true
          // The one being groomed faces away from the other. They change places in the middle.
-         const side=G.side||0,away=G.swapped?side:-side;if(side)o.dir=away;turn(heading(o.b,o.dir),6);g.rotation.x+=(slope(o.b,o.dir)-g.rotation.x)*e
+         const side=G.side||0,away=G.swapped?side:-side;if(side)o.dir=away;turn(heading(o.b,o.dir),6);g.rotation.x+=(slope(o.b,o.dir,o.q)-g.rotation.x)*e
          const active=G.swapped?o.act==='groomed':o.act==='groom'
          if(!G.ready){settle();for(let l=0;l<4;l++)pose(l,0);face(0,.6*Math.sin(t*.9+i))}
          else if(active){const c=Math.sin(t*9+i);settle(-.012,-.22);pose(0,-1.05+.28*c);pose(1,-1.05-.28*c);pose(2,.12);pose(3,.12);face(.42+.06*c,.18*Math.sin(t*1.3))}
          else{settle(-.047,0,.12*Math.sin(t*.35));pose(0,-1.25);pose(1,-1.25);pose(2,1.2);pose(3,1.2);face(.12,.25*Math.sin(t*.35))}
          if(o.act==='groomed'&&G.ready){G.k+=dt;if(G.k>G.left){if(!G.swapped){G.swapped=true;G.k=0}else{groom.on=null;groom.next=70+Math.random()*60;for(const m of pair){m.act='look';m.left=1+Math.random()*3}}}}
          return}
-       turn(heading(o.b,o.dir),6);g.rotation.x+=(slope(o.b,o.dir)-g.rotation.x)*e
+       turn(heading(o.b,o.dir),6);g.rotation.x+=(slope(o.b,o.dir,o.q)-g.rotation.x)*e
        o.left-=dt
        if(o.act==='probe'){
          // One arm goes deep into the leaves and feels about. Then the hand comes to the mouth.

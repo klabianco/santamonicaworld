@@ -878,7 +878,7 @@ function swampMonkeys(){
    L(scene,'#3d443f',[x,a-.1,z],[x,a+3.2,z],.07);for(const h of [.05,1.1,2.2,3.15])L(scene,'#4b524d',[x,a+h,z],[u,b+h,v],.02)
    EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+3.2)}
  // A level pool on the flattest ground in the yard, beside the path. The first pool was a sheet lying on the slope.
- const pool={x:-193,z:369.5,r:3.8},path=nearest(pool.x,pool.z),toPath=Math.atan2(path.Z-pool.z,path.X-pool.x)
+ const pool={x:-193,z:369.5,r:3.8,mat:[-192.38,373.69]},path=nearest(pool.x,pool.z),toPath=Math.atan2(path.Z-pool.z,path.X-pool.x)
  pool.y=pond(pool.x,pool.z,pool.r,'#4f7f74')
  // Reeds stand on the far banks and leave the visitors' side open.
  for(let i=0;i<14;i++){const a=i/14*6.3,x=pool.x+Math.cos(a)*4.6,z=pool.z+Math.sin(a)*3.6,y=H(x,z),open=Math.cos(a-toPath)>.1||!insideBy(x,z,p,.3)
@@ -887,7 +887,7 @@ function swampMonkeys(){
  for(const [x,z] of trees){const y=H(x,z);L(scene,'#6d5a45',[x,y,z],[x,y+5,z],.2);L(scene,'#6d5a45',[x,y+3,z],[x+1.6,y+4.2,z+.6],.1);B(scene,'#4f7a3a',x,y+5.6,z,2.6,1.4,2.6,round)}
  for(let k=0;k<3;k++){const [x,z]=trees[k],[u,v]=trees[(k+1)%3];L(scene,'#b9a27a',[x,H(x,z)+3.6,z],[u,H(u,v)+3.6,v],.04)}
  otterPair(pool)
- swampTroop(trees.map(([x,z])=>[x,H(x,z),z]),pool,(x,z)=>insideBy(x,z,p,1)&&Math.hypot(x-pool.x,(z-pool.z)/.8)>pool.r+.7&&trees.every(([u,v])=>Math.hypot(x-u,z-v)>1))
+ swampTroop(trees.map(([x,z])=>[x,H(x,z),z]),pool,(x,z)=>insideBy(x,z,p,1)&&Math.hypot(x-pool.x,(z-pool.z)/.8)>pool.r+.7&&Math.hypot(x-pool.mat[0],z-pool.mat[1])>1.2&&trees.every(([u,v])=>Math.hypot(x-u,z-v)>1))
 }
 
 // The African Marsh below Eagle Trail: a hedged lawn with a pond, reeds and a bleached dead tree, home to the white-breasted

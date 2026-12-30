@@ -8426,6 +8426,14 @@ function otterActor(x,y,z){
  ring.visible=false;g.add(ring)
  return g
 }
+// Drying off: chin and neck pushed along the grass, then over onto its back to wriggle, back again, and the same on the
+// other side. Returns the pose for clock k: down 0-1, rub -1..1 (which cheek), roll in radians, wriggle 0-1.
+function otterDry(Y){
+ const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},at=(a,b)=>sm((Y.k-a)/(b-a)),s=Y.side
+ const a=2.6,b=a+.8,c=b+Y.w1,d=c+.7,e=d+1.7,f=e+.8,h=f+Y.w2,i=h+.7;Y.end=i+.5
+ return {down:at(0,.5)*(1-at(i,i+.5)),rub:s*at(.4,.9)*(1-at(a-.4,a))-s*at(d,d+.4)*(1-at(e-.4,e)),
+   roll:s*Math.PI*(at(a,b)*(1-at(c,d))-at(e,f)*(1-at(h,i))),wrig:at(b-.1,b+.3)*(1-at(c-.3,c))+at(f-.1,f+.3)*(1-at(h-.3,h))}
+}
 function otterPair(pool){
  const {x:cx,z:cz,r,y:top}=pool,rx=r*.86,rz=r*.75*.86,wet=(x,z)=>Math.hypot((x-cx)/rx,(z-cz)/rz)<1.03
  // Only the banks level with the water are used for getting in and out.
@@ -8435,6 +8443,11 @@ function otterPair(pool){
    if(insideBy(x,z,SWAMP_YARD,.7)&&Math.abs(H(x,z)-top)<.2&&trunkGap(x,z)>.35)banks.push([x,z])
  }
  const near=nearest(cx,cz),near0=[near.X,near.Z];banks.sort((p,q)=>Math.hypot(p[0]-near.X,p[1]-near.Z)-Math.hypot(q[0]-near.X,q[1]-near.Z))
+ // A patch of short grass for drying off on, where the bank is nearly level and people on the path can see it.
+ const mat=pool.mat
+ if(mat)for(let k=0;k<130;k++){const a=k*2.4,q=.8*Math.sqrt((k+.5)/130),X=mat[0]+q*Math.cos(a),Z=mat[1]+q*Math.sin(a),y=H(X,Z),tall=1+1.1*Math.max(0,q-.45)
+   for(let m=0;m<5;m++){const w=m*1.257+k*1.9,l=(.035+.007*((k*7+m*3)%5))*tall;L(scene,['#76933f','#86a04a','#a3a05a','#668238'][(k+m)%4],[X+.012*Math.cos(w),y-.01,Z+.012*Math.sin(w)],[X+.05*Math.cos(w)*tall,y+l,Z+.05*Math.sin(w)*tall],.0055,cone)}}
+ let dryer=1
  const water=()=>{const a=Math.random()*6.283,d=Math.sqrt(Math.random())*.86;return [cx+Math.cos(a)*rx*d,cz+Math.sin(a)*rz*d]}
  const all=[],play={kind:'swim',left:14+Math.random()*10,lead:0,cool:0}
  const next=dt=>{
@@ -8446,6 +8459,9 @@ function otterPair(pool){
    play.lead=Math.random()<.5?0:1
    const spot=Math.floor(Math.random()*Math.min(5,banks.length))
    all.forEach((o,i)=>{o.to=null;o.hold=0;o.bed=banks[Math.min(banks.length-1,spot+i*4)]})
+   // They take turns on the grass. The other lies down well clear of it.
+   if(play.kind==='rest'&&mat){dryer=1-dryer;const o=all[dryer],m=all[1-dryer];if(o){o.bed=mat;o.damp=true;play.left+=12}
+     if(m){const q=m.g.position;m.bed=banks.filter(b=>Math.hypot(b[0]-mat[0],b[1]-mat[1])>1.7).sort((a,b)=>Math.hypot(a[0]-q.x,a[1]-q.z)-Math.hypot(b[0]-q.x,b[1]-q.z))[0]||m.bed}}
  }
  // A curious otter goes to greet a monkey that has stopped on the ground nearby: along the bank, up to its face, up on
  // its hind legs for a look, nose to nose, and back to the water.
@@ -8454,7 +8470,7 @@ function otterPair(pool){
  const visit=o=>{
    const M=(pool.troop||[]).filter(m=>m.mode==='ground'&&!m.gr&&!m.meet&&m.g.userData.gm&&m.g.userData.gm!=='walk')
      .sort((u,v)=>Math.hypot(u.g.position.x-near.X,u.g.position.z-near.Z)-Math.hypot(v.g.position.x-near.X,v.g.position.z-near.Z))
-   if(o.toy||o.twirl>0)return false
+   if(o.toy||o.twirl>0||o.dry||o.damp)return false
    for(const m of M){const q=m.g.position;if(m.floor(q.x,q.z)!==H(q.x,q.z))continue
      const b=banks.slice().sort((u,v)=>Math.hypot(u[0]-q.x,u[1]-q.z)-Math.hypot(v[0]-q.x,v[1]-q.z))[0];if(!b)return
      const d=Math.hypot(b[0]-q.x,b[1]-q.z);if(d<1.6||d>11||!open(b,[q.x,q.z]))continue
@@ -8474,7 +8490,10 @@ function otterPair(pool){
      let speed=.6,near=.35
      if(o.toy){play.kind='swim';play.left=Math.max(play.left,3);o.hold=.5;o.dive=0;o.air=Math.max(o.air,1.5)}
      const inWater=wet(p.x,p.z)
-     if(play.kind==='rest'){o.to=o.bed;speed=.9;near=.12;o.dive=0}
+     if(play.kind!=='rest')o.damp=false
+     if(play.kind==='rest'){o.to=o.bed;speed=.9;near=.12;o.dive=0
+       if(o.damp&&!inWater&&o.v<.08&&Math.hypot(o.bed[0]-p.x,o.bed[1]-p.z)<.12){o.damp=false;o.dry={k:0,side:Math.random()<.5?-1:1,w1:1.6+Math.random()*1.8,w2:1.4+Math.random()*1.6,off:0,y:g.rotation.y}}
+       if(o.dry){play.left=Math.max(play.left,8);o.to=null;o.hold=1}}
      else if(tag){
        speed=inWater?(lead?1.45:1.62):(lead?1.5:1.7)
        if(!lead&&mate){o.to=[mate.g.position.x,mate.g.position.z];near=.1
@@ -8509,7 +8528,7 @@ function otterPair(pool){
      }
      o.v+=(want-o.v)*Math.min(1,dt*(want>o.v?3:5))
      p.x+=Math.sin(g.rotation.y)*o.v*dt;p.z+=Math.cos(g.rotation.y)*o.v*dt
-     if(mate){const dx=p.x-mate.g.position.x,dz=p.z-mate.g.position.z,q=Math.hypot(dx,dz);if(q<.3&&q>.001){const k=Math.min(.3-q,.8*dt)/q;p.x+=dx*k;p.z+=dz*k}}
+     if(mate){const dx=p.x-mate.g.position.x,dz=p.z-mate.g.position.z,q=Math.hypot(dx,dz),gap=o.dry?0:mate.dry?.95:.3;if(q<gap&&q>.001){const k=Math.min(gap-q,(mate.dry?1.8:.8)*dt)/q;p.x+=dx*k;p.z+=dz*k}}
      const swim=wet(p.x,p.z)
      // Dives last a few seconds, well under the 20 seconds these otters manage.
      if(swim&&play.kind!=='rest'&&Math.hypot((p.x-cx)/rx,(p.z-cz)/rz)<.88){
@@ -8561,10 +8580,22 @@ function otterPair(pool){
        u.legs.forEach((l,j)=>{const e=j%2?1:-1;if(j<2){l.rotation.x+=((-.38+.25*reach-.12*dip)-l.rotation.x)*up;l.rotation.z=-e*.42*up*(1-.2*reach);l.position.y=.115-.012*reach+.02*dip}else l.rotation.x+=((.95+.25*Math.sin(t*5+j*3))-l.rotation.x)*up})
        u.head.rotation.x+=((.85+.1*reach)-u.head.rotation.x)*up;u.head.rotation.y*=1-up;u.tail.forEach((q,j)=>{q.rotation.y=.25*up*Math.sin(t*1.6-j*.7)})
        Y.fly=fly;Y.up=up;Y.last=n===Y.n-1;if(Y.k>all_+.9){o.toy=null;o.hold=0;o.dive=2.2+Math.random()*1.5;o.vy=-.2;o.to=Y.land||null;roll=0}
+     }else if(o.dry){
+       const Y=o.dry;Y.k+=dt;const D=otterDry(Y),R1=Math.abs(D.rub),wg=Math.sin(Y.k*8.5)*D.wrig,q=D.down;roll=D.roll+.3*wg
+       // It rolls without slipping, so its middle moves sideways as it goes over. Rubbing, the hind legs push it along.
+       const go=-.075*D.roll,yaw=Y.y+.16*Math.sin(Y.k*8.5+1.2)*D.wrig;p.x+=Math.cos(yaw)*(go-Y.off)+Math.sin(yaw)*.05*R1*dt;p.z+=-Math.sin(yaw)*(go-Y.off)+Math.cos(yaw)*.05*R1*dt;Y.off=go;g.rotation.y=yaw
+       u.body.position.y+=(.13-u.body.position.y)*q;u.body.rotation.x*=1-q;u.body.rotation.z*=1-q
+       u.head.rotation.x+=((.42*R1-.28*D.wrig+.1*Math.sin(Y.k*7)*R1)-u.head.rotation.x)*q;u.head.rotation.y+=((.3*Math.sin(Y.k*5)*R1+.35*wg)-u.head.rotation.y)*q;u.head.rotation.z=.85*D.rub*q
+       u.tail.forEach((l,j)=>{l.rotation.x*=1-q;l.rotation.y+=(.28*Math.sin(Y.k*4.2-j*.8)*D.wrig-l.rotation.y)*q})
+       const over=Math.max(0,Math.min(1,1.5*(1-Math.cos(D.roll))/2-.25))
+       u.legs.forEach((l,j)=>{const front=j<2,e=j%2?1:-1,push=.35*Math.sin(Y.k*7+(j%2)*Math.PI)*R1*(front?.3:1)
+         l.rotation.x+=((front?-1.35:-1.3)*(1-over)+(front?-.55:.5)*over+push+.4*Math.sin(Y.k*9+j*1.7)*D.wrig-l.rotation.x)*q;l.rotation.z=e*(.35*(1-over)*Math.max(0,1-3*over)+.12*over)*q;l.position.y=.115})
+       const sx=.09*Math.cos(yaw),sz=-.09*Math.sin(yaw),h0=H(p.x,p.z),hc=.13+(-.047+.012*over+Math.max(0,H(p.x+sx,p.z+sz)-h0,H(p.x-sx,p.z-sz)-h0))*q,dy=hc-.13*Math.cos(roll),dx=.13*Math.sin(roll);g.rotation.z=roll;p.x+=dx*Math.cos(yaw);p.y+=dy;p.z-=dx*Math.sin(yaw);o.up=[dx*Math.cos(yaw),dy,-dx*Math.sin(yaw)];Y.D=D
+       if(Y.k>=Y.end){o.dry=null;o.hold=0;u.head.rotation.z=0;o.bed=[p.x-o.up[0],p.z-o.up[2]];o.lie=0}
      }else if(o.twirl>0){o.twirl=Math.max(0,o.twirl-dt/1.15);const q=o.twirl%1;roll=o.tw*2*Math.PI*(q?sm(1-q):0)}
      else if((o.spin-=dt)<=0&&swim&&!(o.dive>0)&&!(o.hold>0)&&o.v>.35&&!G&&play.kind!=='rest'&&Math.hypot((p.x-cx)/rx,(p.z-cz)/rz)<.8){o.twirl=Math.random()<.35?1.999:.999;o.tw=Math.random()<.5?-1:1;o.spin=9+Math.random()*14}
-     g.rotation.z=roll
-     if(roll){const h=.13,a=h*Math.sin(roll),b=h*(1-Math.cos(roll)),yaw=g.rotation.y;o.up=[a*Math.cos(yaw),b,-a*Math.sin(yaw)];p.x+=o.up[0];p.y+=o.up[1];p.z+=o.up[2]}
+     g.rotation.z=roll;u.dry=o.dry
+     if(roll&&!o.dry){const h=.13,a=h*Math.sin(roll),b=h*(1-Math.cos(roll)),yaw=g.rotation.y;o.up=[a*Math.cos(yaw),b,-a*Math.sin(yaw)];p.x+=o.up[0];p.y+=o.up[1];p.z+=o.up[2]}
      u.toy=o.toy;u.roll=roll;stick.visible=!!o.toy&&(o.toy.up>.45||!!o.toy.from)
      if(stick.visible){const Y=o.toy,q=Y.fly;g.updateMatrixWorld(true);stick.position.set(0,.115-.103,.17+.047);g.localToWorld(stick.position);
        // The last throw lands in the pool and sinks, and the otter goes down after it.

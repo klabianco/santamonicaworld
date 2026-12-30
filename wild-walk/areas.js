@@ -3307,6 +3307,57 @@ function coralBloom(){const mo=new Date().getMonth();if(!(mo===11||mo<5))return
        if((u/(.4*pw))**2+(v/(.42*ph))**2>1)continue;const sd=Math.random()<.5?-.1:.1,nx=Math.sin(ry)*sd,nz=Math.cos(ry)*sd
        add(scene,cone,k%3?'#d4301f':'#e8442a',px+u*Math.cos(ry)+nx,py+v+.15,pz-u*Math.sin(ry)+nz,.08,.32,.08)}}}}
 AREA_HOOKS.push([150,262,coralBloom])
+// Floss silk trees across from the Zoo exit. They turn pink in autumn, hang green pods in winter, burst into white fluff in
+// spring and are green in summer. Sources and guesses: habitats/floss-silk-trees.md.
+const FLOSS_TREES=[[232,284,12.5,71],[249,289.5,10.5,29]]
+// What is on the tree in each month, 1 to 12: leaves, flowers (shares of a full crown), green pods, split pods.
+const FLOSS_YEAR=[0,[.025,0,105,0],[.02,0,98,6],[.08,0,34,52],[.35,0,8,60],[.7,0,0,26],[1,0,0,0],[1,0,0,0],[.9,.04,0,0],[.12,1,0,0],[.06,.9,6,0],[.05,.4,60,0],[.04,0,105,0]]
+function flossSilk(cx,cz,tall,seed0,month){
+ let k=seed0*7919;const rnd=()=>(k=k*16807%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a),y=H(cx,cz),f=tall/12.5,bark='#83896a',grey='#7f8069'
+ const mesh=()=>({p:[],n:[],i:[]}),tri=(m,pts,n)=>{const s=m.p.length/3;for(const q of pts){m.p.push(q.x,q.y,q.z);m.n.push(n.x,n.y,n.z)}for(let j=2;j<pts.length;j++){m.i.push(s,s+j-1,s+j)}}
+ const put=(m,c)=>{if(!m.i.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(m.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(m.p.length/3*2).fill(0),2));g.setIndex(m.i);add(scene,g,c,cx,y,cz,1,1,1)}
+ // A bottle trunk, fattest a little above the ground, studded with prickles.
+ const prof=[[-.4,.66],[0,.6],[.3,.55],[1,.6],[1.7,.62],[2.5,.54],[3.4,.42],[4.2,.35],[4.9,.3]].map(([h,r])=>[h*f,r*f]),at=h=>{for(let j=1;j<prof.length;j++)if(h<=prof[j][0]){const [a,p]=prof[j-1],[b,q]=prof[j];return p+(q-p)*(h-a)/(b-a)}return prof.at(-1)[1]}
+ add(scene,new T.LatheGeometry(prof.map(([h,r])=>new T.Vector2(r,h)),16),bark,cx,y,cz,1,1,1)
+ const streak=mesh(),thorn=mesh(),tip=mesh()
+ for(let j=0;j<150;j++){const a=rnd()*tau,h=rr(0,4.1)*f,l=rr(.2,.7)*f,w=rr(.004,.009)/.5,p=(u,b)=>new V(Math.cos(b)*(at(u)+.004),u,Math.sin(b)*(at(u)+.004)),n=new V(Math.cos(a),0,Math.sin(a)),mid=h+l/2;for(const [u,v] of [[h,mid],[mid,h+l]])tri(streak,[p(u,a-w),p(v,a-w),p(v,a+w),p(u,a+w)],n)}
+ const spike=(o,n,r,l,small)=>{const s=new V(-n.z,0,n.x);if(s.lengthSq()<.01)s.set(1,0,0);s.normalize();const u=new V().crossVectors(n,s),E=o.clone().addScaledVector(n,l),M=[];for(let j=0;j<5;j++){const a=j*tau/5;M.push(o.clone().addScaledVector(s,Math.cos(a)*r).addScaledVector(u,Math.sin(a)*r))}
+   for(let j=0;j<5;j++){const a=M[j],b=M[(j+1)%5],c=a.clone().add(b).multiplyScalar(.5).sub(o).normalize().addScaledVector(n,.4).normalize(),A=a.clone().lerp(E,.62),B2=b.clone().lerp(E,.62);if(small){tri(thorn,[a,b,E],c);continue}tri(thorn,[a,b,B2,A],c);tri(tip,[A,B2,E],c)}}
+ for(let j=0;j<(f<1?260:620);j++){const h=rr(.12,4.7)*f,a=rnd()*tau,r=at(h)-.006,n=new V(Math.cos(a),rr(-.05,.3),Math.sin(a)).normalize(),z=.6+rnd()*rnd()*1.1;spike(new V(Math.cos(a)*r,h,Math.sin(a)*r),n,.029*z,.062*z)}
+ // Wide-spreading limbs, forking three times. Twig ends carry whatever the season brings.
+ const ends=[],stick=new T.CylinderGeometry(.62,1,1,6,1,true),rod6=(a,b,w)=>{const v=b.clone().sub(a),m=add(scene,stick,w>.05?bark:grey,cx+(a.x+b.x)/2,y+(a.y+b.y)/2,cz+(a.z+b.z)/2,w,v.length()*1.03,w);m.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())}
+ const twig=new T.CylinderGeometry(.5,1,1,3,1,true),prick=(o,e,w)=>{const v=e.clone().sub(o).normalize(),s=new V(-v.z,0,v.x).normalize(),u=new V().crossVectors(v,s);for(let j=0;j<9;j++){const t=rr(.05,.95),a=rnd()*tau,n=s.clone().multiplyScalar(Math.cos(a)).addScaledVector(u,Math.sin(a));spike(o.clone().lerp(e,t).addScaledVector(n,w*(1-.3*t)-.004),n,.02,.038,true)}}
+ const grow=(o,az,el,l,w,d)=>{const go=(p,A,E,m)=>new V(p.x+Math.cos(A)*Math.cos(E)*m,p.y+Math.sin(E)*m,p.z+Math.sin(A)*Math.cos(E)*m)
+   if(d>3){const e=go(o,az,el,l),v=e.clone().sub(o),m=add(scene,twig,grey,cx+(o.x+e.x)/2,y+(o.y+e.y)/2,cz+(o.z+e.z)/2,w,l,w);m.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize());ends.push(e,o.clone().lerp(e,.55));return}
+   // Each limb rises, then levels off or lifts a little at its elbow.
+   const k1=rr(-.22,.22),e1=go(o,az+k1,el+rr(-.02,.25),l*.52),e=go(e1,az-k1*.7,el+rr(-.25,.05),l*.52);rod6(o,e1,w);rod6(e1,e,w*.74);if(d<2){prick(o,e1,w);prick(e1,e,w*.74)}
+   if(d>2)ends.push(e1);const c=d>2?3:d>1?2:3
+   for(let j=0;j<c;j++)grow(e,az+(j-(c-1)/2)*rr(.5,.85)+rr(-.18,.18),Math.max(-.1,Math.min(1.25,el+rr(-.4,.32)+(j===1?.14:0))),l*rr(.6,.76),w*.55,d+1)
+   if(d>0&&d<3)grow(e1,az+(rnd()<.5?-1:1)*rr(.7,1.2),el+rr(-.2,.4),l*rr(.45,.6),w*.42,d+1)}
+ for(let j=0;j<6;j++)grow(new V(0,(4.1+.13*j)*f,0),j*tau/6*2+(j>2?tau/6:0)+rr(-.2,.2),rr(.35,.8),2.5*f,.16*f,0)
+ grow(new V(0,4.8*f,0),rnd()*tau,1.3,2.2*f,.18*f,0)
+ const [leaf,bloom,pods,split]=FLOSS_YEAR[month],mid=new V(0,7.2*f,0),pick=(a=.32)=>{const e=ends[Math.floor(rnd()*ends.length)];return e.clone().add(new V(rr(-a,a),rr(-a*.7,a),rr(-a,a)))}
+ // Five leaflets like the fingers of a hand, or five petals round a cream throat.
+ const star=(m,o,n,r,w,droop,heart)=>{const s=new V(-n.z+.01,.02,n.x).normalize(),u=new V().crossVectors(n,s),t0=rnd()*tau,dir=a=>s.clone().multiplyScalar(Math.cos(a)).addScaledVector(u,Math.sin(a)),shade=n.clone().add(o.clone().sub(mid).normalize()).normalize()
+  const s0=m.p.length/3,put3=q=>{m.p.push(q.x,q.y,q.z);m.n.push(shade.x,shade.y,shade.z)};put3(o)
+   for(let j=0;j<5;j++){const a=t0+j*tau/5,D=dir(a),W=dir(a+pi/2),h=o.clone().addScaledVector(D,r*.6).addScaledVector(n,r*.13),q=s0+1+j*3;put3(h.clone().addScaledVector(W,-r*w));put3(o.clone().addScaledVector(D,r).addScaledVector(n,-r*droop));put3(h.addScaledVector(W,r*w));m.i.push(s0,q,q+1,s0,q+1,q+2)}
+   if(heart){const q=o.clone().addScaledVector(n,r*.09);tri(heart,[0,1,2,3,4].map(j=>q.clone().addScaledVector(dir(t0+j*tau/5),r*.3)),shade)}}
+ const up=o=>o.clone().sub(mid).normalize().add(new V(rr(-.7,.7),rr(-.1,.9),rr(-.7,.7))).normalize()
+ const L3=[mesh(),mesh(),mesh()],P3=[mesh(),mesh(),mesh()],heart=mesh(),full=f<1?1500:3200
+ for(let j=0;j<full*leaf;j++){const o=pick(.34);star(L3[j%3],o,up(o),rr(.17,.26),.2,.25)}
+ for(let j=0;j<full*bloom;j++){const o=pick(.3);star(P3[j%3],o,up(o),rr(.11,.16),.26,-.08,heart)}
+ const dry=leaf<.2;L3.forEach((m,j)=>put(m,(dry?['#8f9a45','#a9a34c','#77893d']:['#5c8c34','#6f9d3e','#4b7a2e'])[j]));P3.forEach((m,j)=>put(m,['#e0609a','#ea86b2','#d1487f'][j]));put(heart,'#f6ead0');put(streak,'#6f7f52');put(thorn,'#6f5546');put(tip,'#a88f7a')
+ // Pods hang by a stalk under the twigs. Dry ones split and show a ball of white floss.
+ const egg=new T.SphereGeometry(1,8,6);for(let j=0;j<pods+split;j++){const o=pick(.05),s=rr(.1,.22),open=j>=pods,z=rr(.85,1.12),px=cx+o.x,py=y+o.y-s,pz=cz+o.z;L(scene,'#6d6a48',[px,y+o.y+.02,pz],[px,py,pz],.008)
+   if(!open){B(scene,j%4?'#7d9a4d':'#93a35a',px,py-.095*z,pz,.056*z,.1*z,.056*z,egg);continue}
+   const a=rnd()*tau;for(let q=0;q<3;q++)B(scene,'#6b4a30',px+Math.cos(a+q*tau/3)*.075,py-.06,pz+Math.sin(a+q*tau/3)*.075,.022,.085,.022,egg)
+   for(let q=0;q<4;q++)B(scene,q%2?'#fbfaf4':'#efece0',px+rr(-.05,.05),py-.1+rr(-.06,.04),pz+rr(-.05,.05),rr(.07,.1),rr(.07,.1),rr(.07,.1),egg)}
+ return {ends:ends.length,trunk:.62*f}
+}
+function flossTrees(){const month=habitatClock().month+1
+ for(const [x,z,h,s] of FLOSS_TREES){const t=flossSilk(x,z,h,s,month),y=H(x,z);if(!flossTrees.built)EarthMotion.addPackSolid(trailSolids,x,z,t.trunk,y-.5,y+4.9*h/12.5)}
+ flossTrees.built=true}
+AREA_HOOKS.push([238,286,flossTrees])
 // Firespike in Fern Canyon (San Diego Zoo "Botanical Tours: Fern Canyon" brochure, July 2021: the tour goes "down Fern
 // Canyon Trail, ending on Center Street"; stop 12 is Odontonema tubaeforme, "this evergreen shrub thrives in the
 // understory. Upright panicles of bright red, waxy flowers bloom from late summer through winter"; "Firespike grows best

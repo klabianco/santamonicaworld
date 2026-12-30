@@ -186,5 +186,8 @@
   "Sloth bear": [0.86503, 0.87621, 1.62742],
   "Sloth bear cub": [0.28174, 0.29327, 0.57326],
   "Red-collared lemur, male": [0.61198, 0.39528, 0.49032],
-  "Red-collared lemur, female": [0.61198, 0.39528, 0.49032]
+  "Red-collared lemur, female": [0.61198, 0.39528, 0.49032],
+  "Black duiker, male": [0.23915, 0.70616, 0.86935],
+  "Black duiker, female": [0.23198, 0.6574, 0.84327],
+  "Black duiker, young": [0.12914, 0.358, 0.46945]
 }

@@ -57,3 +57,5 @@
   - 60 fps, no page errors. `tests/zoo-hoof-primates.cjs` checks the tongue and ears.
 - Verified for the species: the tongue's colour and reach, the separate ears, the pacing gait.
 - Estimates: how often and how long it washes, the curve, the tongue's thickness, the timing and angles of the ears.
+
+The yard is shared with black duikers since 2026-12-30: see black-duiker.md.

@@ -599,5 +599,21 @@
     "tests": [
       "zoo-collared-lemurs.cjs"
     ]
+  },
+  {
+    "habitat": "Okapi yard, Lost Forest",
+    "species": "Black duiker",
+    "variants": [
+      "Black duiker, male",
+      "Black duiker, female",
+      "Black duiker, young"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/new-for-spring",
+    "date": "2021-04-05",
+    "notes": "The Zoo describes a mother, father and young female sharing the okapis' habitat, and says the young one darts around in short bouts, then tucks in a safe space for a rest. Wild camera-trap photos on iNaturalist guide the black coat, rust head, red crest, horns and white tail tip; size from Wikipedia. The ferns, where in the yard they stay, speeds and all timings are estimates.",
+    "tests": [
+      "zoo-black-duiker.cjs"
+    ]
   }
 ]

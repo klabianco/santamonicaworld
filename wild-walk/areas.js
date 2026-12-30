@@ -2467,6 +2467,15 @@ function okapiForest(){
    st.push([x,z])
  }
  okapis(p,st)
+ duikerHide(...DUIKERS.hide);duikerFamily([ox,oz,2.6])
+}
+// Arching ferns round the back and ends of the place where the young black duiker tucks in, open toward the visitors.
+function duikerHide(x,z,a){
+ const leaf=[[],[]],rnd=k=>{const v=Math.sin(k*12.9898+2.3)*43758.5453;return v-Math.floor(v)},open=.8
+ for(let m=0;m<8;m++){const q=open+1.45+m*(tau-2.9)/7,r=.5+.12*rnd(m),X=x+Math.cos(q)*r,Z=z+Math.sin(q)*r,y=H(X,Z),tall=.42+.2*rnd(m+9)
+   for(let i=0;i<11;i++){const c=i*2.4+m,l=tall*(.8+.35*rnd(m*20+i)),at=k=>[X+Math.cos(c)*l*.95*k,y+l*(1.5*k-1.05*k*k)*1.25,Z+Math.sin(c)*l*.95*k];let from=at(0)
+     for(let j=1;j<=13;j++){const to=at(j/13);if(j%4===0||j===13)L(scene,'#4d6b2f',from,to,.004),from=to;const w=.125*Math.sin(Math.PI*Math.min(1,.12+j/14.5))*(l/.5);for(const s of [-1,1])leaf[(i+m)%2].push([to,[-Math.sin(c)*s+.35*Math.cos(c),-.12,Math.cos(c)*s+.35*Math.sin(c)],[Math.cos(c)*.2,1,Math.sin(c)*.2],w,w*.16])}}}
+ leaf.forEach((c,i)=>leafCards(scene,['#4f8a3a','#63a047'][i],c,[[0,.8],[.5,1],[1,0]]))
 }
 AREA_HOOKS.push([-72,392,okapiForest])
 

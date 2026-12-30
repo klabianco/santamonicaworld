@@ -8521,7 +8521,7 @@ function okapis(poly,starts){
    spot:()=>{const g=me.g;if(g&&!vis)vis=seen();const tr=vis||[]
      if(g&&tr.length&&Math.random()<.15){const [tx,tz,va]=tr[Math.floor(Math.random()*tr.length)],side=Math.random()<.5?1:-1,an=va+side*Math.PI/2+(Math.random()-.5)*.6,f=[Math.sin(an),Math.cos(an)],sv=[Math.cos(an),-Math.sin(an)]
        const X=tx-f[0]*.75-sv[0]*.32*side,Z=tz-f[1]*.75-sv[1]*.32*side;if(insideBy(X,Z,poly,1)){g.userData.rub={at:[X,Z],an,side,k:0,dur:5+Math.random()*4};return [X,Z]}}
-     for(let i=0;i<40;i++){const X=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),Z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(X,Z,poly,1))return [X,Z]}return null},
+     for(let i=0;i<40;i++){const X=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),Z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(X,Z,poly,1)&&Math.hypot(X-DUIKERS.hide[0],Z-DUIKERS.hide[1])>2.3)return [X,Z]}return null},
    atGoal:(at,g)=>g.userData.rub&&at&&Math.hypot(at[0]-g.userData.rub.at[0],at[1]-g.userData.rub.at[1])<.1?-(g.userData.rub.dur+.5):okapiLieHold(g),
    rise:g=>g.userData.gr<0?8.8+g.userData.gr+(g.userData.lk>.05?2.8:0):g.userData.lk>.05?2.8:0,
    extra:(g,t,dt,mode,a)=>{if(!me.g){me.g=g;gs.push(g)}okapiEars(g,t,dt,mode);if(okapiRub(g,t,dt,mode))return;if(!okapiLie(g,t,dt,mode))plantHooves(g);okapiGroom(g,t,dt,mode,a)}})}
@@ -9756,6 +9756,87 @@ function bateleurPair(perches,eye,fit){
    }})
 }
 
+// The black duikers that share the okapis' yard: a pair and their young one, who "experiences short bouts of energy when she darts
+// around—then tucks in a safe space for a rest". Sources and guesses are in habitats/black-duiker.md.
+const DUIKERS={size:[1,.97,.54],
+ // The open ground at the front of the okapi yard, and the ferns where the young one tucks in: x, z and which way she faces.
+ glade:[[-76.6,402.4],[-69.5,399.7],[-62.6,398.8],[-62.4,392.6],[-70,390.5],[-75,393],[-78,398]],hide:[-64.1,396,1.25],home:[[-66.4,395.2],[-64.6,393.8]],
+ hips:[[-.052,.345,.165],[.052,.345,.165],[-.06,.385,-.2],[.06,.385,-.2]],len:[[.16,.187],[.16,.187],[.195,.208],[.195,.208]],walk:[.25,.75,0,.5],run:[.42,.52,0,.09]}
+function blackDuikerActor(x,z,a,who=0){
+ const g=group(scene,x,H(x,z),z,a),u=g.userData,calf=who===2,[coat,belly]=calf?['#33261f','#4a382c']:['#201e20','#332c2a'],rust=calf?'#8a5534':'#9c5b35',red='#b4512a',ink='#141213',size=DUIKERS.size[who];g.scale.setScalar(size)
+ const body=limb(g,0,0,0,b=>{stockProfile(b,coat,[[-.335,.45,.01,.02],[-.3,.455,.08,.095],[-.18,.455,.116,.132],[-.02,.428,.114,.13],[.13,.415,.1,.124],[.23,.428,.074,.1],[.285,.44,.02,.03]])
+   B(b,belly,0,.335,-.02,.075,.04,.17,round);for(const s of [-1,1]){B(b,coat,s*.062,.4,-.2,.058,.115,.09,round);B(b,coat,s*.05,.375,.155,.046,.1,.066,round)}})
+ // Neck and head turn at the shoulders, and the head again at the poll.
+ const neck=limb(body,0,.445,.2,n=>{mammalContour(n,coat,[[-.085,-.06,0,0],[-.06,-.055,.062,.1],[.01,0,.06,.092],[.07,.055,.047,.066],[.115,.092,.038,.05],[.14,.115,0,0]],true);mammalContour(n,rust,[[.08,.075,0,0],[.1,.082,.039,.05],[.14,.108,.0385,.045],[.17,.125,.034,.038],[.185,.13,0,0]],true)})
+ const head=limb(neck,0,.125,.16,h=>{const q=calf?1.12:1
+   mammalContour(h,rust,[[-.05*q,.012,0,0],[-.035*q,.014,.036*q,.04*q],[.01,.01,.041*q,.043*q],[.055,-.004,.031*q,.034],[.1,-.022,.02,.023],[.135,-.034,.0155,.0165],[.15,-.036,0,0]],true)
+   B(h,'#c08a62',0,-.036,.075,.018,.013,.05,round);B(h,ink,0,-.029,.147,.0135,.011,.009,round)
+   for(const s of [-1,1]){B(h,'#1a1210',s*.0355*q,.012,.036,.007,.0115,.013,round);B(h,'#f3e6d6',s*.041*q,.0165,.041,.0022);B(h,'#3b2318',s*.028,-.008,.075,.006,.004,.016,round)}
+   // The long red crest between the ears.
+   for(let i=0;i<16;i++){const k=(i%4-1.5)/1.5,j=(i>>2)/3;L(h,i%3?red:'#c96a3a',[k*.017,.044,.012-.04*j],[k*.026,(calf?.075:.108)-.012*k*k-.016*j,-.022-.045*j],.0085,cone)}
+   if(!calf)for(const s of [-1,1])L(h,'#17130f',[s*.021,.045,-.012],[s*(who?.026:.034),who?.078:.135,who?-.035:-.085],who?.0075:.0095,cone)})
+ const ears=[-1,1].map(s=>limb(head,s*.034,.034,-.028,p=>{B(p,rust,s*.02,.03,-.004,.021,.041,.0085,round);B(p,'#d9a988',s*.02,.029,.0035,.013,.031,.005,round)}));ears.forEach((e,i)=>{e.rotation.z=(i?-1:1)*.42;e.rotation.y=(i?1:-1)*.35})
+ const tail=limb(body,0,.5,-.318,p=>{L(p,coat,[0,.01,0],[0,-.075,-.022],.014);for(let i=0;i<5;i++)L(p,'#efe9df',[(i-2)*.004,-.06,-.02],[(i-2)*.008,-.13,-.026-.004*(i%2)],.0075,cone)})
+ const D=DUIKERS,limbs=D.hips.map((hip,i)=>{const [A,Bn]=D.len[i],f=i>1;return {hip,A,Bn,f,s:i%2?1:-1,up:limb(g,0,0,0,p=>{mammalContour(p,coat,(f?[[A+.018,0,0,0],[A+.01,0,.0165,.018],[A-.03,.004,.019,.024],[A*.5,.012,.032,.043],[.02,.012,.043,.064],[-.05,.01,0,0]]:[[A+.016,0,0,0],[A+.008,0,.0155,.0165],[A-.03,0,.0165,.0185],[A*.5,-.003,.0225,.03],[.02,-.004,.031,.046],[-.04,0,0,0]]))}),lo:limb(g,0,0,0,p=>{mammalContour(p,coat,[[Bn*.62,0,0,0],[Bn*.6,0,.0118,.0128],[Bn*.25,0,.0128,.0138],[0,0,.0165,.018],[-.015,0,0,0]]);mammalContour(p,ink,[[Bn-.012,0,0,0],[Bn-.018,0,.0145,.0155],[Bn-.035,0,.0125,.0135],[Bn*.5,0,.0123,.0133],[Bn*.44,0,0,0]])}),foot:limb(g,0,0,0,p=>{for(const s of [-1,1])L(p,'#0f0d0c',[s*.0075,.03,-.002],[s*.0085,0,.012],.0115)})}})
+ const up=new V(0,1,0),hp=new V(),ft=new V(),kn=new V(),side=new V(),dir=new V(),mix=(p,q,k)=>p+(q-p)*k
+ // gait counts strides, run 0-1 goes from walk to gallop, go fades the steps in, lie 0-1 folds the legs, feet are ground offsets.
+ u.pose=o=>{const {gait=0,run=0,go=0,lie=0,graze=0,look=0,nod=0,t=0,seed=0,feet=null,lean=0,ear=0}=o,duty=mix(.62,.27,run),sweep=mix(.26,.36,run)*go,w=gait*Math.PI*2,down=lie*.27,breath=.004*Math.sin(t*2+seed)
+   let y0=-down+(1-lie)*(.022*run*go*Math.sin(w+3.6)-(.016+.03*run)*go-.004-.012*graze)
+   const pitch=(1-lie)*(.07*run*go*Math.sin(w+.6)+.05*graze)
+   const c=Math.cos(pitch),s=Math.sin(pitch),step=i=>{const p=((gait+mix(D.walk[i],D.run[i],run))%1+1)%1,stand=p<duty,q=(p-duty)/(1-duty),e=q*q*(3-2*q),f=i>1
+     return {stand,q,z:(stand?sweep*(.5-p/duty):sweep*(e-.5))+(f?-.015:.01+graze*(i?-.07:.09)),y:(stand?0:mix(.045,.1,run)*go*Math.sin(Math.PI*q))+(feet?feet[i]:0)}},steps=[0,1,2,3].map(step)
+   // The back sinks just enough for every hoof to reach its place.
+   if(lie<1){let drop=0;steps.forEach((o,i)=>{const [,hy,hz]=D.hips[i],[A,Bn]=D.len[i],R=(A+Bn)*.995;drop=Math.max(drop,hy*c-hz*s+y0-o.y-Math.sqrt(Math.max(0,R*R-(o.z+hz-hz*c-hy*s)**2)))});y0-=drop*(1-lie)}
+   body.position.y=y0;body.rotation.set(pitch,0,lean);body.scale.set(1+breath,1+breath,1)
+   neck.rotation.set(1.62*graze+nod-.16*run*go+.03*go*Math.sin(w*2)-pitch*.7-.12*lie,look*.55,0,'YXZ');head.rotation.set(-.2*graze-.1*nod,look*.6,0,'YXZ');ears.forEach((e,i)=>e.rotation.x=-.5*run*go+.28*Math.max(0,Math.sin(t*1.7+seed+i*2.3))**8*(1-run)+ear);tail.rotation.set(-.9*run*go-.25*Math.max(0,Math.sin(t*3.1+seed))**6,0,.3*Math.sin(t*5+seed)*Math.max(0,Math.sin(t*.9+seed*3))**4)
+   limbs.forEach((l,i)=>{const [hx,hy,hz]=l.hip,{stand,q,z,y}=steps[i];hp.set(hx,hy*c-hz*s+y0,hz*c+hy*s)
+     // Lying, the forelegs fold back under the chest and the hind feet come forward.
+     ft.set(mix(hx*1.05,hx*(l.f?1.75:1.15),lie),mix(y,.012,lie),mix(hz+z,hz+(l.f?.3:-.15),lie))
+     side.set(l.s*(.06+(l.f?.3:.08)*lie),0,l.f?-1:1);katydidKnee(hp,ft,l.A,l.Bn,side,kn);l.up.position.copy(hp);l.up.quaternion.setFromUnitVectors(up,dir.copy(kn).sub(hp).normalize());l.lo.position.copy(kn);l.lo.quaternion.setFromUnitVectors(up,dir.copy(ft).sub(kn).normalize());l.stretch=ft.distanceTo(kn)/l.Bn;l.lo.scale.y=Math.max(1,l.stretch);l.stand=stand
+     l.foot.position.copy(ft);l.foot.rotation.set((stand?0:.9*Math.sin(Math.PI*q)*go)*(1-lie)+(l.f?.2:1.9)*lie,0,0)})
+   Object.assign(u,{lie,run})}
+ u.pose({});Object.assign(u,{species:'black duiker',limbs,head,neck,who:['father','mother','young'][who]});return g}
+function duikerFamily(pond){
+ const D=DUIKERS,G=D.glade,rr=(p,q)=>p+Math.random()*(q-p),all=[],[hx,hz,ha]=D.hide,band={bouts:0,rests:0,met:false}
+ const clear=(x,z,m=.55)=>insideBy(x,z,G,m)&&trunkGap(x,z)>.42&&Math.hypot(x-pond[0],z-pond[1])>pond[2]+.6
+ // Who else stands near x, z: the okapis need more room than the family do.
+ const crowd=(me,x,z,k=1)=>{for(const b of ACTORS){if(b.g===me||!b.g.visible)continue;const p=b.g.position;if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3&&Math.hypot(p.x-x,p.z-z)<(b.g.userData.species==='okapi'?1.75:.95)*k)return true}return false}
+ const way=(me,x,z,X,Z,k=1)=>{const n=Math.ceil(Math.hypot(X-x,Z-z)/.35);for(let i=1;i<=n;i++){const u=x+(X-x)*i/n,v=z+(Z-z)*i/n;if(i>2&&!clear(u,v,.5)||crowd(me,u,v,k)||me.userData.who!=='young'&&Math.hypot(u-hx,v-hz)<1.15)return false}return true}
+ const place=(near,r)=>{for(let i=0;i<80;i++){const a=Math.random()*tau,d=r*Math.sqrt(Math.random()),x=near[0]+Math.cos(a)*d,z=near[1]+Math.sin(a)*d;if(clear(x,z,.8)&&Math.hypot(x-hx,z-hz)>1.5&&!crowd(null,x,z,1.3))return [x,z]}return null}
+ for(const who of [0,1,2]){const calf=who===2,at=calf?[hx,hz]:place(D.home[who],2)||place([-70,396],5)||[hx+2.4,hz-1.6]
+   all.push(actor(()=>{const g=blackDuikerActor(at[0],at[1],calf?ha:rr(0,6.3),who);g.userData.st={x:at[0],z:at[1],yaw:g.rotation.y,v:0,w:0,gait:0,go:0,run:0,lie:calf?1:0,graze:0,look:0,aim:0,goal:null,wait:calf?rr(14,24):rr(1,5),mode:calf?'tuck':'look',left:0,slope:0};return g},g=>{const u=g.userData,s=u.st,size=D.size[who];u.band=band;u.all=all
+     return (A,t,dt)=>{dt=Math.min(dt,.05);const to=(k,v,q)=>{s[k]+=Math.max(-q*dt,Math.min(q*dt,v-s[k]))},mom=all[1]?.g.userData.st
+       let top=.42,turn=1.6,want=0
+       if(calf){
+         if(!band.met&&lifeCam&&Math.hypot(lifeCam.position.x-hx,lifeCam.position.z-hz)<13){band.met=true;if(s.mode==='tuck')s.wait=Math.min(s.wait,6)}
+         const h=habitatClock().hour,night=h<6.5||h>19
+         if(s.mode==='tuck'){s.wait-=dt;if(s.wait<=0){if(night)s.wait=60;else{s.mode='up';s.left=4+(Math.random()*4|0);band.bouts++}}}
+         else if(s.mode==='up'){if(s.lie<=0){s.mode='dart';s.goal=null;s.wait=.3}}
+         else if(s.mode==='dart'){top=s.home?1.1:3.5;turn=s.v>1.5?4.4:5.5
+           if(s.wait>0)s.wait-=dt
+           else if(!s.goal){if(s.left-->0){for(let i=0;i<24&&!s.goal;i++){const a=s.yaw+(i<10?rr(-2.2,2.2):rr(-3.14,3.14)),d=i<16?rr(2.2,5.5):rr(1.5,3),X=s.x+Math.sin(a)*d,Z=s.z+Math.cos(a)*d;if(clear(X,Z,1)&&Math.hypot(X-hx,Z-hz)>1.2&&way(g,s.x,s.z,X,Z))s.goal=[X,Z]}if(!s.goal){s.wait=.5;s.left+=.8}}
+             else{s.home=true;const X=hx+Math.sin(ha)*-.9,Z=hz+Math.cos(ha)*-.9;s.goal=Math.hypot(s.x-hx,s.z-hz)<1.3||way(g,s.x,s.z,hx,hz,.6)?[hx,hz]:null;if(!s.goal){for(let i=0;i<30&&!s.goal;i++){const a=rr(0,tau),d=rr(1.4,3.5),x=(i%2?s.x:hx)+Math.cos(a)*d,z=(i%2?s.z:hz)+Math.sin(a)*d;if(clear(x,z,.8)&&way(g,s.x,s.z,x,z,.6))s.goal=[x,z]}if(!s.goal)s.wait=1}}}
+         }else if(s.mode==='settle'){const e=wrapA(ha-s.yaw);want=Math.max(-2.4,Math.min(2.4,e*5));if(Math.abs(e)<.03&&s.go<.05){s.mode='tuck';s.home=false;s.wait=rr(38,70);band.rests++}}
+       }else{s.wait-=dt
+         if(!s.goal&&s.wait<=0){if(s.mode!=='look'||Math.random()<.45){q=place(Math.random()<.8?D.home[who]:[-70,396],who?2.4:3.2);if(q&&way(g,s.x,s.z,...q)){s.goal=q;s.mode='walk'}else s.wait=1.5}else{s.mode='graze';s.wait=rr(6,13)}}}
+       let step=0
+       if(s.goal&&(s.graze<.08)){const dx=s.goal[0]-s.x,dz=s.goal[1]-s.z,d=Math.hypot(dx,dz),e=wrapA(Math.atan2(dx,dz)-s.yaw),last=calf&&s.home&&s.goal[0]===hx
+         want=Math.max(-turn,Math.min(turn,e*6));const slow=Math.min(1,Math.sqrt(d/(calf?.9:.5))),v=top*Math.max(0,Math.cos(Math.min(1.57,Math.abs(e)*1.15)))*slow
+         s.v+=Math.max(-(calf?9:1.2)*dt,Math.min((calf?6.5:.8)*dt,v-s.v));step=Math.min(d,s.v*dt);let X=s.x+Math.sin(s.yaw)*step,Z=s.z+Math.cos(s.yaw)*step
+         const ax=X+Math.sin(s.yaw)*(.35+s.v*.12),az=Z+Math.cos(s.yaw)*(.35+s.v*.12)
+         if(!(last&&d<.7)&&(crowd(g,ax,az,s.home?.6:.9)&&Math.hypot(ax-s.goal[0],az-s.goal[1])<d||!clear(ax,az,.3))&&Math.abs(e)<1.2){s.goal=null;step=0;s.wait=calf?.35:1.5;if(!calf)s.mode='look'}
+         else if(step>0){s.x=X;s.z=Z}
+         if(d<(last?.035:calf?.3:.15)){s.goal=null;if(last){s.mode='settle'}else if(calf)s.wait=Math.random()<.4?rr(.5,1.3):.02;else{s.mode=Math.random()<.65?'graze':'look';s.wait=s.mode==='graze'?rr(6,14):rr(3,8)}}}
+       else{const c=Math.min(1,dt*(calf?9:5)),v=s.v;s.v-=s.v*c;step=s.v*dt;const X=s.x+Math.sin(s.yaw)*step,Z=s.z+Math.cos(s.yaw)*step;if(s.mode!=='tuck'&&s.mode!=='settle'&&clear(X,Z,.2)){s.x=X;s.z=Z}else{step=0;s.v=0}}
+       s.w+=(want-s.w)*Math.min(1,dt*(calf?14:7));if(!s.goal&&s.mode!=='settle')s.w*=1-Math.min(1,dt*10);const spin=s.w*dt;s.yaw+=spin
+       to('run',Math.max(0,Math.min(1,(s.v-.9)/1.7)),5);const R0=s.run*s.run*(3-2*s.run),stride=size*(.26+.1*R0)/(.62-.35*R0);s.gait+=step/stride+Math.abs(spin)*.22;to('go',step/dt>.03||Math.abs(s.w)>.12?1:0,step/dt>1?9:5)
+       to('lie',s.mode==='tuck'?1:0,s.mode==='tuck'?.75:1.5);to('graze',s.mode==='graze'&&!s.goal&&s.go<.05?1:0,.9);if(Math.random()<dt*.3)s.aim=rr(-.9,.9)
+       let aim=s.mode==='look'||s.mode==='tuck'?s.aim:0;s.look+=(aim-s.look)*Math.min(1,dt*1.8)
+       const ease=q=>q*q*(3-2*q),y=H(s.x,s.z),fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),r=.2*size,sl=Math.atan2(H(s.x+fx*r,s.z+fz*r)-H(s.x-fx*r,s.z-fz*r),2*r);s.slope+=(sl-s.slope)*Math.min(1,dt*14)
+       g.position.set(s.x,y,s.z);g.rotation.set(-s.slope,s.yaw,0,'YXZ');const feet=D.hips.map(([a,,c])=>{const X=a*size,Z=c*size;return Math.max(-.05,Math.min(.05,(H(s.x+X*fz+Z*fx,s.z-X*fx+Z*fz)-y-Z*Math.tan(s.slope))/size))})
+       const nib=s.graze>.9?.05*Math.sin(t*5.5+who):0;u.pose({gait:s.gait,run:ease(s.run),go:s.go,lie:ease(s.lie),graze:ease(s.graze),look:s.look,nod:nib,t,seed:who*2.1,feet,lean:-s.w*.035*s.run})}}))}
+ all.forEach(o=>o.far=55);Object.assign(duikerFamily,{all,band,clear})
+}
 // Klipspringers: small antelopes that stand on the very tips of their hooves on top of the kopje boulders, watching all
 // round with big ears flicking. Now and then one gathers itself and bounds across to a free boulder top in a single arcing
 // leap, legs tucked, landing neatly with all four hooves together, as they really do. Guesses: two animals, leaps up to

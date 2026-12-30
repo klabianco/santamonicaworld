@@ -5742,8 +5742,59 @@ function climbOver(g,m,t,dt,pace){
 function climbDown(g,base,dt){const u=g.userData,e=Math.min(1,dt*7);u.body.rotation.x*=1-e;u.legs.forEach(l=>l.rotation.x*=1-e);g.position.y+=(base-g.position.y)*e
  if(Math.abs(u.body.rotation.x)>.03)return false
  u.body.rotation.x=0;g.position.y=base;return true}
-function sunBears(plat,inH){
- const [px,py,pz,poleX]=plat,poly=[[-57,144],[-21,144],[-21,166],[-36,166],[-36,169.8],[-43,169.8],[-43,166],[-57,166],[-57,144]],pole=[poleX-.35,pz],base=H(...pole)
+// A sun bear's nest in the fork of a climbing tree, facing the visitors: a bowl of twigs and leaves, with leafy sprigs round
+// the front that the bear hooks in one at a time. Sources and guesses are in habitats/sun-bear.md.
+function sunBearNest(x,z,see){
+ const y=H(x,z),py=y+1.85,F=Math.atan2(see[0]-x,see[1]-z),bark='#6f5e4b',green=['#4f7d38','#63924a','#3f6a30','#76934a'],at=(a,d,h)=>[x+Math.sin(F+a)*d,py+h,z+Math.cos(F+a)*d]
+ yardObstacle(x,z,.28)
+ L(scene,bark,[x,y-.2,z],[x,py-.32,z],.19);B(scene,bark,x,py-.3,z,.22,.2,.22,round)
+ // Three limbs hold the bowl and carry on up into leaves. The east side, where the bear climbs in, and the front stay open.
+ for(const a of [-1.5,2.75,-2.55]){
+   L(scene,bark,[x,py-.34,z],at(a,.66,.02),.095);L(scene,bark,at(a,.64,0),at(a+.1,1.02,1.5),.07)
+   for(let i=0;i<9;i++){const q=i/8,b=a+.1+Math.sin(i*2.6)*.45,d=.8+.34*q+.18*Math.sin(i*1.7),h=.55+q*1.15,P=at(b,d,h);L(scene,'#5d6b3c',at(a+.1*q,.72+.3*q,h-.12),P,.012)
+     for(const k of [-1,1])B(scene,green[(i+k+4)%4],P[0]+.09*k*Math.cos(F+b),P[1],P[2]-.09*k*Math.sin(F+b),.15,.012,.065,round).rotation.set(.3*Math.sin(i*3),F+b+k*.6,.35*k)}}
+ for(const a of [.75,-.6])L(scene,bark,[x,py-.4,z],at(a,.5,-.06),.05)
+ for(let i=0;i<34;i++){const a=i*2.4,d=.12+.44*Math.sqrt(i/34),o=d>.36?.05:0,c=at(a,d,-.07+o+.012*(i%4)),u=Math.cos(F+a)*.3,v=-Math.sin(F+a)*.3
+   L(scene,i%3?'#6b5a3f':'#85714f',[c[0]-u,c[1]-.015,c[2]-v],[c[0]+u,c[1]+.02,c[2]+v],.013)
+   if(i%2)B(scene,['#7d8a48','#8a7a45','#5f7d3c','#6d6a3a'][i%4],c[0],c[1]+.02,c[2],.1,.01,.055,round).rotation.set(.25*Math.sin(i*5),a,.2*Math.sin(i*3))}
+ const W={x,z,y:py,yaw:F,base:y,pole:[x+.25,z],route:[[-31.9,164.4],[x+1.8,z]],side:-Math.PI/2,twigs:[],busy:false}
+ // Each sprig is one piece whose cut end is what the paw hooks. in: 0 on its branch, 1 in the bowl. grown: its size.
+ for(let i=0;i<8;i++){const e=i%2?1:-1,j=i>>1;W.twigs.push({in:0,grown:1,from:[e*(.42+.07*j),.63,.07+.03*(j%2)],to:[e*(.3+.36*((j*3)%4)),.36,.05+.012*i]})}
+ actor(()=>{const g=group(scene,x,py,z,F);W.sprigs=W.twigs.map((q,i)=>limb(g,0,0,0,p=>{L(p,'#5d6b3c',[0,-.02,-.2],[0,.03,.42],.011)
+   for(let k=0;k<6;k++){const e=k%2?1:-1,m=B(p,green[(i+k)%4],e*.075,.012+k*.004,.12+k*.052,.085,.009,.042,round);m.rotation.set(0,e*-.7,e*.2)}}));return g},()=>(A,t,dt)=>{
+   W.twigs.forEach((q,i)=>{
+     // Once the bear has gone, the old leaves wilt down into the bowl and fresh ones grow outside.
+     if(!W.busy){if(q.in>0){q.grown=Math.max(0,q.grown-dt/12);if(!q.grown)q.in=0}else q.grown=Math.min(1,q.grown+dt/25)}
+     const l=W.sprigs[i],k=q.in,a=q.from[0]+(q.to[0]-q.from[0])*k,d=q.from[1]+(q.to[1]-q.from[1])*k
+     l.position.set(Math.sin(a)*d,q.from[2]+(q.to[2]-q.from[2])*k+.16*Math.sin(Math.PI*k),Math.cos(a)*d)
+     l.rotation.set(k<1?.05*Math.sin(t*1.1+i)*(1-k)-.35*Math.sin(Math.PI*k):0,a,0);l.scale.setScalar(Math.max(.001,q.grown))})})
+ return W
+}
+const NEST_SCOOP=2.2
+// In the nest, k seconds since it climbed in. It lies down on its belly facing out, reaches past the rim with one forepaw and
+// then the other, hooks a leafy sprig and drags it in under its chest, eight in all. Then it lies with its chin on the rim,
+// lifting its head now and then to look about. stay: when it gets up. Returns true once it is standing again.
+function sunBearLounge(g,W,k,stay,t,dt){
+ const u=g.userData,[fl,fr,bl,br]=u.legs,body=u.body,head=u.head,ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},e=Math.min(1,dt*5)
+ const off=wrapA(W.yaw-g.rotation.y);if(k<stay)g.rotation.y+=Math.max(-.7*dt,Math.min(.7*dt,off))
+ u.lie=Math.max(0,Math.min(1,(u.lie||0)+(k<stay?(Math.abs(off)<.12?dt/2:0):-dt/2)))
+ const s=ease(u.lie),n=W.twigs.length,d=k<stay&&u.lie===1?(u.dig=(u.dig||0)+dt):u.dig||0,i=Math.floor(d/NEST_SCOOP),f=d/NEST_SCOOP-i,on=i<n&&u.lie===1&&k<stay
+ let reach=0,pull=0,lift=0;if(on){lift=ease(f/.17)*(1-ease((f-.17)/.15));reach=ease(f/.38)*(1-ease((f-.5)/.4));pull=ease((f-.46)/.42);W.twigs[i].in=Math.max(W.twigs[i].in,pull)}else if(i>0&&k<stay)W.twigs.forEach(q=>q.in=1)
+ g.position.set(W.x-Math.sin(W.yaw)*.12*s,W.y,W.z-Math.cos(W.yaw)*.12*s)
+ body.position.y=.45-.2*s+.006*s*Math.sin(t*1.5);u.lean=(u.lean||0)+((on?.2*reach:0)-(u.lean||0))*e;body.position.z=-.45+u.lean*s
+ const to=(o,a,v)=>o[a]+=(v-o[a])*e;to(bl.position,'y',.5-.3*s);to(br.position,'y',.5-.3*s)
+ const side=on?(i%2?1:-1):0,wide=on?Math.abs(W.twigs[i].from[0]):0
+ ;[fl,fr].forEach((l,j)=>{const m=j?1:-1,me=side===m,w=me?1:0;to(l.rotation,'x',s*(-.98-(me?.75*lift+.12*reach:0)));to(l.rotation,'z',s*m*(.1+w*wide*reach))})
+ to(bl.rotation,'x',-1.25*s);to(br.rotation,'x',-1.25*s)
+ // Awake it watches the paw or the people; dozing, the chin goes down.
+ const up=!on&&Math.sin(t*.37)>.8,doze=!on&&k<stay&&u.dig>n*NEST_SCOOP?1:0
+ to(head.rotation,'x',s*(on?.1+.2*reach:up?-.12:.2*doze));to(head.rotation,'y',s*(on?side*.4*reach:up?.55*Math.sin(t*.9):.12));to(head.rotation,'z',s*doze*(up?0:.14))
+ if(k<stay||u.lie>0)return false
+ u.dig=0;body.position.z=-.45;return true
+}
+function sunBears(plat,inH,nest){
+ const [px,py,pz,poleX]=plat,poly=[[-57,144],[-21,144],[-21,166],[-36,166],[-36,169.8],[-43,169.8],[-43,166],[-57,166],[-57,144]],deck={pole:[poleX-.35,pz],base:H(poleX-.35,pz),side:Math.PI/2,x:px,y:py,z:pz,bow:1.15}
+ const nestWay=nest&&{...nest,base:H(...nest.pole),bow:0}
  const shared={on:false}
  // Start on the ledge between the stream and the glass, then let
  // the regular foraging and climbing controller take over.
@@ -5753,27 +5804,33 @@ function sunBears(plat,inH){
    const hold={},a=actor(()=>bearActor(x,z,yaw??Math.random()*6.3,false,true),g=>{
      const o=bearRoam(true);o.spot=null;delete o.spot;o.speed=.6;o.pause=[5,15];{const ex=o.extra;o.extra=(g,t,dt,mode,a)=>{if(ex)ex(g,t,dt,mode,a);sunBearForage(g,t,dt,mode,a)}}
      const ground=roamer(g,poly,o),body=g.userData.body,[fl,fr,bl,br]=g.userData.legs,head=g.userData.head
-     let mode='ground',left=20+Math.random()*40,h=0,over=null,look=0
+     let mode='ground',left=20+Math.random()*40,h=0,over=null,look=0,way=deck,route=[],stay=0,k=0,turnV=0
      return (a,t,dt)=>{
-       const p=g.position;left-=dt
-       if(mode==='ground'){ground(a,t,dt);if(left<=0){if(shared.on)left=20;else if(Math.abs(body.rotation.x)>.03||Math.abs(body.position.y-.45)>.03)left=.3;else{shared.on=true;mode='go'}}return}
-       if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,off))
-         if(d<.15){const o=wrapA(Math.PI/2-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,o))-Math.max(-1.5*dt,Math.min(1.5*dt,off));if(Math.abs(o)<.04){mode='up';h=0}return}
-         const v=Math.min(d,.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
-         const ph=t*4.5;[fl,fr,bl,br].forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+((i===0||i===1)?0:Math.PI)+(i%2)*.4));return}
+       const p=g.position,{pole,base,side,x:px,y:py,z:pz,bow}=way;left-=dt
+       if(mode==='ground'){ground(a,t,dt);if(left<=0){if(shared.on)left=20;else if(Math.abs(body.rotation.x)>.03||Math.abs(body.position.y-.45)>.03)left=.3;else{shared.on=true;mode='go'
+           // The nest more often than the platform. From the far side of the fallen logs it goes round their low end.
+           way=nestWay&&Math.random()<.7?nestWay:deck;route=way===deck?[way.pole]:[...(p.z<164.6&&p.x<-32.2?way.route:way.route.slice(1)),way.pole]}}return}
+       if(mode==='go'){const [gx,gz]=route[0],dx=gx-p.x,dz=gz-p.z,d=Math.hypot(dx,dz),last=route.length===1,off=wrapA((last&&d<.12?side:Math.atan2(dx,dz))-g.rotation.y)
+         if(!last&&d<.4){route.shift();return}
+         // It turns before it walks, so it can't circle the foot of the trunk.
+         turnV+=Math.max(-3*dt,Math.min(3*dt,Math.max(-1.5,Math.min(1.5,off*3))-turnV));g.rotation.y+=turnV*dt
+         if(last&&d<.12){[fl,fr,bl,br].forEach(l=>l.rotation.x*=1-Math.min(1,dt*6));if(Math.abs(off)<.04){turnV=0;mode='up';h=0}return}
+         const v=Math.min(d,.6*Math.max(0,Math.cos(off))**2*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
+         const ph=t*4.5;[fl,fr,bl,br].forEach((l,i)=>l.rotation.x+=(.4*Math.sin(ph+((i===0||i===1)?0:Math.PI)+(i%2)*.4)-l.rotation.x)*Math.min(1,dt*10));return}
        if(mode==='up'||mode==='down'){const top=py-base-.1;h+=(mode==='up'?1:-1)*.35*dt
          body.rotation.x+=(-1.4-body.rotation.x)*Math.min(1,dt*4);const ph=h/.3*Math.PI
          fl.rotation.x=1.6+.5*Math.sin(ph);fr.rotation.x=1.6-.5*Math.sin(ph);bl.rotation.x=br.rotation.x=.5+.3*Math.sin(ph+1)
          p.x+=(pole[0]-p.x)*Math.min(1,dt*5);p.z+=(pole[1]-p.z)*Math.min(1,dt*5);p.y=base+Math.max(0,h)-.2*Math.min(1,Math.max(0,h)*2)
-         if(mode==='up'&&h>=top){mode='over';over=overEdge([pole[0],p.y,pole[1]],[px,py,pz],Math.PI/2,-1.4,3.4,1.15,false)}
+         if(mode==='up'&&h>=top){mode='over';over=overEdge([pole[0],p.y,pole[1]],[px,py,pz],side,-1.4,3.4,bow,false);if(way.twigs)nest.busy=true}
          if(mode==='down'&&h<=0)mode='land'
          return}
        if(mode==='land'){if(climbDown(g,base,dt)){mode='ground';left=40+Math.random()*60;shared.on=false}return}
-       if(mode==='over'){g.userData.standY=.45;if(climbOver(g,over,t,dt,5)){if(over.out){mode='down';h=py-base-.1}else{mode='top';left=30+Math.random()*60;look=g.rotation.y+(Math.random()-.5)*2.4}}return}
+       if(mode==='over'){g.userData.standY=.45;if(climbOver(g,over,t,dt,5)){if(over.out){mode='down';h=py-base-.1;if(way.twigs)nest.busy=false}else if(way.twigs){mode='nest';k=0;stay=nest.twigs.length*NEST_SCOOP+60+Math.random()*70}else{mode='top';left=30+Math.random()*60;look=g.rotation.y+(Math.random()-.5)*2.4}}return}
+       if(mode==='nest'){k+=dt;if(sunBearLounge(g,nest,k,stay,t,dt)){mode='over';over=overEdge([pole[0],py-.3,pole[1]],[px,py,pz],side,-1.4,3.8,bow,true)}return}
        if(mode==='top'){{const e=Math.min(1,dt*2.5),to=(o,k,v)=>o[k]+=(v-o[k])*e;to(body.position,'y',.27);to(body.rotation,'x',0);to(fl.rotation,'x',-1.3);to(fr.rotation,'x',-1.3);to(bl.rotation,'x',-1.2);to(br.rotation,'x',.4+.1*Math.sin(t*.8))
          to(head.rotation,'y',.8*Math.sin(t*.3+a.seed));to(head.rotation,'x',.1)}
          const o=wrapA(look-g.rotation.y);g.rotation.y+=Math.max(-.6*dt,Math.min(.6*dt,o))
-         if(left<=0){mode='over';over=overEdge([pole[0],py-.3,pole[1]],[px,py,pz],Math.PI/2,-1.4,3.8,1.15,true)}}
+         if(left<=0){mode='over';over=overEdge([pole[0],py-.3,pole[1]],[px,py,pz],side,-1.4,3.8,bow,true)}}
      }
    })
  }

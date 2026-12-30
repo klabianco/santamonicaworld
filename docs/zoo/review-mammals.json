@@ -223,7 +223,8 @@
     "date": "undated",
     "notes": "The Zoo describes climbing structures. The game needs a fitted platform to spawn the bears. Heights and activity timing are estimates.",
     "tests": [
-      "zoo-mammals.cjs"
+      "zoo-mammals.cjs",
+      "zoo-sun-bear-nest.cjs"
     ]
   },
   {

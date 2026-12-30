@@ -3190,3 +3190,35 @@ function fernFirespike(){FIRESPIKE_SPOTS.length=FIRESPIKE_FLOWERS.length=0;const
          L(scene,(q+e)%3?'#d42a2e':'#e5463c',[sx,fy,sz],[sx+Math.cos(fa)*.04*g,fy+.028*g,sz+Math.sin(fa)*.04*g],.0065)
          if(q>=rows-2)FIRESPIKE_FLOWERS.push([sx,fy,sz,fa,g])}}}}}
 AREA_HOOKS.push([62,196,fernFirespike])
+
+// Africa Rocks' vervet monkeys, in the dell between the two footbridges below the Acacia Woodland aviary (OpenStreetMap node
+// 5633335036). A netted yard with climbing poles whose seats are level with the bridges. Sources and guesses: habitats/vervet.md.
+const VERVET_YARD=[[-41.5,-20.6],[-42.7,-18.2],[-44.5,-16],[-45.2,-14.2],[-44.8,-8.6],[-41.6,-10.4],[-40.7,-11.2],[-41.3,-13.2],[-41.1,-20.6],[-41.5,-20.6]]
+// Each pole: x, z and the height of its seat.
+const VERVET_POLES=[[-44.2,-11.6,72],[-44.3,-14.1,72.3],[-43.1,-16.7,72.1]]
+function vervetYard(){
+ const p=VERVET_YARD,first=!northDetails.has(p),post='#2b302c',top=77,net=[]
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.3,b=H(u,v)-.3
+   L(scene,post,[x,a,z],[x,top,z],.055);L(scene,post,[x,top,z],[u,top,v],.045)
+   net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+ const sh=new T.Shape();sh.moveTo(p[0][0],-p[0][1]);for(const [x,z] of p.slice(1))sh.lineTo(x,-z)
+ const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position
+ for(const i of rg.index.array)net.push(rp.getX(i),top,rp.getZ(i))
+ northNet(p,net,true)
+ const wood='#8a7053',dark='#6b543d',rope='#b79f74',plats=VERVET_POLES.map(([x,z,y])=>{const g=H(x,z)
+   yardObstacle(x,z,.1)
+   L(scene,wood,[x,g-.3,z],[x,y-.01,z],.075)
+   L(scene,dark,[x+.03,y-.62,z],[x+.75,y-.06,z+.2],.03)
+   add(scene,new T.CylinderGeometry(.3,.28,.06,14),dark,x+.8,y-.03,z+.2,1,1,1)
+   L(scene,wood,[x,y-.05,z],[x+.8,y-.05,z+.2],.04)
+   return [x+.8,y,z+.2,x+.01,z]})
+ // Slack ropes from pole to pole.
+ for(let i=1;i<VERVET_POLES.length;i++){const [x,z,y]=VERVET_POLES[i-1],[u,v,w]=VERVET_POLES[i];let was=null
+   for(let k=0;k<=8;k++){const f=k/8,q=[x+(u-x)*f,y-.14+(w-y)*f-.3*4*f*(1-f),z+(v-z)*f];if(was)L(scene,rope,was,q,.018);was=q}}
+ // A male, a female and three sons, sized by age.
+ const sizes=[.78,.7,.75,.66,.58];let n=0
+ macaqueTroop(plats,(x,z)=>insideBy(x,z,p,.7)&&trunkGap(x,z)>.4,{n:5,poly:p,perch:true,build:(x,z,a)=>vervetActor(x,z,a,sizes[n++%5]),
+   spot:()=>{for(let i=0;i<60;i++){const x=-45.2+Math.random()*4.5,z=-20.6+Math.random()*12;if(insideBy(x,z,p,.6)&&trunkGap(x,z)>.35)return [x,z]}return null}})
+}
+AREA_HOOKS.push([-43,-15,vervetYard])

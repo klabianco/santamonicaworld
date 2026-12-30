@@ -65,6 +65,7 @@ function roster(){
  p('Bonobo',()=>apeActor(0,0,0,.62,false,true))
  p('Lion-tailed macaque',()=>macaqueActor(0,0,0))
  p('Swamp monkey',()=>macaqueActor(0,0,0,'#76735a','#a9a688',.62))
+ p('Vervet monkey',()=>vervetActor(0,0,0))
  p('Golden lion tamarin',()=>tamarinActor(0,0,0))
  p('Ring-tailed lemur',()=>lemurActor(0,0,0,0,'ring'))
  p('Coquerel’s sifaka',()=>lemurActor(0,0,0,0,'sifaka'))

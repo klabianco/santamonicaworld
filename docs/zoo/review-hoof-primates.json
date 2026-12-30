@@ -256,6 +256,21 @@
     ]
   },
   {
+    "habitat": "Africa Rocks · Acacia Woodland",
+    "species": "Vervet monkey",
+    "variants": [
+      "Vervet monkey"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "The Zoo's Africa Rocks page says a troop of South African vervets lives beside the aviary, and OpenStreetMap has a point for them. A Zoo story of 30 Oct 2017 describes the troops. The yard's outline, netting, poles and the number of monkeys are estimates.",
+    "tests": [
+      "zoo-hoof-primates.cjs",
+      "zoo-vervet.cjs"
+    ]
+  },
+  {
     "habitat": "Parker Aviary · Overhead branches",
     "species": "Golden lion tamarin",
     "variants": [

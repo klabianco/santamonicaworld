@@ -5667,13 +5667,13 @@ function sunBears(plat,inH){
 // down. One monkey per platform. Guesses: troop size (3), how often they climb, climb speed (about 1 m/s).
 // Keep each leg on its existing swing pivot, with elbows behind the shoulder
 // and hind knees forward. Both hands and feet touch the same ground plane.
-function monkeyLeg(p,c,len,front){
+function monkeyLeg(p,c,len,front,hand='#43342f',toe='#362925'){
  const knee=[0,-len*.5,(front?-.14:.18)*len],w=len*(front?.1:.13)
  B(p,c,0,-len*.195,knee[2]*.4,w*1.42,len*.36,w*1.55)
  L(p,c,[0,0,0],knee,w);B(p,c,...knee,w*1.06)
  L(p,c,knee,[0,-len*.91,.01],w*.74)
- B(p,'#43342f',0,-len*.92,.03,w*.86,len*.08,len*.175)
- for(let i=-1;i<=1;i++)B(p,'#362925',i*w*.46,-len*.955,.03+len*.142,w*.23,len*.045,len*.095)
+ B(p,hand,0,-len*.92,.03,w*.86,len*.08,len*.175)
+ for(let i=-1;i<=1;i++)B(p,toe,i*w*.46,-len*.955,.03+len*.142,w*.23,len*.045,len*.095)
 }
 function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
  const g=group(scene,x,H(x,z),z,a),swamp=tl>.5
@@ -5702,6 +5702,28 @@ function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
  g.userData.species=swamp?"Allen's swamp monkey":'lion-tailed macaque'
  return g
 }
+// The vervet monkeys of Africa Rocks: olive-grey, white below, a black face in a white ring, black hands, feet and tail
+// tip. Size 1 is a rig 0.65 m long, so a male is about .78 and a female .7. Sources: habitats/vervet.md.
+function vervetActor(x,z,a,size=.78){
+ const g=group(scene,x,H(x,z),z,a),c='#8c8761',leg='#8b877a',white='#ece6d6',black='#1c1a19'
+ g.scale.setScalar(size)
+ const body=g.userData.body=limb(g,0,.3,-.12,b=>{B(b,c,0,.028,.125,.118,.13,.28,round);B(b,white,0,-.036,.155,.097,.088,.235,round)})
+ g.userData.head=limb(body,0,.1,.33,h=>{
+   B(h,c,0,.022,-.012,.084,.084,.088,round);B(h,white,0,-.008,.03,.104,.078,.045,round);B(h,white,0,.05,.062,.066,.018,.026,round)
+   B(h,black,0,-.006,.06,.058,.064,.05,round);B(h,black,0,-.036,.108,.037,.032,.044,round)
+   for(const s of [-1,1]){B(h,black,s*.094,.016,.008,.017,.026,.018,round);B(h,'#8b5b34',s*.026,.014,.104,.0105);B(h,'#0c0b0a',s*.026,.014,.1105,.007)}})
+ const front=[-1,1].map(s=>limb(body,s*.068,0,.26,p=>monkeyLeg(p,leg,.3,true,black,black)))
+ const back=[-1,1].map(s=>limb(g,s*.068,.3,-.12,p=>monkeyLeg(p,leg,.3,false,black,black)))
+ g.userData.legs=[...front,...back]
+ g.userData.tail=limb(body,0,.03,-.02,p=>{const tl=.86,pt=t=>[0,tl*(.135*S(Math.PI*t)-.23*t*t),-t*tl]
+   for(let i=0;i<4;i++)L(p,leg,pt(i/10),pt((i+1)/10),.021-.0009*i)
+   // The long end bends, so it can lie along the ground or hang from a seat.
+   const [,ky,kz]=pt(.4);g.userData.tip=limb(p,0,ky,kz,q=>{for(let i=4;i<10;i++){const a=pt(i/10),b=pt((i+1)/10);L(q,i>7?black:leg,[0,a[1]-ky,a[2]-kz],[0,b[1]-ky,b[2]-kz],.021-.0009*i)}})})
+ g.userData.pouch=[-1,1].map(s=>{const m=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshLambertMaterial({color:'#cfc8b8'}));m.position.set(s*.05,-.045,.035);m.scale.setScalar(.02);m.userData.s=s;g.userData.head.add(m);return m})
+ g.userData.morsel=front.map(l=>{const m=new T.Mesh(new T.SphereGeometry(.019,7,5),new T.MeshLambertMaterial({color:'#c77a2e'}));m.position.set(0,-.283,.05);m.visible=false;l.add(m);return m})
+ g.userData.species='vervet monkey'
+ return g
+}
 // Old World monkeys stuff their cheek pouches as they forage and chew the food later, somewhere safe. Sources and guesses
 // are in habitats/lion-tailed-macaque.md. F = {full: 0 to 1, k: seconds into a mouthful or -1, arm, wait}.
 const MONKEY_BITE=1.9
@@ -5727,15 +5749,15 @@ function monkeyForage(g,F,dt){
 // shoulders with both hands in turn, head bent to look; the other sits still with its head lowered. After 20-40 s they
 // part. Estimates: how often (each monkey tries every 1-3 minutes), how long, the poses; no turn-taking.
 function monkeyGroomPair(m,t,dt){const g=m.g,G=m.gr,o=G.o.g,p=g.position,body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs,e=Math.min(1,dt*3)
- if(G.lead){const q=o.position,bk=o.rotation.y,tx=q.x-Math.sin(bk)*.42,tz=q.z-Math.cos(bk)*.42,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)
+ if(G.lead){const q=o.position,bk=o.rotation.y,tx=q.x-Math.sin(bk)*.42*g.scale.y,tz=q.z-Math.cos(bk)*.42*g.scale.y,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)
    if(!G.on){const o=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-5*dt,Math.min(5*dt,o));const v=Math.min(d,.7*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}p.y=(m.floor||H)(p.x,p.z)
      const ph=t*8;fl.rotation.x=fr.rotation.x=.5*Math.sin(ph);bl.rotation.x=br.rotation.x=-.5*Math.sin(ph);if(d<.03||(G.go-=dt)<0)G.on=1;return}
    g.rotation.y+=Math.max(-5*dt,Math.min(5*dt,wrapA(bk-g.rotation.y)*Math.min(1,dt*20)))}
  if(!G.on)return
  // Both stand up again before they go their ways.
- if(G.out){G.w-=dt*2.2;const w=Math.max(0,G.w);p.y=(m.floor||H)(p.x,p.z)-.2*w;for(const l of g.userData.legs)l.rotation.x*=1-Math.min(1,dt*7);body.rotation.x*=1-Math.min(1,dt*7);head.rotation.x*=1-e;head.rotation.y*=1-e
+ if(G.out){G.w-=dt*2.2;const w=Math.max(0,G.w);p.y=(m.floor||H)(p.x,p.z)-.2*w*g.scale.y;for(const l of g.userData.legs)l.rotation.x*=1-Math.min(1,dt*7);body.rotation.x*=1-Math.min(1,dt*7);head.rotation.x*=1-e;head.rotation.y*=1-e
    if(w===0&&Math.abs(body.rotation.x)<.03){m.gr=null;body.rotation.x=0}return}
- G.k+=dt;G.w=Math.min(1,(G.w||0)+dt*1.5);p.y=(m.floor||H)(p.x,p.z)-.2*G.w;body.rotation.x+=((G.lead?-.85:-.75)-body.rotation.x)*e;bl.rotation.x+=(-1.3-bl.rotation.x)*e;br.rotation.x=bl.rotation.x
+ G.k+=dt;G.w=Math.min(1,(G.w||0)+dt*1.5);p.y=(m.floor||H)(p.x,p.z)-.2*G.w*g.scale.y;body.rotation.x+=((G.lead?-.85:-.75)-body.rotation.x)*e;bl.rotation.x+=(-1.3-bl.rotation.x)*e;br.rotation.x=bl.rotation.x
  if(G.lead){const c=Math.sin(t*5);fl.rotation.x+=(-.7+.3*c-fl.rotation.x)*e;fr.rotation.x+=(-.7-.3*c-fr.rotation.x)*e;head.rotation.x+=(.55-head.rotation.x)*e;head.rotation.y=.25*Math.sin(t*.7);g.userData.grooming=1}
  else{fl.rotation.x+=(.75-fl.rotation.x)*e;fr.rotation.x=fl.rotation.x;head.rotation.x+=(.6-head.rotation.x)*e;head.rotation.y*=.95;g.userData.groomed=1}
  g.userData.tail.rotation.x=-.6
@@ -5763,30 +5785,36 @@ function macaqueTroop(plats,inH,o={}){
  for(const [x,z] of starts)actor(()=>(o.build||macaqueActor)(x,z,Math.random()*6.3),g=>{
    const F=g.userData.food={full:Math.random()*.4,k:-1,arm:0,first:Math.random()<.5?0:1,wait:1}
    const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot,ground:o.floor,rise:()=>F.k>=0?MONKEY_BITE-F.k+.02+(F.full<.85?(F.run-1)*(MONKEY_BITE+.17):0):0})
-   const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
+   const u=g.userData,body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
    let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0,over=null,aim=0
    const me={g,floor,gr:null,gn:15+Math.random()*30,get mode(){return mode}};troop.push(me)
    const drop=()=>{F.k=-1;F.in=0;F.wait=2;g.userData.morsel.forEach(m=>m.visible=false);fl.rotation.z=fr.rotation.z=0;fl.scale.y=fr.scale.y=1}
-   return (a,t,dt)=>{
+   // Up a thin pole it goes straight over the top; round a trunk it swings wide.
+   const bow=o.perch?.04:.85
+   // A long tail lies behind a monkey sitting on the ground and hangs over the edge of a seat.
+   const tail=dt=>{const T=u.tailAt||(u.tailAt=[0,0]),top=mode==='top'?me.sit||0:0,gr=me.gr&&me.gr.w||0,q=Math.min(1,dt*5),b=body.rotation.x
+     T[0]+=((top?-b*top+.12:gr?(-b+.13)*gr:mode==='ground'?.16*Math.sin(a0.t*1.3+a0.seed):0)-T[0])*q;T[1]+=((top?-1.25*top:0)-T[1])*q
+     u.tail.rotation.x=T[0];u.tip.rotation.x=T[1]},a0={t:0,seed:0}
+   const act=(a,t,dt)=>{
      const p=g.position;left-=dt;monkeyCheeks(g,F,mode==='top'&&F.full>.02?t:0)
      if((me.meet||me.gr)&&F.k>=0)drop()
      if(me.meet){monkeyMeet(me,t,dt);return}
      if(me.gr){monkeyGroomPair(me,t,dt);if(me.gr&&!me.gr.lead&&!me.gr.on&&me.gr.o.gr!==me.gr.mate)me.gr=null;return}
      if(mode==='ground'&&F.k<0&&(me.gn-=dt)<=0){me.gn=8+Math.random()*12
-       const f=troop.filter(q=>q!==me&&!q.gr&&!q.meet&&!(q.g.userData.food.k>=0)&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12&&[q.g.position,p].every(v=>floor(v.x,v.z)===H(v.x,v.z)))[0]
+       const f=troop.filter(q=>q!==me&&!q.gr&&!q.meet&&!(q.g.userData.food.k>=0)&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12&&(!o.perch||insideBy(q.g.position.x-Math.sin(q.g.rotation.y)*.42*g.scale.y,q.g.position.z-Math.cos(q.g.rotation.y)*.42*g.scale.y,poly,.25))&&[q.g.position,p].every(v=>floor(v.x,v.z)===H(v.x,v.z)))[0]
        if(f){me.gn=60+Math.random()*120;const dur=20+Math.random()*20,A={lead:1,o:f,on:0,k:0,dur,go:15},Bq={lead:0,o:me,on:0,k:0,dur,mate:A};A.mate=Bq;me.gr=A;f.gr=Bq
          Object.defineProperty(Bq,'on',{get:()=>A.on});return}}
      if(mode==='ground'){ground(a,t,dt);if(left<=0&&F.k<0&&(F.full>.7||left<-50)){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
      const pole=[pl[3]-.18,pl[4]??pl[2]]
      if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
        if(d<.1){const o=wrapA(Math.PI/2-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,o))-Math.max(-4*dt,Math.min(4*dt,off));if(Math.abs(o)<.07){mode='up';h=0;base=H(...pole)}return}
-       const v=Math.min(d,1.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=floor(p.x,p.z)
+       const v=Math.min(d,1.6*dt)*(o.perch?Math.max(0,Math.cos(off))**2:1);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=floor(p.x,p.z)
        const ph=t*11;fl.rotation.x=fr.rotation.x=.6*Math.sin(ph);bl.rotation.x=br.rotation.x=-.6*Math.sin(ph);body.position.y=.3+.03*Math.abs(Math.sin(ph));look(g,t,dt,'walk',a);return}
      if(mode==='up'||mode==='down'){const top=pl[1]-base-.05;h+=(mode==='up'?1.1:-.9)*dt
        body.rotation.x+=(-1.45-body.rotation.x)*Math.min(1,dt*6);const ph=h/.18*Math.PI
        fl.rotation.x=2.6+.5*Math.sin(ph);fr.rotation.x=2.6-.5*Math.sin(ph);bl.rotation.x=.9+.4*Math.sin(ph+1);br.rotation.x=.9-.4*Math.sin(ph+1)
-       p.x+=(pole[0]-p.x)*Math.min(1,dt*8);p.z+=(pole[1]-p.z)*Math.min(1,dt*8);p.y=base+Math.max(0,h)-.15*Math.min(1,Math.max(0,h)*2)
-       if(mode==='up'&&h>=top){mode='over';over=overEdge([pole[0],p.y,pole[1]],[pl[0],pl[1],pl[2]],Math.PI/2,-1.45,1.3,.85,false)}
+       p.x+=(pole[0]-p.x)*Math.min(1,dt*8);p.z+=(pole[1]-p.z)*Math.min(1,dt*8);p.y=base+Math.max(0,h)-.15*g.scale.y*Math.min(1,Math.max(0,h)*2)
+       if(mode==='up'&&h>=top){mode='over';over=overEdge([pole[0],p.y,pole[1]],[pl[0],pl[1],pl[2]],Math.PI/2,-1.45,1.3,bow,false)}
        if(mode==='down'&&h<=0)mode='land'
        return}
      if(mode==='land'){if(climbDown(g,base,dt)){mode='ground';left=20+Math.random()*40;busy.delete(pl)}return}
@@ -5796,9 +5824,16 @@ function macaqueTroop(plats,inH,o={}){
        const chew=F.full>.02,groom=!chew&&Math.sin(t*.4+a.seed)>.3,e=Math.min(1,dt*6);if(chew){F.full=Math.max(0,F.full-dt/34);left=Math.max(left,4)}
        fl.rotation.x+=((groom?1.6+.3*Math.sin(t*6):.9)-fl.rotation.x)*e;fr.rotation.x=.9
        head.rotation.y+=((groom?.2:(chew?.45:.8)*Math.sin(t*.5+a.seed))-head.rotation.y)*e;head.rotation.x+=((groom?.6:chew?.62+.045*Math.sin(t*8.5):0)-head.rotation.x)*(chew?Math.min(1,dt*18):e);g.userData.tail.rotation.x=-.6
-       const o=wrapA(aim-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,o))
-       if(left<=0){mode='over';over=overEdge([pole[0],pl[1]-.2,pole[1]],[pl[0],pl[1],pl[2]],Math.PI/2,-1.45,1.5,.85,true)}}
+       // o.perch: sit right down on the platform and, if a visitor is near, turn to watch them.
+       if(o.perch){me.sit=Math.max(0,Math.min(1,(me.sit||0)+(left>0?dt/.7:-dt/.5)));const k=me.sit*me.sit*(3-2*me.sit);p.y=pl[1]-.15*g.scale.y*k;bl.rotation.x=br.rotation.x=-1.3*k
+         if(left<=0){body.rotation.x=-.9*k;fl.rotation.x=fr.rotation.x=.9*k}
+         const c=lifeCam&&lifeCam.position,q=c?Math.hypot(c.x-p.x,c.z-p.z):99,see=q<9&&!groom&&!chew;u.seen=see
+         if(see){aim=Math.atan2(c.x-p.x,c.z-p.z);head.rotation.x+=(.9-Math.atan2(c.y-p.y-.45*g.scale.y,q)-head.rotation.x)*e;head.rotation.y+=(.18*Math.sin(t*.9+a.seed)-head.rotation.y)*e}
+         else if(!groom&&!chew)head.rotation.x+=(.85-head.rotation.x)*e}
+       const o2=wrapA(aim-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,o2))
+       if(left<=0&&!(me.sit>0)){mode='over';over=overEdge([pole[0],pl[1]-.2,pole[1]],[pl[0],pl[1],pl[2]],Math.PI/2,-1.45,1.5,bow,true)}}
    }
+   return u.tip?(a,t,dt)=>{act(a,t,dt);a0.t=t;a0.seed=a.seed;tail(dt);if(mode!=='top')u.seen=false}:act
  })
 }
 

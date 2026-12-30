@@ -7,6 +7,10 @@ Behaviour notes for the two leopards at the granite kopje (`leopardKopje` in `ar
 |---|---|---|---|
 | L1 | San Diego Zoo Wildlife Alliance Library fact sheet "Leopard", Behavior & Ecology: "Rub cheeks against objects, often before spraying"; "Claw trees"; "Scraping ground with hind feet may accompany spraying"; "Rest on ground, under cover, or in trees during the day common". | Last Updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/leopard/behavior |
 | L2 | San Diego Zoo Animals & Plants, "Leopard". Family Life: marking their territory by "scraping at the ground or rolling on it". Conservation, on trail cameras: "the images uncover the secret lives of these cats walking, stalking, and rolling playfully on the ground"; "The Amur leopard, a subspecies living at the San Diego Zoo". | undated, © 2026; read 2026-12-29 | https://animals.sandiegozoo.org/animals/leopard |
+| L3 | San Diego Zoo press release, "Amur Leopard Explores New Habitat at San Diego Zoo": "The habitat has four separate exhibits with enclosed, overhead passageways above the visitor walkway allowing the leopards to cross between exhibits. The ability to change the passageways and access for the cats is another element of enrichment"; "This feature allows the cats to get up high, which is a unique way for the visitor to observe the cat" (Todd Speis, senior keeper). | 2015-06-04 | https://sandiegozoowildlifealliance.org/story-hub/2015/06/04/amur-leopard-explores-new-habitat-at-san-diego-zoo-asian-leopard-exhibit-expands |
+| L4 | Level 10 Construction, the builder: "four overhead transfer chutes provide a pathway for the leopards to move among four distinct habitat areas over a pedestrian viewing walkway". Its photo shows an Amur leopard walking in one: diamond mesh, dark steel posts, a round pipe rail at floor level. | undated, read 2026-12-30 | https://level10gc.com/projects/asian-leopard-exhibit |
+| L5 | SDZWA timeline 2015, "Asian Leopards on the Prowl": photo of a snow leopard walking in a passageway, with the same mesh, posts and pipe rail. | 2015 | https://timeline.sdzwa.org/2015/2015-2-2/ |
+| L6 | Karla Peterson, "Spotting leopards at the San Diego Zoo" (newspaper column reposted on a blog): a leopard "has taken to hanging out in the entrance to the overhead cat walkways, where he can survey the whole zoo and his human visitors"; "When in doubt, look up." | 2015-06-12 | https://throughgoldeneyes.blogspot.com/2015/06/spotting-leopards-at-san-diego-zoo.html |
 
 ## Changelog
 ### 2026-12-17: marking the dead tree
@@ -36,3 +40,17 @@ Behaviour notes for the two leopards at the granite kopje (`leopardKopje` in `ar
   - 60 fps, no page errors. New test: `tests/zoo-leopard.cjs`.
 - Verified for Amur leopards: they roll playfully on the ground (seen by trail cameras in the wild). Not verified: that this zoo's leopards do it in view.
 - Estimates: how often, how long, the pose and the number of turns.
+### 2026-12-30: walking over the visitors' heads
+- Sources: L3-L6.
+- Before: nothing crossed the path between the two leopard buildings, and no leopard ever left its yard.
+- Change (`leopardChute` in `areas.js`, `chuteWalk` in `life.js`):
+  - A mesh passageway runs from the Amur leopards' yard across and above the path to a shut gate at the snow leopards' fence. It is 8-9 m long, 1.7 m wide and 1.8 m high inside.
+  - Every few minutes a leopard springs up to its timber landing and walks out over the path. It stops to look down, or lies there watching for 22-40 s. It goes on to the gate, turns about and comes back, sometimes stopping again. Both leopards use it, one at a time.
+- Check:
+  - From the path at (-201.6, 340.4) and (-193.5, 335.1) the leopard is in clear view overhead, and from straight below you see its belly and paws through the floor mesh.
+  - The lowest steel is 3.2 m above the path. Nothing new stands on the path or its verge.
+  - Six seeded runs of 25 minutes had 8-9 trips each, with a leopard up there about a third of the time. No jumps, its paws stay on the floor, and neither body nor tail goes through the mesh, even turning round (`tests/zoo-leopard-bridge.cjs`).
+  - 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: enclosed passageways above the visitor walkway, used by Amur and snow leopards; the mesh, steel posts and pipe rail.
+- Estimates: where it crosses, its size and height, the open mesh floor, the timber landing, how often and how long, the stops. The real habitat has four passageways between four exhibits; only this one is shown, and it leads to a shut gate because the two kinds "live separately" (L3). Whether they are still used the same way today was not checked.
+- Not shown: the other three passageways; snow leopards crossing.

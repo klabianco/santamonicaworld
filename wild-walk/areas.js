@@ -2046,12 +2046,41 @@ AREA_HOOKS.push([90,-187,africaKopje])
 // (-202,332)) and snow leopard (block 55, (-188,343)) habitats. Both are now tall dark mesh enclosures instead of solid walls:
 // mesh sides and roof, climbing logs and high shelves, rock ledges, plants (grass and shrubs for the Amur, rocks and conifers
 // for the snow leopard), and one leopard each. Guesses: the 7 m height, everything inside, and the leopard spots.
+// The Amur leopards' passageway: a steel and mesh tunnel from their yard across and above the visitor path to a shut gate
+// at the snow leopards' side. Sources and guesses are in habitats/leopard.md. s runs along it from the yard's fence, w across.
+const LEOPARD_CHUTE={x:-199.5,z:335.54,ux:.634,uz:.773,y:57.2,half:.85,tall:1.8,ends:[8,9.12],deck:-1.95,base:[-197.8,332.6],turn:6.85,over:[2,3.3]}
+const chuteAt=(s,w=0)=>{const D=LEOPARD_CHUTE;return [D.x+D.ux*s+D.uz*w,D.z+D.uz*s-D.ux*w]}
+function leopardChute(net,post){
+ const D=LEOPARD_CHUTE,{y,half:h,tall}=D,top=y+tall,P=(s,w,v)=>{const [x,z]=chuteAt(s,w);return [x,v,z]}
+ const quad=(a,b,c,d)=>net.push(...a,...b,...c,...a,...c,...d)
+ const [e0,e1]=D.ends
+ for(const [w,e] of [[-h,e0],[h,e1]]){
+   quad(P(0,w,y),P(e,w,y),P(e,w,top),P(0,w,top))
+   // Round pipe rails at the bottom, lighter ones at the top, and flat posts between them.
+   L(scene,post,P(D.deck,w,y-.05),P(e,w,y-.05),.075);L(scene,post,P(0,w,top),P(e,w,top),.045)
+   for(let i=0;i<=7;i++){const s=e*i/7;L(scene,post,P(s,w,y-.05),P(s,w,top),i%7?.03:.055)}
+ }
+ quad(P(0,-h,top),P(e0,-h,top),P(e1,h,top),P(0,h,top));quad(P(0,-h,y),P(e0,-h,y),P(e1,h,y),P(0,h,y))
+ for(let i=0;i<=7;i++){const a=P(e0*i/7,-h,top),b=P(e1*i/7,h,top);L(scene,post,a,b,.03);a[1]=b[1]=y-.05;L(scene,post,a,b,.03)}
+ // The gate at the far end is shut.
+ quad(P(e0,-h,y),P(e1,h,y),P(e1,h,top),P(e0,-h,top));L(scene,post,P((e0+e1)/2,0,y),P((e0+e1)/2,0,top),.03);L(scene,post,P(e0,-h,y+.9),P(e1,h,y+.9),.03)
+ // A timber landing inside the yard, level with the tunnel floor.
+ const yaw=Math.atan2(D.ux,D.uz),[mx,mz]=chuteAt(D.deck/2),m=B(scene,'#8a7258',mx,y-.06,mz,h*2,.12,-D.deck,box);m.rotation.y=yaw
+ for(const w of [-h+.1,h-.1]){const [x,z]=chuteAt(D.deck+.12,w);L(scene,'#5a4a3a',[x,H(x,z)-.2,z],[x,y-.1,z],.11)}
+}
 function leopardCage([p],snow,who){
  const first=!northDetails.has(p)
- const post='#2b302c',base=Math.min(...p.map(([x,z])=>H(x,z))),top=Math.max(...p.map(([x,z])=>H(x,z)))+7,net=[]
+ const post='#2b302c',base=Math.min(...p.map(([x,z])=>H(x,z))),top=Math.max(...p.map(([x,z])=>H(x,z)))+7,net=[];let chute=false
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/4))
    for(let k=0;k<n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;L(scene,post,[X,H(X,Z)-.3,Z],[X,top,Z],.12)}
-   L(scene,post,[x,top,z],[u,top,v],.1);const a=H(x,z)-.3,b=H(u,v)-.3;net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
+   L(scene,post,[x,top,z],[u,top,v],.1);const a=H(x,z)-.3,b=H(u,v)-.3
+   // The passageway opens through one side: mesh to the left, to the right, below and above the hole.
+   const D=LEOPARD_CHUTE,len=Math.hypot(u-x,v-z),f=!snow&&!who&&((D.x-x)*(u-x)+(D.z-z)*(v-z))/len/len
+   if(f>0&&f<1&&Math.hypot(x+(u-x)*f-D.x,z+(v-z)*f-D.z)<.3){
+     const f0=f-D.half/len,f1=f+D.half/len,pt=(q,y)=>[x+(u-x)*q,y,z+(v-z)*q],low=q=>a+(b-a)*q
+     for(const [q,w,lo0,lo1,hi] of [[0,f0,low(0),low(f0),top],[f1,1,low(f1),low(1),top],[f0,f1,low(f0),low(f1),D.y],[f0,f1,D.y+D.tall,D.y+D.tall,top]])net.push(...pt(q,lo0),...pt(w,lo1),...pt(w,hi),...pt(q,lo0),...pt(w,hi),...pt(q,hi))
+     leopardChute(net,post);chute=true
+   }else net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
    if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
  const sh=new T.Shape();sh.moveTo(p[0][0],-p[0][1]);for(const [x,z] of p.slice(1))sh.lineTo(x,-z)
  const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position,idx=rg.index.array
@@ -2079,7 +2108,7 @@ function leopardCage([p],snow,who){
  for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;const y=H(x,z)
    if(snow&&i%5===0){if(rockGap(rocks,x,z)<.3)continue;firs.push([x,z]);L(scene,'#5a4636',[x,y,z],[x,y+1,z],.08);L(scene,'#2f5a3c',[x,y+.6,z],[x,y+3.6,z],.9,cone)}
    else for(let k=0;k<3;k++)L(scene,pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6],.05,cone)}
- if(!who&&shelf){leapingCats(p,shelf,snow?'snow':'leopard',{start:center,rocks,firs,ramps});return}
+ if(!who&&shelf){leapingCats(p,shelf,snow?'snow':'leopard',{start:center,rocks,firs,ramps,chute:chute&&LEOPARD_CHUTE});return}
  if(who&&who.life){who.life(p,ramps,free);return}
  // Even if a shelf could not be placed, use the same animated ground animal.
  const put=who||((x,y,z,a)=>bigCats([[x,z,a,snow?'snow':'leopard',.85]],p,{speed:.8,pause:[10,30]}))

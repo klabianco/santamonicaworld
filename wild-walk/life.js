@@ -6428,11 +6428,12 @@ function softshell(shoal,pool,w){
  const N=nearest(cx,cz),face=(N?Math.atan2(N.X-cx,N.Z-cz):0)-.55,pt=new V(),xs=pool.map(q=>q[0]),zs=pool.map(q=>q[1])
  const deep=(x,z)=>insideBy(x,z,pool,.75)&&H(x,z)<w-.3,spot=()=>{for(let i=0;i<60;i++){const x=rnd(Math.min(...xs),Math.max(...xs)),z=rnd(Math.min(...zs),Math.max(...zs));if(deep(x,z)&&Math.hypot(x-cx,z-cz)>1.6&&Math.hypot(x-cx,z-cz)<5&&shoal.big.every(G=>{const X=x-G.position.x,Z=z-G.position.z,s=Math.sin(G.rotation.y),c=Math.cos(G.rotation.y),q=Math.max(-2.1,Math.min(2.1,X*s+Z*c));return Math.hypot(X-s*q,Z-c*q)>1.4}))return [x,z]}return [cx-2,cz]}
  actor(()=>{const g=softshellActor(cx,sand-.075,cz,face),u=g.userData;u.veil=limb(g,0,0,0,b=>{B(b,'#dfcfa2',0,.045,0,.36,.075,.43,round);for(let i=0;i<16;i++){const a=i*2.4,q=.3+.6*((i*7%16)/16);B(b,i%2?'#d3c293':'#eadcb4',.33*q*Math.cos(a),.045+.075*Math.sqrt(1-q*q),.4*q*Math.sin(a),.05,.008,.04,round)}})
-   if(!cpu){u.puffs=[];for(let i=0;i<20;i++){const m=new T.Mesh(new T.SphereGeometry(1,10,7),new T.MeshBasicMaterial({color:'#cdbd92',transparent:true,opacity:0,depthWrite:false}));m.visible=false;g.add(m);u.puffs.push(m)}}
-   return g},g=>{const u=g.userData,p=g.position;shoal.turtle=g;let mode='lie',k=0,wait=rnd(6,14),strikes=rnd(2,4)|0,bury=1,goal=null,f=null,hit=false,aim=[0,0,0],v=0,ph=0,left=0
+   if(!cpu){u.puffs=[];for(let i=0;i<20;i++){const m=new T.Mesh(new T.SphereGeometry(1,10,7),new T.MeshBasicMaterial({color:'#cdbd92',transparent:true,opacity:0,depthWrite:false}));m.visible=false;g.add(m);u.puffs.push(m)}
+     u.ring=new T.Mesh(new T.RingGeometry(.88,1,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#e3f3f0',transparent:true,opacity:0,depthWrite:false}));u.ring.visible=false;g.add(u.ring)}
+   return g},g=>{const u=g.userData,p=g.position;shoal.turtle=g;let breath=rnd(50,150),mode='lie',k=0,wait=rnd(6,14),strikes=rnd(2,4)|0,bury=1,goal=null,f=null,hit=false,aim=[0,0,0],v=0,ph=0,left=0
    const snout=.13,rest=(e,len=.13)=>{u.len=(u.len??.12)+(len-(u.len??.12))*e;u.pit=(u.pit||0)*(1-e)+.12*bury*e;u.yaw=(u.yaw||0)*(1-e);u.reach(u.len,u.pit,u.yaw)}
    const drop=()=>{if(f){f.cross=null;f=null}},to=m=>{mode=m;k=0}
-   return (A,t,dt)=>{k+=dt;const e=Math.min(1,dt*4);u.mode=mode;u.bury=bury
+   return (A,t,dt)=>{k+=dt;breath-=dt;const e=Math.min(1,dt*4);u.mode=mode;u.bury=bury
      if(mode==='swim'||mode==='home'){left-=dt;bury=Math.max(0,bury-dt*.7);if(!goal)goal=mode==='home'?[cx,cz]:spot()
        let dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
        if(mode==='swim'&&d<.5){if(left<0){mode='home';goal=[cx,cz]}else goal=spot()}
@@ -6452,11 +6453,17 @@ function softshell(shoal,pool,w){
        bury=sm((k-.8)/5);const q=Math.min(1,k,Math.max(0,6.4-k));g.rotation.y=(u.yaw0??=g.rotation.y)+.17*q*Math.sin(k*9);u.yaw0+=wrapA(face-u.yaw0)*Math.min(1,dt)
        p.y+=(sand+.03-.105*bury-p.y)*Math.min(1,dt*5);u.flips.forEach((l,i)=>{const s=i%2?1:-1;l.rotation.y=s*.7*q*Math.sin(k*9+i*1.6);l.rotation.x=-.5*q*Math.abs(Math.sin(k*4.5+i))});rest(e,.15)
        if(k>7){u.yaw0=undefined;to('lie');wait=rnd(12,24);strikes=2+Math.floor(Math.random()*2)}}
-     else if(mode==='lie'){bury=1;rest(e,snout+.012*Math.sin(t*.6))
+     else if(mode==='lie'){bury=1;rest(e,snout+.012*Math.sin(t*.6));if(!f&&breath<=0){to('breathe');u.from=[u.len,u.pit,u.yaw]}else
        if(!f&&k>wait){f=shoal.F.filter(q=>!q.held&&!(q.gone>0)&&!q.cross).sort((a,b)=>Math.hypot(a.p.x-cx,a.p.z-cz)-Math.hypot(b.p.x-cx,b.p.z-cz))[0]||null;k=0;if(!f)wait=8}
        if(f){const s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y);f.cross=[cx+s*.82,w-.17,cz+c*.82];pt.copy(f.p);g.worldToLocal(pt);const X=pt.x,Y=pt.y-.05,Z=pt.z-.3,L0=Math.hypot(X,Y,Z)
          if(L0<.6&&Z>.25&&Math.abs(X)<.28){aim=[Math.max(.2,L0-.14),Math.asin(Y/L0),Math.atan2(X,Z)];hit=Math.random()<.55;to('strike');u.done=false}
          else if(k>28){drop();k=0;wait=rnd(4,10)}}}
+     else if(mode==='breathe'){
+       // Snorkel: the neck slides up out of the sand until the nose is just clear of the water, gulps, and slides back down.
+       const q=sm(k/5)*(1-sm((k-9.5)/5)),tip=1.12,far=(w+.02+.006*Math.sin(k*2.2)-p.y-.05)/Math.sin(tip)-.155,[l0,p0,y0]=u.from
+       u.len=l0+(far-l0)*q;u.pit=p0+(tip-p0)*sm(q*1.6);u.yaw=y0*(1-q);u.reach(u.len,u.pit,u.yaw)
+       if(u.ring){const z=.3+Math.cos(tip)*(far+.155),r=k<4.6?-1:((k-4.6)%2.4)/2.2;u.ring.visible=r>=0&&r<1&&k<11.5;u.ring.position.set(0,w+.006-p.y,z);u.ring.scale.setScalar(.03+.24*Math.max(0,r));u.ring.material.opacity=.55*(1-r)}
+       if(k>15){if(u.ring)u.ring.visible=false;breath=rnd(180,330);to('lie');wait=rnd(8,20)}}
      else if(mode==='strike'){const q=sm(k/.12);u.len=snout+(aim[0]*(hit?1:.86)-snout)*q;u.pit=aim[1]*q;u.yaw=aim[2]*q;u.reach(u.len,u.pit,u.yaw)
        if(!hit&&k>.05&&f?.cross){f.cross=null;f.fast=1.6;f.at=[cx-2.6,w-.25,cz-.5];f.next=2}
        if(k>.12&&!u.done){u.done=true;if(hit){f.cross=null;f.held=true}}
@@ -6519,7 +6526,7 @@ function terrapinLog(w,A,Z,sand){
 // Spots where a whole gharial fits under water, side-on to the nearest path: [x, z, heading].
 function gharialLie(pool,w){let best=null
  for(let i=0;i<260;i++){const xs=pool.map(q=>q[0]),zs=pool.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs)),a=Math.random()*6.283,s=Math.sin(a),c=Math.cos(a)
-   if(![-2.1,-1,0,1,2.1].every(k=>insideBy(x+s*k,z+c*k,pool,.35)&&H(x+s*k,z+c*k)<w-.4&&Math.hypot(x+s*k-SOFTSHELL_PIT[0],z+c*k-SOFTSHELL_PIT[1])>1.6))continue
+   if(![-2.1,-1,0,1,2.1].every(k=>insideBy(x+s*k,z+c*k,pool,.35)&&H(x+s*k,z+c*k)<w-.4&&Math.hypot(x+s*k-SOFTSHELL_PIT[0],z+c*k-SOFTSHELL_PIT[1])>1.3)||Math.hypot(x-SOFTSHELL_PIT[0],z-SOFTSHELL_PIT[1])<3.2)continue
    const N=nearest(x,z),d=N?.d??9,side=N?Math.abs(Math.sin(a-Math.atan2(N.X-x,N.Z-z))):1,k=d+3*(1-side)+Math.random()*1.5;if(!best||k<best[1])best=[[x,z,a],k]}
  return best&&best[0]}
 // Splash drops and a ring that stay put in the world. They live under the animal only while they show, then are freed.
@@ -6594,7 +6601,7 @@ function gharials(pool,w,banks){
            if(free.length&&Math.random()<(gharialWinter()?.7:.35)){bank=free[Math.floor(Math.random()*free.length)];taken.add(bank);goal=bank}else{spot=gharialLie(pool,w);goal=spot||inPool()}mode='move'}return}
        // Wait a moment for the turtle to slip past.
        const S=wet&&shoal.turtle;if(S&&(S.userData.mode==='swim'||S.userData.mode==='home')){const X=S.position.x-p.x,Z=S.position.z-p.z,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),q=Math.max(-2.1,Math.min(2.3,X*s+Z*c));if(Math.hypot(X-s*q,Z-c*q)<.8&&(u.held=(u.held||0)+dt)<12){u.tail.forEach((s,k)=>s.rotation.y*=.97);return}}else u.held=0
-       if(u.to!==goal){u.to=goal;u.via=wet?round(p,goal):null}
+       if(u.to!==goal){u.to=goal;u.via=round(p,goal)}
        if(u.via&&Math.hypot(u.via[0]-p.x,u.via[1]-p.z)<.8)u.via=null
        const via=u.via||goal,dx=via[0]-p.x,dz=via[1]-p.z,d=via===goal?Math.hypot(dx,dz):9
        {const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.6*dt,Math.min(.6*dt,off*Math.min(1,dt*(wet?.6:1.2))))}

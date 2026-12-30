@@ -79,3 +79,12 @@
 - Verified: this species basking like this at the Zoo (G5), and basking logs and beaches in this pool (G3, G4).
 - Estimates: that G5 shows this same pool, and that the terrapins are still there (G6 has no date and gives "Discovery Outpost" as the place); the log's and sand's shape and position; its size (shell about 40 cm); all timings; being tucked in at night. The bright head is from a February photo. We show it all year, though it may fade outside the breeding season.
 - Not shown: it never leaves the log to swim, and there is no female.
+
+### 2026-12-29: the softshell comes up for air
+- Source: G4, quoting the Zoo's curator: "looks like a snorkel and very long necks". The report adds that to breathe, the turtle "stretches its neck up to the water's surface to take a gulp of air. They do that every half hour or so."
+- Before: the buried turtle never breathed.
+- Change (`softshell`, mode `breathe`): the neck slides up out of the sand until just the nose is clear of the water. Small rings spread from it for a few seconds, then it slides back down.
+- Fixed at the same time: gharials still swam over the sand pit in the real pool. The check above used a made-up pool and missed it. They cut across on leaving their bank, and some hunting spots were too close. In the real pool they now stay off it for nearly six simulated hours, and `tests/zoo-softshell.cjs` uses the real pool's outline.
+- Check: seen from the path through the glass, about 60 fps before and after, no page errors.
+- Verified: the neck stretch, the gulp and the snorkel nose (G4, 2022).
+- Estimates: it breathes every 3-6 minutes here so visitors have a chance to see it, far more often than the real half hour. The breath's length and the ripples are guesses too.

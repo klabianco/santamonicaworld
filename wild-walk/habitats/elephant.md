@@ -10,7 +10,7 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
 | E3 | San Diego Zoo Animals & Plants, "Elephant": elephants "roll in the mud or dust for protection from the sun and biting insects"; "powdering with dirt, is an important part of elephant skin care". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/elephant |
 | E4 | E3's page: "Trunks are used in greeting: a lower-ranking individual will insert its trunk tip into the other's mouth"; a trunk held out as a greeting "is also used in caressing". E1's page: "Sometimes insert trunk tip into another elephant's mouth"; "Mother often uses trunk to guide or communicate with calf". | read 2026-12-29 | as E1, E3 |
 | E5 | E3's page: a trunk is "so agile that it can pick up a single piece of straw"; elephants use it "to grab, hold, pick up, reach, touch, pull, push, and throw"; they "spend an average of 16 hours per day eating". | undated, read 2026-12-29 | as E3 |
-| E6 | SDZWA story "Understanding Elephant Behavior & Interactions", written for visitors to Elephant Odyssey and the Safari Park: "Look for elephants using sticks or branches to scratch themselves in places their trunks and tails can’t quite reach." | 2026-03-17 | https://sandiegozoowildlifealliance.org/story-hub/2026/understanding-elephant-behavior-interactions |
+| E6 | SDZWA story "Understanding Elephant Behavior & Interactions", written for visitors to Elephant Odyssey and the Safari Park: "Look for elephants using sticks or branches to scratch themselves in places their trunks and tails can’t quite reach." "If you see an elephant stop what they are doing, raise their ears, and lift their trunks, something is going on!" "They will raise their trunk in the air and swivel it to smell in all directions." Photos T11_0054_026 and _036 show the trunk raised in an S with the tip hooked over, T11_0812_011 two elephants reaching their trunks out straight, T10_0551_014 the ears spread. | 2026-03-17 | https://sandiegozoowildlifealliance.org/story-hub/2026/understanding-elephant-behavior-interactions |
 
 ## Changelog
 ### 2026-12-17: the early-afternoon rest, standing, together
@@ -94,3 +94,16 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
   - Before and after pictures from the path. 60 fps before and after, no page errors.
   - First versions: loose hay kept calling the elephant away before it reached the stick, the stick's shadow stayed on the ground, the trunk moved too fast as it lifted, and nearby scenery was drawn as part of the stick.
 - Estimates: which elephant, the stick and where it lies, how often, how long, where it rubs, and that it turns side on to visitors and puts the stick back.
+
+### 2026-12-30: something is going on
+- Source: E6, words and photos. It tells visitors to look for this. The photos have no captions saying where they were taken.
+- Before: elephants lifted their trunks only to trumpet, shower or toss dust.
+- Change (`elephantScent`): every three to six minutes a grown elephant that is standing or eating stops, spreads both ears, lifts its trunk and swivels the tip from side to side for 12-20 seconds. The other joins a second or so later if it isn't busy or in the pool. Either the raised S with the hooked tip, or the trunk reaching out straight. If it has its back to the nearest path it turns while it smells, where head, body and rump have room.
+- Also fixed: a trumpet cut short by walking off dropped the ears in one frame, and a rejected walking goal froze the tail and ears for up to a second. The adult could pick a place out of sight in this long, winding yard, walk into the fence and stay there for good; it now chooses places it can walk to in the open and finds its way back (`yardWay`).
+- Check:
+  - From the rail west of the yard, near (-222.5, 60), about 20 m from the family.
+  - `tests/zoo-elephant-scent.cjs`, 40 minutes each with eight random sequences: 11 or more spells each, sometimes both at once, trunk clear of the head, no jumps, room to turn.
+  - 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: that they stop, raise ears and trunk and swivel it, and both trunk shapes.
+- Estimates: how often, how long, that the second one joins, the turn toward visitors, and the pace of the swivel. Nothing shows what they smelled.
+- Not shown: the calf doesn't join in, and neither does the elephant that stands in the pool.

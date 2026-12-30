@@ -2003,7 +2003,10 @@ function elephantLife(g,t,dt,mode,a){
  else if(Math.sin(q*.23)>.6)lift=1
  const D=dustBath(g,t,dt,mode,a),u=g.userData
  if(u.tpN==null)u.tpN=120+Math.random()*300
- if(u.tp==null){if(mode==='look'&&!D){u.tpN-=dt;if(u.tpN<=0){u.tp=0;u.tpN=240+Math.random()*360;stir(g.position.x,g.position.z,4)}}}else{u.tp+=dt;if(u.tp>3.2||mode==='walk'||D)u.tp=null}
+ if(u.tp==null){if(mode==='look'&&!D){u.tpN-=dt;if(u.tpN<=0){u.tp=0;u.tpN=240+Math.random()*360;stir(g.position.x,g.position.z,4)}}}else{
+   // Setting off cuts a trumpet short, but the ears and trunk still come down smoothly.
+   if(mode==='walk'||D)u.tp=Math.max(u.tp,3.2-.6*Math.min(1,u.tp/.5))
+   u.tp+=dt;if(u.tp>3.2)u.tp=null}
  const T=u.tp==null?0:Math.min(1,u.tp/.5,(3.2-u.tp)/.6)
  const relTo=o=>wrapA(Math.atan2(o.position.x-g.position.x,o.position.z-g.position.z)-g.rotation.y)
  if(u.gt==null&&mode==='look'&&!D&&u.tp==null&&Math.random()<dt/40){for(const b of ACTORS){const o=b.g;if(o===g||!o.userData.trunk||!o.visible)continue
@@ -2119,9 +2122,73 @@ function elephantStick(g){
    return true}
  return S
 }
+// The elephant yard is long and winding, so a straight walk often ends at the fence. A place in plain view is fine; for
+// anywhere else, this gives the next open stretch on the way back to the middle of the yard.
+function yardWay(yard,home){
+ const step=2,key=(i,j)=>i+','+j,at=(i,j)=>[home[0]+i*step,home[1]+j*step];let far=null
+ const flood=()=>{far=new Map([[key(0,0),0]]);const next=[[0,0]];for(let n=0;n<next.length;n++){const [i,j]=next[n],d=far.get(key(i,j));for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(far.has(k)||!insideBy(...at(i+a,j+b),yard,1.2))continue;far.set(k,d+1);next.push([i+a,j+b])}}}
+ const open=(p,q)=>{const n=Math.ceil(Math.hypot(q[0]-p.x,q[1]-p.z)/.4);for(let i=1;i<=n;i++)if(!inside(p.x+(q[0]-p.x)*i/n,p.z+(q[1]-p.z)*i/n,yard))return false;return true}
+ const way=(p,q)=>{
+   if(!q||open(p,q))return q
+   if(!far)flood()
+   let now=null,best=9e9;const I=Math.round((p.x-home[0])/step),J=Math.round((p.z-home[1])/step)
+   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const d=far.get(key(I+i,J+j));if(d<best&&open(p,at(I+i,J+j))){best=d;now=[I+i,J+j]}}
+   if(!now)return null
+   let to=now;for(let n=0;n<300&&far.get(key(...now))>0;n++){const d=far.get(key(...now));now=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[now[0]+a,now[1]+b]).find(c=>far.get(key(...c))===d-1);if(open(p,at(...now)))to=now}
+   return at(...to)}
+ way.open=open;return way
+}
+// Something is going on: the grown elephants stop what they are doing, spread their ears, lift their trunks and swivel the
+// tips to smell in all directions. One notices first and the other follows. Sources and guesses are in habitats/elephant.md.
+// Two ways to hold the trunk: raised in an S with the tip hooked over, or reaching out straight.
+const SCENT_POSES=[[-1.2,-.72,-.85,.32,1.25],[-1.5,-.28,-.22,-.12,-.3]]
+// What stands or lies in the yard (elephantOdyssey in areas.js) that a turning elephant must miss: [x, z, radius].
+const ELE_FIXED=[[-190,62,1.35],[-178,101,1.35],[-200,70,2.5],[-206,52,2.1],[-182,117,2.8],[-171,111,1.9],[-195,104,1.8],[-188,40,2.4],[-175,72,2],[-196,92,1.6],[-181,50,1.6],
+ ...[[-205,61],[-203.5,61.5],[-202,62],[-202,60.5],[-202,59],[-204,64],[-200.5,63.5],[-199,65],[-196.5,66.5],[-194,68],[-192,67],[-197,64],[-201,67]].map(([x,z])=>[x,z,.4])]
+function elephantScent(yard){
+ const S={due:45+Math.random()*60,herd:[],times:0},ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ const taken=u=>!!(u.hug||u.itch?.stage||u.dOn||u.tp!=null),dry=g=>!inside(g.position.x,g.position.z,data.water[6][0])
+ // It turns toward the smell, about three-quarters on to the nearest path, where head, body and rump have room.
+ const room=(g,yaw)=>{const p=g.position,k=g.scale.x
+   for(const l of [-2.1,-1.2,0,1.2,2.2,3.9]){const x=p.x+Math.sin(yaw)*l*k,z=p.z+Math.cos(yaw)*l*k,wide=(l>2?.5:1.2)*k;if(!insideBy(x,z,yard,.4+wide*.5)||trunkGap(x,z)<wide||ELE_FIXED.some(([u,v,r])=>Math.hypot(u-x,v-z)<r+wide)||Math.abs(H(x,z)-H(p.x,p.z))>.7)return false}
+   return true}
+ const facing=g=>{const p=g.position,n=nearest(p.x,p.z),r=g.rotation.y;if(!n||n.X==null)return r
+   const v=Math.atan2(n.X-p.x,n.Z-p.z);if(Math.abs(wrapA(v-r))<1.3)return r
+   for(const o of [-1.05,1.05,-1.35,1.35,-.75,.75,-1.6,1.6].map(o=>wrapA(v+o-r)).sort((a,b)=>Math.abs(a)-Math.abs(b))){let ok=true;const n=Math.ceil(Math.abs(o)/.2);for(let i=1;i<=n&&ok;i++)ok=room(g,r+o*i/n);if(ok)return r+o}
+   return r}
+ S.room=room
+ S.run=(g,t,dt,a)=>{
+   const u=g.userData;if(!S.herd.includes(g))S.herd.push(g)
+   const was=u.stood||(u.stood={p:new V(),k:0});was.k=was.p.distanceToSquared(g.position)<1e-9?was.k+dt:0;was.p.copy(g.position)
+   if(!u.sniff&&g===S.herd[0]&&(S.due-=dt)<=0){
+     const free=S.herd.filter(o=>!taken(o.userData)&&dry(o)),lead=free.filter(o=>o.userData.stood.k>1)
+     if(elephantNap()||!lead.length)S.due=4
+     else{S.due=170+Math.random()*200;S.times++;const first=lead[Math.floor(Math.random()*lead.length)];for(const o of free)o.userData.sniff={k:0,wait:o===first?0:1+Math.random()*1.8,on:false,long:12+Math.random()*4,pose:SCENT_POSES[Math.random()<.65?0:1],seed:Math.random()*6.28,w:0}}}
+   const q=u.sniff;if(!q)return false
+   q.k+=dt
+   if(!q.on){
+     // Finish the step or the mouthful first.
+     if(taken(u)||elephantNap()||q.k>9||!dry(g)){u.sniff=null;return false}
+     if(q.k<q.wait||was.k<.4)return false
+     if(u.meal?.w>0){u.dNext=Math.max(u.dNext||0,20);u.tpN=Math.max(u.tpN||0,20);u.gt=null;elephantLife(g,t,dt,'look',a);return true}
+     q.on=true;q.k=0;u.gt=null;q.face=facing(g);q.long+=Math.abs(q.face-g.rotation.y)/.45}
+   if(elephantNap())q.long=Math.min(q.long,q.k+1.9)
+   const k=q.k,w=q.w=ease(k/1.7)*ease((q.long-.5-k)/1.9),e=Math.min(1,dt*3.4),turn=k*.8+q.seed,look=Math.sin(turn),sniff=.06*Math.sin(k*8.5)*Math.max(0,Math.sin(k*1.3))
+   const off=q.face-g.rotation.y,step=Math.max(-.45,Math.min(.45,off*1.5));g.rotation.y+=step*dt*Math.min(1,k);q.step=(q.step||0)+(Math.min(1,Math.abs(step)*3.5)-(q.step||0))*Math.min(1,dt*4)
+   u.legs.forEach((l,i)=>l.rotation.x+=(.15*q.step*Math.sin(t*3.4+(i===0||i===3?0:Math.PI))-l.rotation.x)*Math.min(1,dt*(q.step>.05?7:3)));elephantFeet(g,q.step>.05)
+   u.trunk.forEach((s,i)=>{const h=[.02,0,.02,.04,.08][i],x=h+(q.pose[i]+(i>2?sniff:0)-h)*w,z=[.2,.16,.05,0,0][i]*look*w;s.rotation.x+=(x-s.rotation.x)*e;s.rotation.z+=(z-s.rotation.z)*e})
+   // The upright part twists, so the hooked tip sweeps round like a periscope.
+   u.trunk[3].rotation.order='YXZ';u.trunk[3].rotation.y=1.15*Math.sin(turn-.35)*w
+   u.head.rotation.x+=(-.17*w-u.head.rotation.x)*e;u.head.rotation.y+=(.26*Math.sin(turn-.6)*w-u.head.rotation.y)*e
+   const own=t+a.seed;u.ears.forEach((ear,i)=>{const y=(i?-1:1)*((.15+.3*Math.max(0,Math.sin(own*1.4)))*(1-w)+(.98+.03*Math.sin(k*1.7+i))*w);ear.rotation.y+=(y-ear.rotation.y)*Math.min(1,dt*(w?4:9))})
+   u.tail.rotation.z+=(.35*Math.sin(own*2.3)*(1-w)-u.tail.rotation.z)*Math.min(1,dt*(w?4:9));u.tail.rotation.x+=(-.15+.2*w-u.tail.rotation.x)*e
+   if(k>=q.long){u.trunk[3].rotation.y=0;u.sniff=null}
+   return true}
+ return S
+}
 AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:0,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
  const hay=scatterFeed(yard,{n:[3,4],size:3,colors:['#c9b06a','#b89c58'],face:2.6})
- const browse=elephantBrowse()
+ const browse=elephantBrowse(),scent=elephantScent(yard),way=yardWay(yard,[-196,76])
  // Loose hay on the shelf, in the same tile as the family. Keep the
  // seeded stream for the rest of the exhibits unchanged.
  for(const [x,z] of browse.hay){
@@ -2131,7 +2198,7 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
    }
  }
  const ele=(x,z,a,s,family=false)=>actor(()=>elephantActor(x,z,a,s),g=>{const itch=family?null:g.userData.itch=elephantStick(g),wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
-   const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
+   const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1)&&(i>32||way.open(g.position,[x,z])))return [x,z]}return null}
    // Let the independent adult continue the full-yard and pool circuit.
    // The pair feed together at several points on the dry shelf. Keep the
    // calf away from the west ditch and park boundary beyond the north gate.
@@ -2148,14 +2215,21 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
    }
    const food=hay.spot(g,def)
    const here=()=>{const a=Math.random()*6.3;return [g.position.x+Math.sin(a)*.3,g.position.z+Math.cos(a)*.3]}
-   const roam=roamer(g,yard,{...eo,spot:()=>elephantNap()?here():family?forage():itch.spot()||Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):family?(Math.random()<.2?-15:20+Math.random()*26):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!family&&!itch.going&&!!(hay.interrupt&&hay.interrupt(g)))})
+   // Pinned in a notch of the fence, where every way it wants to go leads through it: turn to the most open side and walk clear.
+   const stuck={p:g.position.clone(),k:0,way:null},clear=()=>{if(stuck.k>400){stuck.k=41;stuck.way=null}if(stuck.way)return stuck.way
+     let best=1.5;for(let i=0,b=Math.random();i<32;i++){const a=(i+b)*.19635;let d=.5;const at=(e=d)=>[g.position.x+Math.sin(a)*e,g.position.z+Math.cos(a)*e];if(![.004,.01,.02,.05,.12,.25].every(e=>inside(...at(e),yard)))continue;while(d<9&&inside(...at(),yard)&&trunkGap(...at())>.7*g.scale.x)d+=.25;if(d>best+.3){best=d;d=Math.max(2.6,d-1);stuck.way=at()}}
+     return stuck.way}
+   const roam=roamer(g,yard,{...eo,spot:()=>elephantNap()?here():stuck.k>40&&clear()||(family?forage():way(g.position,itch.spot()||Math.random()<.2&&wade()||food())),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):family?(Math.random()<.2?-15:20+Math.random()*26):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!family&&!itch.going&&!!(hay.interrupt&&hay.interrupt(g)))})
    let meal=family?24:0
    return (state,t,dt)=>{
      g.userData.pile=hayAhead(g,[...browse.hay,...hay.pieces.filter(q=>q.by===g).map(q=>[q.x,q.z])])
+     if(scent.run(g,t,dt,state))return
      if(g.userData.hug){elephantLife(g,t,dt,'look',state);return}
      if(meal>0){meal-=dt;elephantLife(g,t,dt,'graze',state);return}
      if(itch&&itch.run(t,dt))return
-     roam(state,t,dt)
+     // A rejected destination skips the pose; keep ears, trunk and tail moving meanwhile.
+     if(!roam(state,t,dt)){stuck.k++;elephantLife(g,t,dt,'look',state)}
+     if(stuck.p.distanceToSquared(g.position)>4){stuck.p.copy(g.position);stuck.k=0;stuck.way=null}
      if(itch&&itch.ready())itch.start()
    }
  })
@@ -2240,18 +2314,18 @@ function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0,roll=20+Math.
    if(K||go>0){
      const m=st.mom,mu=m.userData
      if(!K){ // on its way round to her face
-       go+=dt;elephantLife(g,t,dt,mode,a)
+       if(!mu.sniff)go+=dt;elephantLife(g,t,dt,mode,a)
        if(go>14||elephantNap()||still<=0)part(g,false)
        else if(mode==='look'){
          const [x,z]=st.spot,dx=x-g.position.x,dz=z-g.position.z,d=Math.hypot(dx,dz),off=wrapA(m.rotation.y+st.face-g.rotation.y)
          if(d>.04||Math.abs(off)>.06){const v=Math.min(d,.45*dt);if(d>.001){g.position.x+=dx/d*v;g.position.z+=dz/d*v}g.position.y=H(g.position.x,g.position.z)
            g.rotation.y+=Math.max(-.9*dt,Math.min(.9*dt,off));g.userData.legs.forEach((l,i)=>l.rotation.x=.2*Math.sin(t*4.5+(i===0||i===3?0:Math.PI)));elephantFeet(g,true)}
-         else{g.userData.hug={o:m,k:0,w:0,side:st.side};mu.hug={o:g,k:0,w:0,side:st.side,mother:true}}}
+         else if(!mu.sniff){g.userData.hug={o:m,k:0,w:0,side:st.side};mu.hug={o:g,k:0,w:0,side:st.side,mother:true}}}
        return}
      K.k+=dt;const f=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};K.w=mu.hug.w=f(K.k/1.2)*f((CALF_HUG-K.k)/1.5)
      elephantLife(g,t,dt,'look',a);if(K.k>=CALF_HUG)part(g,true)
      return}
-   if(hug<=0&&still>3&&!nurse&&!st.at&&mode==='look'&&roll>16&&!elephantNap()&&!g.userData.dOn&&!st.mom.userData.dOn){
+   if(hug<=0&&still>3&&!nurse&&!st.at&&mode==='look'&&roll>16&&!elephantNap()&&!g.userData.dOn&&!st.mom.userData.dOn&&!st.mom.userData.sniff){
      const m=st.mom,side=Math.cos(m.rotation.y)*(g.position.x-m.position.x)-Math.sin(m.rotation.y)*(g.position.z-m.position.z)>0?1:-1
      for(const k of [side,-side]){const p=place(k);if(p){st.spot=p;st.side=k;st.off=[1.42*k,2.02];st.face=-k*Math.PI/2;go=.001;break}}
      if(!go)hug=12;else{elephantLife(g,t,dt,mode,a);return}}

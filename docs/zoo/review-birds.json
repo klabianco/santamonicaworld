@@ -1098,5 +1098,21 @@
     "tests": [
       "zoo-koi.cjs"
     ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Rattlesnake case",
+    "species": "Rattlesnakes",
+    "variants": [
+      "Red diamond rattlesnake",
+      "Southwestern speckled rattlesnake",
+      "Southern Pacific rattlesnake"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2025/01/23/snake-and-seek",
+    "date": "2025-01-23",
+    "notes": "The story puts all three species beside the California condors, sunbathing, with a metal statue on a rock nearby. The case, the size and number of the snakes, their markings and when they move or rattle are estimates.",
+    "tests": [
+      "zoo-rattlesnakes.cjs"
+    ]
   }
 ]

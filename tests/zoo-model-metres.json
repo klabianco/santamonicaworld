@@ -173,5 +173,8 @@
   "Sumatran orangutan": [1.16898, 0.91558, 0.68544],
   "Young male Sumatran orangutan": [1.41581, 1.10127, 0.83724],
   "Infant Sumatran orangutan": [0.5813, 0.47064, 0.33802],
-  "Siamang": [0.90622, 0.70423, 0.43718]
+  "Siamang": [0.90622, 0.70423, 0.43718],
+  "Red diamond rattlesnake": [0.268, 0.04061, 0.27152],
+  "Southwestern speckled rattlesnake": [0.20295, 0.0339, 0.21184],
+  "Southern Pacific rattlesnake": [0.23136, 0.03715, 0.23785]
 }

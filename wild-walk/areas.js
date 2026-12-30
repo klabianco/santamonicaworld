@@ -3379,6 +3379,46 @@ AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
 // head). Guesses: the aviary height and the number of birds.
 const CAL_CONDOR=[[-64.8,-175.2],[-62.3,-178.9],[-60.4,-181.8],[-58.8,-184.1],[-55.5,-186.3],[-48,-187.4],[-43.5,-185.3],[-40.8,-189.1],[-40.2,-197.1],[-47.5,-199.3],[-65.4,-203.8],[-72.8,-203],[-79.4,-202],[-89.3,-188.4],[-78.6,-181.3],[-74.5,-182.1],[-64.8,-175.2]]
 AREA_HOOKS.push([-62,-190,()=>eagleTrail([[CAL_CONDOR,'cal']],[-60,-172])])
+// The rattlesnake case beside it (OpenStreetMap node "Rattlesnake" at (-74,-175)). Its front stands nearer the path, whose
+// paving here is narrower than the real plaza. Sources and guesses are in habitats/rattlesnake.md.
+const RATTLER_CASE={x:-70.15,z:-171.65,a:.899,wide:2.12,deep:.98,floor:.72,top:2.13}
+function rattlesnakeCase(){
+ const K=RATTLER_CASE,{wide:w,deep:d,floor:f,top}=K,c=Math.cos(K.a),s=Math.sin(K.a),out=(u,v)=>[K.x+u*c+v*s,K.z-u*s+v*c]
+ const ends=[[-w,-d],[w,-d],[w,d],[-w,d]].map(q=>out(...q)),lows=ends.map(q=>H(...q)),y=Math.max(...lows),dig=y-Math.min(...lows)+.3
+ const g=group(scene,K.x,y,K.z,K.a),clay='#b99b78',dark='#4b443c',rock=['#a98d6d','#b89b79','#94795c'],Y=f
+ // Plinth, side and back walls, and a frame open to the sky under mesh.
+ Q(g,clay,0,(f-.06-dig)/2,0,w*2+.16,f-.06+dig,d*2+.16);Q(g,'#8d7357',0,f-.03,d+.03,w*2+.22,.07,.16)
+ Q(g,clay,0,(f+top)/2,-d-.02,w*2+.12,top-f,.12);for(const e of [-1,1])Q(g,clay,e*(w+.01),(f+top)/2,-.28,.12,top-f,d*2-.52)
+ for(const u of [-w,-w/3,w/3,w])L(g,dark,[u,f,d],[u,top,d],.022)
+ for(const v of [-d,d])L(g,dark,[-w,top,v],[w,top,v],.035);for(const u of [-w,w])L(g,dark,[u,top,-d],[u,top,d],.035)
+ for(let i=1;i<14;i++)L(g,'#5d564c',[-w+i*w/7,top,-d],[-w+i*w/7,top,d],.005);for(let i=1;i<7;i++)L(g,'#5d564c',[-w,top,-d+i*d/3.5],[w,top,-d+i*d/3.5],.005)
+ // Sand, and the low rocks the snakes lie on.
+ const sand=[],stone=[],nx=74,nz=34,at=(i,j)=>{const u=-w+.02+i*(2*w-.04)/nx,v=-d+.02+j*(2*d-.04)/nz;return [u,rattlerRock(u,v)>.02?-.02:rattlerFloor(u,v),v]}
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const q=[at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j)];sand.push(...q[0],...q[1],...q[2],...q[0],...q[2],...q[3])}
+ for(const [u,v,a,b] of RATTLER_ROCKS){const on=(i,j)=>{const r=(i/11)**.8*1.07,t=j*tau/40,X=u+Math.cos(t)*a*r,Z=v+Math.sin(t)*b*r;return [X,i===11?-.03:rattlerRock(X,Z)+.004,Z]}
+   for(let i=0;i<11;i++)for(let j=0;j<40;j++){const q=[on(i,j),on(i,j+1),on(i+1,j+1),on(i+1,j)];stone.push(...q[0],...q[1],...q[2],...q[0],...q[2],...q[3])}}
+ for(const [p,k] of [[sand,'#d3b98f'],[stone,'#a88c6c']]){const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.computeVertexNormals();add(g,G,k,0,Y,0,1,1,1)}
+ // Ledges along the back make three dens beneath them, dark inside.
+ for(const [n,[u,r]] of [[-.42,.4],[.44,.36],[1.42,.4]].entries()){
+   Q(g,'#2d241c',u,Y+.13,-d+.05,r*1.9,.27,.02)
+   for(const e of [-1,1])B(g,rock[(n+(e>0?1:0))%3],u+e*(r+.03),Y+.1,-.76,.13,.2,.2,round)
+   const q=Q(g,rock[n],u,Y+.33,-.76,r*2.3,.11,.42);q.rotation.set(.06,.05*(n-1),.03*(1-n));B(g,rock[(n+1)%3],u+.1*(n-1),Y+.44,-.84,r*.8,.13,.13,round)}
+ for(const [u,v,r] of [[-1.88,-.72,.24],[-1.55,-.8,.18],[-1.02,-.82,.15],[.93,-.84,.14],[-1.9,.72,.1],[1.94,.74,.11],[-.42,.74,.08],[.86,.02,.07]])B(g,rock[Math.round(r*50)%3],u,Y+r*.45,v,r,r*.75,r*.85,round)
+ // A prickly pear, and dry grass.
+ for(const [u,h,v,r,t] of [[-1.62,.12,-.5,.13,0],[-1.71,.3,-.52,.105,.45],[-1.53,.31,-.48,.1,-.45],[-1.74,.46,-.52,.07,.1],[-1.47,.46,-.47,.065,-.2]])B(g,'#7d9560',u,Y+h,v,r*.8,r,.022,round).rotation.set(0,.3,t)
+ for(let i=0;i<26;i++){const n=i%2,u=(n?.9:-1.92)+.06*Math.sin(i*2.4),v=(n?-.62:.45)+.06*Math.cos(i*2.4);L(g,i%3?'#c3ab72':'#a79459',[u,Y,v],[u+.1*Math.sin(i*1.7),Y+.17+.05*Math.sin(i*3),v+.08*Math.cos(i*1.7)],.0035,cone)}
+ // The metal snake on a boulder outside, a decoy.
+ const [mx,mz]=out(-w-.95,.62),my=H(mx,mz)-y,bu=-w-.95,bv=.62;B(g,'#a18467',bu,my+.2,bv,.62,.5,.5,round);B(g,'#8f745a',bu+.5,my+.06,bv+.2,.3,.24,.27,round)
+ let was=null;for(let i=0;i<=44;i++){const t=i/44,q=t*tau*2.4,r=.26-.17*t,p=t<.86?[bu+Math.cos(q)*r,my+.67+.12*t-.24*Math.max(0,r-.12)**1.2,bv+Math.sin(q)*r*.85]:[bu+Math.cos(.86*tau*2.4)*(.114)+(t-.86)*.35,my+.773+(t-.86)*1.25,bv+Math.sin(.86*tau*2.4)*.097+(t-.86)*.55],R=.013+.02*Math.sin(Math.PI*Math.min(.62,t*1.6));if(was)L(g,i%4<2?'#9aa0a3':'#767c80',was,p,R);B(g,'#8b9194',...p,R,R,R,round);was=p}
+ B(g,'#a5abae',was[0]+.01,was[1]+.008,was[2]+.035,.04,.024,.068,round)
+ for(const [i,j] of [[0,1],[1,2],[2,3],[3,0]])if(!rattlesnakeCase.built)EarthMotion.wall(trailSolids,...ends[i],...ends[j],y-.6,y+top)
+ if(!rattlesnakeCase.built)EarthMotion.addPackSolid(trailSolids,mx,mz,.55,y+my-.5,y+my+.75)
+ rattlesnakeCase.built=true
+ if(!cpu&&!viewingGlass.has(rattlesnakeCase)){viewingGlass.add(rattlesnakeCase)
+   const pane=new T.Mesh(new T.PlaneGeometry(w*2,top-f),new T.MeshBasicMaterial({color:'#a0ddd9',transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide}));pane.position.set(K.x+d*s,y+(f+top)/2,K.z+d*c);pane.rotation.y=K.a;scene.add(pane)}
+ rattlesnakeCase.den=rattlesnakes(K.x,y+f,K.z,K.a)
+}
+AREA_HOOKS.push([-70,-172,rattlesnakeCase])
 // Coral trees in winter bloom by the entrance (San Diego Zoo "Botanical Tours: Coral Trees" brochure, July 2021: the tour
 // "begins near the entrance to the Zoofari Party Area and continues across the Front Plaza"; Erythrina x sykesii "is common
 // throughout the Zoo grounds, blooming profusely throughout the winter and spring"; Erythrina "means red, referring to red

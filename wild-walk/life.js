@@ -14212,3 +14212,111 @@ function siamangPair(){
  return song
 }
 AREA_HOOKS.push([30,230,()=>{orangYard();orangGroup();siamangPair()}])
+
+// Elephant Odyssey's three native rattlesnakes, in their glass-fronted case beside the California condors. Sources and
+// guesses are in habitats/rattlesnake.md. Everything here is in the case's own space: +z faces the visitors and y 0 is sand.
+const RATTLERS={
+ red:{name:'red diamond rattlesnake',len:1.12,r:.0235,base:'#93604a',mark:'#734635',edge:'#ab8269',head:'#8b5c49',sun:[-1.12,.2],den:[-.42,-.5]},
+ speckled:{name:'Southwestern speckled rattlesnake',len:.86,r:.0185,base:'#a8937b',mark:'#84705c',edge:'#b7a48d',head:'#9f8a73',sun:[.3,.42],den:[.44,-.52]},
+ pacific:{name:'Southern Pacific rattlesnake',len:.98,r:.0215,base:'#5f5342',mark:'#372f26',edge:'#83755b',head:'#4f4536',sun:[1.36,.16],den:[1.42,-.54]}}
+// Low flat rocks to lie on: [x, z, half width, half depth, height].
+const RATTLER_ROCKS=[[-1.12,.2,.52,.42,.2],[.3,.42,.44,.36,.12],[1.36,.16,.5,.42,.26]]
+function rattlerRock(x,z){let y=0;for(const [u,v,a,b,h] of RATTLER_ROCKS){const q=Math.atan2(z-v,x-u),d=Math.hypot((x-u)/a,(z-v)/b)*(1+.05*Math.sin(3*q+u*4)+.03*Math.sin(5*q+u)),k=Math.max(0,Math.min(1,(1-d)/.3));y=Math.max(y,h*k*k*(3-2*k))}return y}
+function rattlerFloor(x,z){return Math.max(rattlerRock(x,z),.012*Math.sin(x*3.1+z*2)+.008*Math.sin(z*6.3-x*2.2))}
+// A snake's body follows its head, so its whole round is one closed line: a coil on the sunny rock, over its own back and
+// across the sand, a coil in the den, and back. The body lies along it from the head backwards.
+function rattlerRound(k,ground){
+ const R0=.126*k.len,R1=.03*k.len,turns=2.4,raw=[],step=.004,stops=[]
+ const bez=(a,b,c,d,n,f)=>{for(let i=1;i<=n;i++){const t=i/n,q=1-t,w=[q*q*q,3*q*q*t,3*q*t*t,t*t*t],p=[0,1].map(j=>w[0]*a[j]+w[1]*b[j]+w[2]*c[j]+w[3]*d[j]);raw.push(f(p,t))}}
+ const legs=[[k.sun,k.den],[k.den,k.sun]].map(([a,b])=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);return {a,b,d:[(b[0]-a[0])/d,(b[1]-a[1])/d]}})
+ legs.forEach((leg,n)=>{
+   // The coil winds inwards at `a`, met along the way it came, then the head crosses the loops to leave.
+   const came=legs[1-n].d,al=Math.atan2(-came[0],came[1]),end=al+tau*turns,o=raw.length
+   for(let i=0;i<=360;i++){const t=i/360,r=R0+(R1-R0)*t,g=al+tau*turns*t;raw.push([leg.a[0]+Math.cos(g)*r,leg.a[1]+Math.sin(g)*r,0,-1])}
+   stops.push(raw.length-1)
+   const p=raw.at(-1),t0=[-Math.sin(end),Math.cos(end)],out=[leg.a[0]+leg.d[0]*R0*1.75,leg.a[1]+leg.d[1]*R0*1.75]
+   bez(p,[p[0]+t0[0]*.1,p[1]+t0[1]*.1],[out[0]-leg.d[0]*.09,out[1]-leg.d[1]*.09],out,60,(q,t)=>[...q,Math.sin(Math.PI*Math.min(1,t*1.02))**2,n])
+   const next=legs[1-n],a2=Math.atan2(-leg.d[0],leg.d[1]),to=[next.a[0]+Math.cos(a2)*R0,next.a[1]+Math.sin(a2)*R0],w=Math.hypot(to[0]-out[0],to[1]-out[1]),side=[-leg.d[1],leg.d[0]]
+   bez(out,[out[0]+leg.d[0]*w*.35,out[1]+leg.d[1]*w*.35],[to[0]-leg.d[0]*w*.35,to[1]-leg.d[1]*w*.35],to,140,(q,t)=>{const u=.032*Math.sin(tau*t*w/.3)*Math.sin(Math.PI*t);return [q[0]+side[0]*u,q[1]+side[1]*u,0,-1]})
+ })
+ // Even spacing along the line, up and down the rocks as well.
+ const at=[0];for(let i=1;i<=raw.length;i++){const a=raw[i-1],b=raw[i%raw.length];at.push(at[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],ground(b[0],b[1])-ground(a[0],a[1])))}
+ const L=at.at(-1),N=Math.round(L/step),pts=[];for(let i=0,j=0;i<N;i++){const s=i*L/N;while(at[j+1]<s)j++;const a=raw[j],b=raw[(j+1)%raw.length],f=(s-at[j])/((at[j+1]-at[j])||1),x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;pts.push([x,ground(x,z),z,a[2]+(b[2]-a[2])*f,a[3]])}
+ return {L,N,pts,stops:stops.map(i=>at[i])}
+}
+function rattlesnakeActor(x,y,z,a,kind='red',ground=()=>0){
+ const k=RATTLERS[kind],g=group(scene,x,y,z,a),way=rattlerRound(k,ground),n=96,m=9,geo=new T.BufferGeometry(),pos=new Float32Array((n+1)*(m+1)*3),nor=new Float32Array(pos.length),col=[],idx=[],c=new T.Color(),tint=(a,b,t)=>c.set(a).lerp(new T.Color(b),t)
+ for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+   // Diamonds down the back, a pale belly, and the black and white bands before the rattle.
+   const t=i/n,s=t*k.len,up=Math.cos(tau*j/m),cell=(s/(k.len/27))%1,d=Math.abs(cell-.5)*2+Math.max(0,.95-up)*.85
+   if(t<.075)c.set(Math.floor(t/.0125)%2?'#b5afa2':'#2a2624')
+   else if(up<-.35)c.set('#d9cbb0')
+   else if(d<.62)tint(k.mark,k.base,Math.max(0,d-.3)*.7)
+   else if(d<.95)c.set(k.edge);else c.set(k.base)
+   if(kind==='speckled'&&t>=.075&&up>-.35){const q=Math.sin(i*12.9898+j*78.233)*43758.5453;c.offsetHSL(0,0,((q-Math.floor(q))-.5)*.16)}
+   col.push(c.r,c.g,c.b);if(i<n&&j<m){const q=i*(m+1)+j;idx.push(q,q+1,q+m+1,q+1,q+m+2,q+m+1)}}
+ geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(nor,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx)
+ const skin=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));skin.frustumCulled=false;g.add(skin)
+ const w=k.r/.0235,head=limb(g,0,0,0,h=>{
+   // Broad at the jaw, narrow at the neck, with a pale-edged dark stripe through the eye.
+   B(h,k.head,0,.002,.012,.021*w,.0125*w,.024*w,round);B(h,k.head,0,.001,.034*w+.004,.0145*w,.0105*w,.02*w,round);B(h,'#d8c9ae',0,-.005*w,.022*w,.0165*w,.007*w,.029*w,round)
+   for(const e of [-1,1]){B(h,k.mark,e*.0162*w,.0025*w,.016*w,.0045*w,.0035*w,.017*w,round).rotation.y=e*.24;B(h,'#c9a860',e*.0128*w,.0068*w,.036*w,.0033*w,.0033*w,.0036*w,round);B(h,'#14110e',e*.0149*w,.0068*w,.0366*w,.0014*w,.0028*w,.0012*w,round)
+     B(h,k.head,e*.0112*w,.0105*w,.034*w,.0048*w,.002*w,.0075*w,round);B(h,'#1c1713',e*.0096*w,.0008*w,.0475*w,.0015*w,.0015*w,.0015*w,round)}})
+ const tongue=limb(head,0,-.003,.05*w,q=>{L(q,'#2b1a22',[0,0,0],[0,0,.022],.0011);for(const e of [-1,1])L(q,'#2b1a22',[0,0,.022],[e*.0055,.001,.034],.0008)});tongue.visible=false
+ const rattle=limb(g,0,0,0,q=>{for(let i=0;i<7;i++)B(q,i%2?'#b9a483':'#a48d6c',0,0,.004+i*.0066,(.0068-.0005*i)*w,.0052*w,.0046,round)})
+ const P=[],D=new V(),U=new V(),W=new V(),UP=new V(0,1,0),M=new T.Matrix4(),u=g.userData
+ for(let i=0;i<=n;i++)P.push(new V())
+ const spot=(s,out,h)=>{const q=(((s%way.L)+way.L)%way.L)/way.L*way.N,i=Math.floor(q),f=q-i,a=way.pts[i%way.N],b=way.pts[(i+1)%way.N]
+   out.set(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f)
+   // The head crosses above its own coils only while there are coils left beneath.
+   const o=a[3]+(b[3]-a[3])*f;if(o>0&&a[4]>=0){const gone=(((h-k.len-way.stops[a[4]])%way.L)+way.L*1.5)%way.L-way.L*.5;out.y+=o*k.r*2.1*Math.max(0,Math.min(1,-gone/(k.len*.35)))}
+   return out}
+ u.way=way;u.kind=kind;u.species=k.name;u.head=head;u.rattle=rattle;u.skin=skin;u.tongue=tongue;u.P=P;u.h=way.stops[0]
+ // h: where the head is along the round. rear: how far the neck is lifted. shake: 0-1 while rattling. look: head turn.
+ u.lay=(h,rear=0,shake=0,look=0,breath=0,buzz=0)=>{
+   for(let i=0;i<=n;i++){const t=i/n;spot(h-k.len*(1-t),P[i],h);const nk=Math.max(0,(t-.84)/.16),tl=Math.max(0,(.085-t)/.085)
+     P[i].y+=rear*.075*nk*nk*(3-2*nk)+.012*nk+shake*.062*tl*tl*(3-2*tl)}
+   for(let i=0;i<=n;i++){
+     const t=i/n,r=k.r*(t<.2?.36+.64*Math.sin(Math.PI/2*t/.2):t>.8?1-.44*((t-.8)/.2)**1.5:1)*(1+breath*Math.max(0,Math.sin(Math.PI*t)))
+     D.subVectors(P[Math.min(n,i+1)],P[Math.max(0,i-1)]).normalize();U.crossVectors(D,UP).normalize();W.crossVectors(U,D)
+     for(let j=0;j<=m;j++){const q=tau*j/m,s=Math.sin(q),e=Math.cos(q),o=(i*(m+1)+j)*3
+       pos[o]=P[i].x+(U.x*s+W.x*e*.88)*r;pos[o+1]=P[i].y+r*.86+(U.y*s+W.y*e*.88)*r;pos[o+2]=P[i].z+(U.z*s+W.z*e*.88)*r
+       nor[o]=U.x*s+W.x*e;nor[o+1]=U.y*s+W.y*e;nor[o+2]=U.z*s+W.z*e}
+     if(i===0){rattle.position.set(P[0].x,P[0].y+r*.86,P[0].z);D.negate().normalize();rattle.rotation.set(-Math.asin(Math.max(-1,Math.min(1,D.y))),Math.atan2(D.x,D.z)+buzz,0,'YXZ')}
+     if(i===n){head.position.set(P[n].x,P[n].y+r*.95,P[n].z);head.rotation.set(-Math.asin(Math.max(-1,Math.min(1,D.y)))*(1-rear*.8)+.05,Math.atan2(D.x,D.z)+look,0,'YXZ')}}
+   geo.attributes.position.needsUpdate=geo.attributes.normal.needsUpdate=true}
+ u.lay(u.h);return g
+}
+// The three share one case. They lie coiled in the sun by day and change places now and then, one at a time. A visitor who
+// comes right up to the glass may set one rattling.
+function rattlesnakes(x,y,z,a){
+ const den={busy:null,wait:25+Math.random()*50,near:0,calm:0,turn:0,shaker:null,all:[]}
+ for(const kind of Object.keys(RATTLERS)){
+   const one=actor(()=>rattlesnakeActor(x,y,z,a,kind,rattlerFloor),g=>{
+     const u=g.userData,st={kind,u,at:0,h:u.way.stops[0],to:null,v:0,rear:0,shake:0,look:0,alarm:0,flick:2+Math.random()*8,lick:0,first:true};den.all.push(st);u.state=st
+     return (a,t,dt)=>{
+       const c=typeof lifeCam!=='undefined'&&lifeCam?lifeCam.position:null,hour=habitatClock().hour,sun=hour>8&&hour<17
+       if(den.all[0]===st){
+         // One of them keeps time for all three.
+         const d=c?Math.hypot(c.x-x,c.z-z):99,close=d<2.6&&Math.abs(c.y-y)<2.5
+         den.calm=Math.max(0,den.calm-dt)
+         if(close&&!den.near&&!den.calm){const s=den.all.filter(q=>!q.to);if(s.length){const lx=Math.cos(a.g.rotation.y)*(c.x-x)-Math.sin(a.g.rotation.y)*(c.z-z),q=s.sort((p,q)=>Math.abs(RATTLERS[p.kind].sun[0]-lx)-Math.abs(RATTLERS[q.kind].sun[0]-lx))[0];q.alarm=4.5+Math.random()*3;den.calm=50+Math.random()*50;den.rattles=(den.rattles||0)+1}}
+         den.near=close
+         if(!den.busy&&(den.wait-=dt)<=0){const s=den.all.filter(q=>!q.alarm&&!q.shake&&(sun||q.at===0));if(s.length){const q=s[Math.floor(Math.random()*s.length)];q.to=1-q.at;den.busy=q;den.moves=(den.moves||0)+1}den.wait=sun?70+Math.random()*110:20+Math.random()*30}
+       }
+       let moved=st.first;st.first=false
+       if(st.to!==null){
+         const L=u.way.L,left=(((u.way.stops[st.to]-st.h)%L)+L)%L
+         st.v+=(Math.min(.055,.006+left*.25)-st.v)*Math.min(1,dt*1.2);st.h+=Math.min(left,st.v*dt);moved=true
+         if(left<.0015){st.h=u.way.stops[st.to];st.at=st.to;st.to=null;st.v=0;den.busy=null}}
+       st.alarm=Math.max(0,st.alarm-dt);const e=Math.min(1,dt*3),scared=st.alarm>0?1:0
+       st.rear+=((scared?1:st.to!==null?.22:0)-st.rear)*e;st.shake+=(scared-st.shake)*Math.min(1,dt*4);if(st.shake<.002&&!scared)st.shake=0
+       let turn=0;if(scared&&c){const h=u.head.position,wx=c.x-x,wz=c.z-z,s=Math.sin(g.rotation.y),q=Math.cos(g.rotation.y),lx=wx*q-wz*s-h.x,lz=wx*s+wz*q-h.z,D=u.P.at(-1),E=u.P.at(-4);turn=Math.max(-1.1,Math.min(1.1,wrapA(Math.atan2(lx,lz)-Math.atan2(D.x-E.x,D.z-E.z))))}
+       st.look+=(turn-st.look)*e
+       if((st.flick-=dt)<=0&&(sun||st.to!==null)){st.lick=.5;st.flick=st.to!==null||scared?1.2+Math.random()*2:6+Math.random()*14}
+       st.lick=Math.max(0,st.lick-dt);u.tongue.visible=st.lick>0;if(st.lick>0){u.tongue.scale.z=Math.sin(Math.PI*st.lick/.5)+.05;u.tongue.rotation.x=.5*Math.sin(st.lick*34)}
+       // At rest only the breath moves, so the skin is redrawn a few times a second.
+       st.idle=(st.idle||0)+dt;if(moved||st.shake>0||st.rear>.005||Math.abs(st.look)>.005||st.idle>.12){st.idle=0;u.lay(st.h,st.rear,st.shake,st.look,.022*Math.sin(t*1.5+a.seed),st.shake*.42*Math.sin(t*150))}
+     }});one.far=26}
+ return den
+}

@@ -1070,5 +1070,19 @@
     "tests": [
       "zoo-katydids.cjs"
     ]
+  },
+  {
+    "habitat": "Aviary Trail",
+    "species": "Palm cockatoo",
+    "variants": [
+      "Palm cockatoo"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/07/10/fostering-innovation",
+    "date": "2026-07-10",
+    "notes": "The story puts a foster pair and their chick in neighbouring habitats in the Australasia area of Aviary Trail, off Treetops Way. The exact spot, the enclosures and the perches are estimates.",
+    "tests": [
+      "zoo-palm-cockatoo.cjs"
+    ]
   }
 ]

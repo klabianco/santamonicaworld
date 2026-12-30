@@ -637,7 +637,7 @@ function raptor(x,y,z,a,kind){
 // The trail has square weldmesh (1:03:33), the cat enclosures diamond
 // netting (1:02:06). Fade individual strands below one pixel, as on the
 // giraffe walk. Compute on the existing triangles without adding wire rods.
-function northNet(p,net,diamond){
+function northNet(p,net,diamond,shade=1){
  if(cpu||northDetails.has(p))return
  northDetails.add(p)
  const g=new T.BufferGeometry(),uv=[]
@@ -661,7 +661,7 @@ function northNet(p,net,diamond){
       vec2 width=max(fwidth(wire),vec2(.0001));
       vec2 strand=1.-smoothstep(vec2(0.),width*.8,abs(fract(wire-.5)-.5));
       float alpha=max(strand.x,strand.y)*clamp(.045/max(width.x,width.y),.0,.76);
-      gl_FragColor=vec4(.105,.125,.115,alpha+.025);
+      gl_FragColor=vec4(.105,.125,.115,(alpha+.025)*${shade.toFixed(2)});
     }`})
  scene.add(new T.Mesh(g,m))
 }

@@ -3353,6 +3353,118 @@ function scarletMacaws(x,y,z){
  for(const i of [0,1])birds.push(actor(()=>scarletMacawActor(x+(i?.44:-.44),y,z),brain(i)))
  st.reach=reach();return birds
 }
+// Palm cockatoos on Aviary Trail: a pair that fostered a chick, and the chick next door. He trims a stick, holds it in his
+// left foot and drums on a hollow stump, crest up and cheeks flushed. Sources and guesses: habitats/palm-cockatoo.md.
+// The bird faces +z with its left foot at +x; the perch runs along x and its top is at the origin.
+const PALMIE_HIT=.55,PALMIE_STICK=.15
+function palmCockatooActor(x,y,z,a,young=false){
+ const g=group(scene,x,y,z,a),u=g.userData,slate='#59616b',dark='#454c55',ink='#23272c',grey='#4c4d4e',bill='#4d5154'
+ const foot=(p,Y)=>{for(const [X,Z] of [[-.01,1],[.01,1],[-.009,-1],[.009,-1]]){L(p,grey,[X*.4,Y+.008,0],[X,Y+.004,Z*.025],.0066);L(p,grey,[X,Y+.004,Z*.025],[X*1.1,Y-.019,Z*.033],.0056);B(p,'#19191a',X*1.1,Y-.022,Z*.032,.0036,.0065,.0036)}}
+ u.right=limb(g,-.036,0,0,p=>{L(p,grey,[0,.06,-.004],[0,.008,0],.0092);foot(p,0)})
+ u.left=limb(g,.036,.085,.012,p=>{L(p,grey,[0,0,0],[0,-.077,-.012],.0092);foot(p,-.085)})
+ u.stick=limb(u.left,0,-.082,0,p=>{L(p,'#8a6f4e',[0,0,-.055],[0,0,PALMIE_STICK],.0062);L(p,'#8a6f4e',[0,0,.05],[.008,.012,.066],.0035);B(p,'#c9ad82',0,0,PALMIE_STICK,.0058,.0058,.0012);B(p,'#c9ad82',0,0,-.055,.0058,.0058,.0012)});u.stick.visible=false
+ u.nut=limb(u.left,0,-.088,.006,p=>B(p,'#e6d3a8',0,0,0,.0085,.0085,.014,round));u.nut.visible=false
+ u.body=limb(g,0,.055,0,b=>{
+   mammalContour(b,slate,[[-.16,.004,0,0],[-.145,.004,.028,.022],[-.1,.002,.055,.047],[-.03,-.004,.072,.068],[.04,-.004,.076,.073],[.1,.003,.068,.066],[.15,.012,.055,.055],[.19,.02,.044,.044],[.208,.022,0,0]],true)
+   for(const s of [-1,1]){B(b,slate,s*.032,-.05,-.01,.03,.036,.036,round)
+     B(b,dark,s*.062,.016,.06,.022,.049,.062,round);B(b,dark,s*.064,.01,-.03,.016,.046,.085,round)
+     for(let i=0;i<6;i++){const Y=.05-.017*i;for(let j=0;j<3;j++)B(b,(i+j)%2?'#4f5760':'#495159',s*(.0755+.003*Math.sin(i+1)-.004*j),Y-.004*j,.085-.036*j-.006*(i%2),.0045,.0095,.02,round)
+       L(b,i%2?'#3b424a':'#30363d',[s*.07,Y-.008,-.03],[s*(.036-.003*i),Y*.45+.014,-.2+.012*i],.0088)}}
+   if(young)for(let i=0;i<6;i++)B(b,'#b9b48c',0,-.058+.0025*(i-2)**2,-.05+.026*i,.034,.012,.0028,round)
+ })
+ u.tail=limb(u.body,0,.006,-.13,q=>{for(const [X,l] of [[0,.25],[-.012,.245],[.012,.245],[-.024,.235],[.024,.235],[-.035,.22],[.035,.22]]){const m=B(q,Math.abs(X)>.02?'#343a41':ink,X,-Math.abs(X)*.2,-l/2,.0125,.004,l/2,round);m.rotation.y=X*2.2}})
+ u.head=limb(u.body,0,.034,.18,p=>{
+   mammalContour(p,slate,[[-.055,-.014,0,0],[-.042,-.014,.041,.039],[-.012,.002,.05,.048],[.018,.01,.049,.047],[.042,.012,.038,.039],[.058,.012,.022,.026],[.064,.012,0,0]],true)
+   B(p,ink,0,.028,.046,.026,.019,.024,round)
+   // Bare cheeks, dark pink at rest; the scarlet flush below spreads over them.
+   for(const s of [-1,1]){B(p,'#b8414a',s*.0385,-.012,.031,.0125,.0195,.025,round);B(p,'#2a1c14',s*.0452,.0185,.0265,.0045,.0066,.0066);B(p,'#0b0a0a',s*.0478,.0185,.0272,.0024,.004,.004);if(young)B(p,'#8d9298',s*.0442,.0185,.0265,.0028,.0095,.0095)}
+   // The largest bill of any cockatoo: deep, grey and sharply hooked.
+   for(let i=0;i<18;i++){const k=i/17,a=.1+2.05*k,w=.0215*(1-k)**.6+.0028;B(p,young&&k>.6?'#d9d2bf':k>.8?'#3a3d40':bill,0,-.034+.05*Math.cos(a),.052+.04*Math.sin(a),w,w*1.3,w*1.3,round)}
+   B(p,bill,0,.004,.058,.021,.024,.026,round)})
+ u.flush=limb(u.head,0,-.012,.031,q=>{for(const s of [-1,1])B(q,'#e8232c',s*.0398,0,0,.0125,.0202,.0258,round)});u.flush.scale.set(.96,.02,.02)
+ u.jaw=limb(u.head,0,-.026,.04,q=>{B(q,'#3a3d40',0,-.014,.014,.0185,.017,.019,round);L(q,'#3a3d40',[0,-.014,.022],[0,-.009,.036],.012,cone);B(q,'#d8343b',0,-.001,.028,.006,.005,.009,round)})
+ // Five rows of long, narrow crest feathers. Each row lifts by itself, so the crest opens like a fan.
+ u.crest=[0,1,2,3,4].map(r=>{const m=limb(u.head,0,.044-.0035*Math.abs(r-1.5),.034-.018*r,q=>{const n=r%2?4:3+(r===2?2:0);for(let i=0;i<n;i++){const X=(i-(n-1)/2)*.0105,l=.175-.016*r-.012*Math.abs(i-(n-1)/2)
+     L(q,r%2?'#3a4149':'#2e343b',[X,0,0],[X*1.5,.006,-l*.5],.0042);L(q,r%2?'#3a4149':'#2e343b',[X*1.5,.006,-l*.5],[X*2.3,.022,-l],.0036,cone)}});return m})
+ u.lids=limb(u.head,0,0,0,q=>{for(const s of [-1,1])B(q,'#6b727b',s*.0458,.0185,.0265,.005,.0076,.0076)});u.lids.visible=false
+ u.beak=limb(u.head,0,-.066,.082,()=>{});u.tip=limb(u.stick,0,0,PALMIE_STICK,()=>{});u.near=limb(u.stick,0,0,.085,()=>{})
+ u.head.rotation.order=u.body.rotation.order=u.left.rotation.order='YXZ'
+ u.pose=(yaw,lean,hx,hy,hz=0)=>{u.body.rotation.set(-lean,yaw,0);u.head.rotation.set(lean+hx,hy,hz);u.tail.rotation.x=.12-.25*Math.max(0,.9-lean)}
+ // k: 0 folded back along the neck, 1 fanned right up.
+ u.fan=k=>u.crest.forEach((m,r)=>m.rotation.x=.16-.05*r+k*(1.95-.36*r))
+ u.pose(0,.95,0,0);u.fan(.35);u.species='Palm cockatoo';return g}
+// The hollow stump he drums on, open at the top, with a short crossbar perch in front of it. Returns the perch top.
+function palmStump(x,z,ground){
+ const wood='#9a9083',top=ground+2.02,perch=ground+1.42,r=y=>.205-.04*(y-ground)/2.02,c=perch+.083+PALMIE_STICK*Math.sin(PALMIE_HIT),face=.094+PALMIE_STICK*Math.cos(PALMIE_HIT),cz=z-face-Math.sqrt(r(c)**2-.036**2)
+ const tube=(a,b,h,open)=>new T.CylinderGeometry(a,b,h,22,1,open),R1=r(top)
+ add(scene,tube(R1,r(ground-.2),top-ground+.2,true),wood,x,(top+ground-.2)/2,cz,1,1,1);add(scene,tube(R1-.035,R1-.04,.7,true),'#4a4139',x,top-.35,cz,1,1,1);add(scene,tube(R1-.035,R1-.035,.02),'#1d1915',x,top-.62,cz,1,1,1)
+ for(let i=0;i<22;i++){const a=i*Math.PI/11,h=.05+.09*Math.abs(Math.sin(i*2.7));add(scene,tube(.004,.021,h),i%3?wood:'#857b6e',x+(R1-.017)*Math.sin(a),top+h/2-.01,cz+(R1-.017)*Math.cos(a),1,1,1)}
+ for(let i=0;i<16;i++){const a=i*2.4,y=ground+.15+1.6*((i*7%16)/16);if(Math.cos(a)>.55&&y>perch-.05)continue;const q=r(y)-.002;L(scene,'#7d7367',[x+q*Math.sin(a),y,cz+q*Math.cos(a)],[x+q*Math.sin(a+.05),y+.3,cz+q*Math.cos(a+.05)],.006)}
+ B(scene,'#1f1a16',x-r(ground+.8)+.012,ground+.8,cz,.02,.17,.055,round)
+ for(const e of [-1,1])L(scene,'#80715f',[x+e*.08,perch-.1,cz+.12],[x+e*.2,perch-.024,z],.021)
+ L(scene,'#80715f',[x-.42,perch-.023,z],[x+.42,perch-.023,z],.023)
+ return {perch,cz,rad:r(c)}
+}
+const palmEase=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)}
+function palmCockatoos(px,pz,ground,chick){
+ const rnd=(a,b)=>a+Math.random()*(b-a),stump=palmStump(px,pz,ground),st={mode:'idle',k:0,left:rnd(3,7),beats:0,todo:0},go=(m,l)=>{st.mode=m;st.k=0;st.left=l}
+ const drummer=actor(()=>palmCockatooActor(px,stump.perch,pz,Math.PI),g=>{const u=g.userData;u.st=st;u.stump=stump
+   let yaw=0,lean=.95,hx=0,hy=0,crest=.3,flush=0,arm=0,inn=0,th=1.2,look=0,ln=1,bl=3,shut=0,p=0,len=1.5,fall=0,vy=0,pause=0,group=0,jaw=0
+   return (a,t,dt)=>{const hr=habitatClock().hour,night=hr<7||hr>=18;st.k+=dt;st.left-=dt
+     if(st.mode==='idle'){if(st.left<0&&!night)go('fetch',1.5)}
+     else if(st.mode==='fetch'){if(st.k>.75&&!u.stick.visible){u.stick.visible=true;len=1.5}if(st.left<0)go('trim',5.4)}
+     else if(st.mode==='trim'){if(st.left<0){go('drum',99);st.beats=0;st.todo=Math.round(rnd(26,60));p=.5;pause=.5;group=Math.round(rnd(6,11))}}
+     else if(st.mode==='drum'){if(st.beats>=st.todo&&p%1>.3){go('drop',1.1);fall=0;vy=0}}
+     else if(st.mode==='drop'&&st.left<0){go('idle',rnd(22,45));u.stick.visible=false}
+     const m=st.mode;if((ln-=dt)<0){ln=rnd(1.3,4);look=rnd(-.9,.9)}
+     let A=0,I=0,Y=.25,Le=.95+.03*Math.sin(t*.4),X=.02,N=look,C_=.3,F=0,TH=1.2,J=0,f=3.4
+     if(m==='fetch'){Y=0;Le=.82;X=.55;N=-.1;A=st.k>.75?1.3:0;C_=.5;J=.2}
+     else if(m==='trim'){
+       // Turn the stick in the foot and bite bits off the end: about 30 cm down to 20.
+       const bite=Math.min(2,Math.floor(Math.max(0,st.k-.9)/1.4)),w=(Math.max(0,st.k-.9)%1.4)/1.4;Y=.1;Le=1.02;X=.02+.05*Math.sin(st.k*9)*(w<.55?1:0);N=.2;A=1.8;TH=.8;I=.2;C_=.45;F=.3;J=w<.55?.16+.12*Math.sin(st.k*9):.04;len+=((st.k>.9?1.34-.17*bite:1.5)-len)*Math.min(1,dt*16)}
+     else if(m==='drum'){
+       // Each bird has its own rhythm: short runs of steady knocks with a breath between.
+       if(pause>0){pause-=dt;if(p<.5)p=Math.min(.5,p+dt*2.4)}else{const was=Math.floor(p);p+=dt*(2.35+.35*Math.sin(st.beats*.7));if(Math.floor(p)>was){st.beats++;p-=was+1;if(--group<=0){pause=rnd(.7,1.5);group=Math.round(rnd(6,11))}}}
+       A=1.571;TH=PALMIE_HIT+.8*Math.sin(Math.PI*p);Y=.06*Math.sin(t*.8);Le=1.02;X=-.02+.05*Math.sin(2*Math.PI*p);N=.12*Math.sin(t*.7);C_=1;F=1;len+=(1-len)*Math.min(1,dt*6)}
+     else if(m==='drop'){A=st.k<.35?1.571:0;C_=.7;F=.6;X=.3;N=.2}
+     if(night&&m==='idle'){X=.28;N=0;C_=.08}
+     const e=Math.min(1,dt*f);yaw+=(Y-yaw)*e;lean+=(Le-lean)*e;hx+=(X-hx)*e;hy+=(N-hy)*e;crest+=(C_-crest)*Math.min(1,dt*2.6);flush+=(F-flush)*Math.min(1,dt*.9);jaw+=(J-jaw)*Math.min(1,dt*16)
+     arm+=Math.max(-dt*4.5,Math.min(dt*4.5,(A-arm)*Math.min(1,dt*9)));if(m==='drum'&&pause<=0&&st.k>.6)th=TH;else th+=Math.max(-dt*7,Math.min(dt*7,TH-th))
+     inn+=(I-inn)*Math.min(1,dt*6);u.left.rotation.y=-inn;u.left.rotation.x=-arm;u.stick.rotation.x=-th+arm;u.stick.scale.set(1,1,len)
+     // Let go: the stick drops, turning as it falls, to the ground under the perch.
+     if(m==='drop'&&st.k>.25){vy+=9.8*dt;fall=Math.min(stump.perch-ground+.06,fall+vy*dt);const c=Math.cos(arm),q=Math.sin(arm);u.stick.position.set(0,-.082-fall*c,-fall*q);u.stick.rotation.x+=Math.min(1.2,fall*1.6)}else u.stick.position.set(0,-.082,0)
+     u.pose(yaw,lean,hx,hy);u.fan(crest);u.flush.scale.set(.96+.06*flush,.02+.98*flush,.02+.98*flush);u.jaw.rotation.x=Math.max(0,jaw);const q=1+.012*Math.sin(t*2.1);u.body.scale.set(q,q,1)
+     if((bl-=dt)<=0){shut=.16;bl=rnd(2,7)}shut-=dt;u.lids.visible=shut>0||night&&m==='idle'}})
+ // The other two watch: his mate behind him, and the young bird next door with a pine nut in her foot.
+ const watcher=(x,y,z,a,young,to)=>actor(()=>palmCockatooActor(x,y,z,a,young),g=>{const u=g.userData,ph=rnd(0,6);let yaw=.2,lean=.95,hx=0,hy=0,crest=.3,arm=0,look=0,ln=1,bl=2,shut=0,eat=young?rnd(2,6):1e9,k=0,jaw=0,sway=0
+   const turn=wrapA(Math.atan2(to[0]-x,to[1]-z)-a);u.near.visible=false
+   return (b,t,dt)=>{const hr=habitatClock().hour,night=hr<7||hr>=18,busy=st.mode==='drum';if((ln-=dt)<0){ln=rnd(1.4,4.5);look=busy&&Math.random()<.75?turn:rnd(-1,1)}
+     if((eat-=dt)<0&&!night){if(k<=0)k=rnd(9,16);k-=dt;if(k<=0)eat=rnd(8,20)}const nib=k>0&&eat<0
+     let X=.02+.05*Math.sin(t*.5+ph),N=Math.max(-1.25,Math.min(1.25,look)),A=0,J=0,Le=.95+.03*Math.sin(t*.4+ph);if(nib){A=1.8;X=.79+.04*Math.sin(t*8);N=0;J=.14+.1*Math.sin(t*8);Le=.93}if(night){X=.28;N=0}
+     const e=Math.min(1,dt*3.2);yaw+=((nib?.05:.25*Math.sign(turn||1))-yaw)*e;lean+=(Le-lean)*e;hx+=(X-hx)*e;hy+=(N-hy)*e;crest+=((night?.08:busy?.72:.28)-crest)*Math.min(1,dt*2);jaw+=(J-jaw)*Math.min(1,dt*16);arm+=Math.max(-dt*4,Math.min(dt*4,(A-arm)*Math.min(1,dt*8)))
+     sway+=((busy&&!young?.09*Math.sin(t*2.1):0)-sway)*Math.min(1,dt*4);u.left.rotation.y=-.35*Math.max(0,Math.min(1,arm-.7));u.left.rotation.x=-arm;u.nut.visible=arm>.5&&nib;u.pose(yaw,lean,hx,hy);u.body.rotation.z=sway;u.fan(crest);u.jaw.rotation.x=Math.max(0,jaw);const c=busy?.5:.02;u.flush.scale.y+=(c-u.flush.scale.y)*Math.min(1,dt);u.flush.scale.z=u.flush.scale.y
+     u.nib=nib;if((bl-=dt)<=0){shut=.16;bl=rnd(2,7)}shut-=dt;u.lids.visible=shut>0||night}})
+ const bough=(x,y,z,a,l,post)=>{const c=Math.cos(a),q=Math.sin(a);L(scene,'#80715f',[x-c*l,y-.023,z+q*l],[x+c*l,y-.023,z-q*l],.023);const [X,Z]=post,G=H(X,Z);L(scene,'#80715f',[X,G-.15,Z],[X+.03,y+.75,Z+.02],.045);L(scene,'#80715f',[X+.03,y+.5,Z+.02],[X-.25,y+.95,Z+.2],.02)}
+ const out=[drummer],mate=[px+1.05,ground+1.75,pz+.75,-2.35],kid=chick
+ for(const [q,young] of [[mate,false],[kid,true]]){const [x,y,z,a]=q;bough(x,y,z,a,.55,[x+Math.cos(a)*.5,z-Math.sin(a)*.5]);out.push(watcher(x,y,z,a,young,[px,pz]))}
+ for(const a of out)a.far=45
+ return out
+}
+// Two mesh enclosures side by side, on open ground along Aviary Trail just west of the Parker Aviary.
+const PALM_CAGE={x0:-39.9,x1:-36.1,z0:260.3,z1:264.4,z2:268.5}
+function palmAviary(){
+ const {x0,x1,z0,z1,z2}=PALM_CAGE,post='#2f3a34',corners=[[x0,z0],[x0,z1],[x0,z2],[x1,z2],[x1,z1],[x1,z0]],top=Math.max(...corners.map(([x,z])=>H(x,z)))+3.5,net=[]
+ for(const [x,z] of corners)L(scene,post,[x,H(x,z)-.3,z],[x,top,z],.045)
+ const side=(a,b,solid=true)=>{const n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/1.5)),at=k=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];L(scene,post,[a[0],top,a[1]],[b[0],top,b[1]],.045)
+   for(let k=0;k<n;k++){const [x,z]=at(k),[u,v]=at(k+1),p=H(x,z)-.1,q=H(u,v)-.1;if(k)L(scene,post,[x,p-.1,z],[x,top,z],.022);L(scene,post,[x,p+.16,z],[u,q+.16,v],.03);net.push(x,p,z,u,q,v,u,top,v,x,p,z,u,top,v,x,top,z)}
+   if(solid&&!palmAviary.built)EarthMotion.wall(trailSolids,...a,...b,Math.min(H(...a),H(...b))-.3,top)}
+ side([x0,z0],[x0,z1]);side([x0,z1],[x0,z2]);side([x0,z2],[x1,z2]);side([x1,z2],[x1,z1]);side([x1,z1],[x1,z0]);side([x1,z0],[x0,z0]);side([x0,z1],[x1,z1],false);palmAviary.built=true
+ net.push(x0,top,z0,x1,top,z0,x1,top,z2,x0,top,z0,x1,top,z2,x0,top,z2);if(!cpu)northNet(PALM_CAGE,net,false,.45)
+ // Strappy green plants along the back and in the corners.
+ for(const [x,z,q] of [[x1-.6,z0+.6,1.1],[x1-.5,z0+2.2,.8],[x0+.6,z0+.5,.55],[x1-.6,z1+.7,.8],[x1-.6,z2-.7,1.15],[x0+.5,z2-.6,.55],[x1-.7,z1-.7,.7]]){const y=H(x,z);for(let i=0;i<13;i++){const a=i*2.4,l=q*(.7+.3*Math.sin(i*5));L(scene,['#4f7d36','#5d8f3e','#416b2f'][i%3],[x,y-.03,z],[x+.38*l*Math.sin(a),y+l,z+.38*l*Math.cos(a)],.022,cone)}}
+ const G=H(x0+1.15,z0+2.35);return palmCockatoos(x0+1.15,z0+2.35,G,[x0+1.25,H(x0+1.25,z1+1.15)+1.5,z1+1.15,-2.5])
+}
+AREA_HOOKS.push([-38,264.4,palmAviary])
 // A blue-crowned motmot in Parker Aviary digs its nest burrow into a low bank, then rests on a stick with its long
 // racket-tipped tail swinging like a pendulum. Sources and guesses: habitats/motmot.md.
 function motmotActor(x,y,z,a){

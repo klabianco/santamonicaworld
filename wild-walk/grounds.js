@@ -2,7 +2,8 @@
 // Sun Bear viewing wall. Exclude them from collision and vegetation together.
 // The former 5.9 m trunk at the East terminal went through the cabin.
 // [-43,-12] stood where the vervet yard was built in 2017. The tree list dates from 2014.
-GONE_TREES.push([-43,-12],[-101,121],[-104,108],[71,-90],[68,-96],[-38,172],[200,384])
+// So do [88,-149] and [88,-146], on the bateleur aviary.
+GONE_TREES.push([-43,-12],[88,-149],[88,-146],[-101,121],[-104,108],[71,-90],[68,-96],[-38,172],[200,384])
 
 function structure(i,a){
  if(i===1||i===2)return // Skyfari roofs and ramps use a single frame

@@ -7706,9 +7706,10 @@ function groundHornbills(free){
    actor(()=>hornbillActor(st[0],st[1],Math.random()*6.3),g=>{
      const u=g.userData;let boom=0,next=60+Math.random()*120
      const me={g,bask:0,w:0,loll:1,nextBask:90+Math.random()*240,preen:0,to:null};flock.push(me);u.hb=me
-     const safe=()=>{const p=g.position;for(let j=0;j<20;j++){const q=spot();if(!q)return null;let ok=true;for(let k=1;k<8&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/8,p.z+(q[1]-p.z)*k/8);if(ok)return q}return null}
+     const way=q=>{const p=g.position,n=Math.ceil(Math.hypot(q[0]-p.x,q[1]-p.z)/.6);for(let k=1;k<n;k++)if(!free(p.x+(q[0]-p.x)*k/n,p.z+(q[1]-p.z)*k/n))return false;return true}
+     const safe=()=>{for(let j=0;j<20;j++){const q=spot();if(!q)return null;if(way(q))return q}return null}
      const mate=()=>{if(me.bask>0||me.preen>0||Math.random()>.6)return null;const o=flock.find(q=>q!==me&&q.bask>25&&!flock.some(r=>r.to===q));if(!o)return null
-       const p=o.g.position,an=o.g.rotation.y+(Math.random()<.5?1:-1)*.9,X=p.x+Math.sin(an)*.75,Z=p.z+Math.cos(an)*.75;if(!inside(X,Z,poly))return null;me.to=o;return [X,Z]}
+       const p=o.g.position,an=o.g.rotation.y+(Math.random()<.5?1:-1)*.9,X=p.x+Math.sin(an)*.75,Z=p.z+Math.cos(an)*.75;if(!inside(X,Z,poly)||!free(X,Z)||!way([X,Z]))return null;me.to=o;return [X,Z]}
      return roamer(g,poly,{speed:.5,leg:.45,swing:.45,bob:.02,turn:1.5,graze:.6,pause:[4,12],space:.8,spot:()=>mate()||safe(),rise:()=>Math.max(me.bask,me.preen),extra:(g,t,dt,mode,a)=>{
        if(mode!=='walk'){me.nextBask-=dt;if(me.nextBask<=0&&!me.to&&boom<=0){me.bask=40+Math.random()*60;me.toss=0;me.tossIn=-1;me.p0=null;if(me.item)me.item.visible=false;me.loll=Math.random()<.5?1:-1;me.nextBask=360+Math.random()*480}}
        if(me.to&&mode!=='walk'){const o=me.to;if(me.preen<=0){if(o.bask>8&&Math.hypot(o.g.position.x-g.position.x,o.g.position.z-g.position.z)<1.2)me.preen=Math.min(o.bask-3,15+Math.random()*20);else me.to=null}}
@@ -7726,6 +7727,79 @@ function groundHornbills(free){
        if(mode==='graze'){const s=Math.sin(t*2.3+a.seed);u.head.rotation.x=1.2+(s>.6?.35:0)}
        else u.head.rotation.x=mode==='walk'?.15*Math.sin(t*4.5):0}})
    })}
+}
+
+// The kopje's pair of bateleur eagles. They glide from perch to perch, rocking from side to side, and when one lands beside
+// the other they greet with a deep bow, wings raised and bill at the feet. Sources and guesses: habitats/bateleur.md.
+function bateleurActor(x,y,z,a,hen){
+ const g=group(scene,x,y,z,a),k='#1b1b1e',red='#cf2a20',u=g.userData;if(hen)g.scale.setScalar(1.05)
+ u.body=limb(g,0,.17,0,b=>{
+   B(b,k,0,.13,.02,.092,.165,.1,round);B(b,'#84402a',0,.12,-.05,.068,.15,.064,round);B(b,'#84402a',0,-.045,-.072,.046,.075,.024,round)
+   B(b,k,0,.262,.018,.078,.085,.084,round);for(const s of [-1,1])B(b,k,s*.046,-.02,.022,.04,.075,.05,round)})
+ u.head=limb(u.body,0,.31,.03,h=>{
+   B(h,k,0,.026,0,.066,.064,.074,round);B(h,k,0,-.004,-.046,.066,.075,.055,round)
+   B(h,red,0,.018,.052,.044,.034,.036,round);B(h,'#e2902f',0,.009,.094,.02,.022,.031,round);L(h,'#39424a',[0,.012,.116],[0,-.036,.134],.0165,cone)
+   for(const s of [-1,1]){B(h,'#d8a23c',s*.043,.034,.054,.013);B(h,'#1c0f0a',s*.049,.035,.057,.0105)}})
+ u.wings=[-1,1].map(s=>limb(u.body,s*.088,.235,-.012,l=>{
+   // Built hanging down: the outer face becomes the top of the open wing, the inner one its white underside.
+   B(l,k,0,-.2,-.012,.013,.215,.118,round);B(l,k,0,-.335,.006,.011,.085,.075,round)
+   for(let j=0;j<5;j++)L(l,k,[0,-.33,.055-j*.028],[0,-.425+j*j*.004,.05-j*.034],.013,cone)
+   B(l,'#a59c92',s*.009,-.1,.022,.01,.115,.09,round);if(hen)B(l,'#b7b0a5',s*.0085,-.235,-.05,.009,.1,.042,round)
+   B(l,'#efece4',-s*.0085,-.2,.03,.0095,.19,hen?.082:.07,round)}))
+ // Folded along the back, or open: tip out to the side, leading edge forward.
+ u.fold=new T.Quaternion().setFromEuler(new T.Euler(.1,0,0))
+ u.open=[-1,1].map(s=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new V(0,0,-s),new V(-s,0,0),new V(0,1,0))))
+ u.legs=limb(g,0,.17,0,l=>{for(const s of [-1,1]){const f=s*.044;L(l,red,[f,0,.005],[f,-.155,.005],.0125);for(let d=-1;d<=1;d++){L(l,red,[f,-.158,.005],[f+d*.022,-.162,.058],.0085);L(l,'#26211f',[f+d*.022,-.16,.056],[f+d*.024,-.168,.074],.006,cone)}
+   L(l,red,[f,-.158,.005],[f,-.162,-.034],.0085)}})
+ u.species='bateleur';bateleurPose(u,.42,0,0,0,0);return g
+}
+let batSpin,batUp
+// Body pitch, wings open 0-1, wings raised (radians above level), head pitch and turn, legs trailing.
+function bateleurPose(u,pitch,open,raise,hx,hy,trail=0){
+ batSpin??=new T.Quaternion();batUp??=new T.Vector3(0,1,0)
+ u.body.rotation.x=pitch;u.head.rotation.set(hx-pitch*(pitch<.9?.9:1),hy,0);u.legs.rotation.x=trail
+ u.wings.forEach((w,i)=>{const s=i?1:-1;batSpin.setFromAxisAngle(batUp,s*raise);w.quaternion.copy(u.open[i]).premultiply(batSpin);batSpin.copy(u.fold).slerp(w.quaternion,open);w.quaternion.copy(batSpin);w.scale.set(1,1+.92*open,.72+.43*open)})
+}
+// perches: pairs of facing seats, [[x,y,z],[x,y,z]]. eye: where visitors stand.
+function bateleurPair(perches,eye,fit){
+ const swing=k=>1-(1-Math.sin(k*Math.PI))**2,batAt=new V(),birds=[],D={due:14+Math.random()*10,greet:null},ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ const other=b=>birds[1-b.i],spot=b=>perches[b.at][b.seat]
+ const send=(b,n)=>{const o=other(b);if(b.fly||n===b.at)return;const to=n===o.at?1-o.seat:+(Math.random()<.5),A=b.g.position.clone(),Z=new V(...perches[n][to]),len=A.distanceTo(Z),side=new V(Z.z-A.z,0,A.x-Z.x).normalize()
+   // The straightest path that swings clear of the other bird and keeps its wings inside the net.
+   let best=null,score=-9;for(const s of [.6,-.6,1.2,-1.2,1.8,-1.8])for(const up of [0,.6,1.2]){let m=1.25,ok=true
+     for(let k=.05;k<1&&ok;k+=.05){batAt.lerpVectors(A,Z,k).addScaledVector(side,s*swing(k));batAt.y+=up*swing(k);ok=fit(batAt.x,batAt.z);m=Math.min(m,batAt.distanceTo(o.g.position))}
+     const v=(ok?0:-5)+m*4-Math.abs(s)*.1-up*.12;if(v>score){score=v;best=[s,up]}}
+   const [s,up]=best;b.fly={A,Z,len,side,s,up,k:0,T:.9+len/3.4,yaw0:b.g.rotation.y,ph:Math.random()*6};b.at=n;b.seat=to}
+ for(let i=0;i<2;i++)actor(()=>bateleurActor(...perches[i][i],0,i===1),g=>{
+   const b={g,i,at:i,seat:i,fly:null,bow:0};birds.push(b);const u=g.userData,p=g.position;let look=0,hy=0,lookT=0,want=null,open=0
+   return (a,t,dt)=>{
+     if(birds.length<2)return
+     const o=other(b)
+     if(!i){
+       if(!D.greet&&!b.fly&&!o.fly){D.due-=dt;if(D.due<=0){const w=Math.random()<.5?b:o,r=other(w);D.due=16+Math.random()*18
+         const free=perches.map((_,n)=>n).filter(n=>n!==w.at&&n!==r.at);send(w,w.at!==r.at&&Math.random()<.7?r.at:free[Math.random()*free.length|0])}}
+       if(D.greet){D.greet.k+=dt;if(D.greet.k>D.greet.end){D.greet=null;D.due=15+Math.random()*20}}}
+     const F=b.fly
+     if(F){
+       F.k+=dt/F.T;const k=Math.min(1,F.k),e=k<.15?k*k/.255:k>.8?1-(1-k)*(1-k)/.34:(k-.075)/.825,m=swing(e)
+       p.lerpVectors(F.A,F.Z,e).addScaledVector(F.side,F.s*m);p.y+=F.up*m-.22*Math.sin(e*Math.PI*2)*Math.min(1,F.len/5)+.3*Math.max(0,e-.55)*(1-e)*4
+       const dx=F.Z.x-F.A.x,dz=F.Z.z-F.A.z,c=F.s*2*(1-Math.sin(e*Math.PI))*Math.PI*Math.cos(e*Math.PI),yaw=Math.atan2(dx+F.side.x*c,dz+F.side.z*c),off=wrapA(yaw-g.rotation.y)
+       g.rotation.y+=Math.max(-6*dt,Math.min(6*dt,off))
+       const up=ease(k/.12),down=ease((k-.8)/.2),air=up*(1-down);open=ease(k/.09)*(1-ease((k-.93)/.07)*.8)
+       // A few strong beats to leave, then stiff wings held in a V, rocking from side to side.
+       const beat=Math.max(1-ease((k-.2)/.14),ease((k-.76)/.1)*(1-ease((k-.94)/.06))),flap=.75*beat*Math.sin(F.k*F.T*17)
+       g.rotation.z=.42*air*Math.sin(F.k*F.T*4.2+F.ph)*(1-beat*.7);bateleurPose(u,.42+.95*air,open,.3+flap+.35*down,.12*air,0,1.35*air);u.flying=air
+       if(F.k>=1){p.copy(F.Z);b.fly=null;g.rotation.z=0;u.flying=0;if(o.at===b.at)D.greet={k:-1.4,first:b,end:Math.random()<.5?6.2:11.6}}
+       return}
+     // Facing the other bird on a shared perch, otherwise out toward the path.
+     const s=spot(b),near=o.at===b.at,q=o.g.position;want=near&&D.greet?Math.atan2(q.x-p.x,q.z-p.z):Math.atan2(eye[0]-p.x,eye[1]-p.z)+(b.i?.55:-.5)
+     const off=wrapA(want-g.rotation.y),turning=Math.abs(off)>.02;if(turning)g.rotation.y+=Math.max(-1.7*dt,Math.min(1.7*dt,off));p.set(s[0],s[1]+(Math.abs(off)>.15?.012*Math.abs(Math.sin(t*9)):0),s[2])
+     // The newcomer bows first, the other answers.
+     let bow=0;if(D.greet&&near){const c=((D.greet.k%5.4)+5.4)%5.4-(D.greet.first===b?0:2.6);if(D.greet.k>=0&&D.greet.k<D.greet.end-.6)bow=ease(c/.55)*ease((2.7-c)/.6)}
+     b.bow=u.bow=bow;open+=((bow>.02?.82*bow:0)-open)*Math.min(1,dt*(bow>.02?14:5))
+     lookT-=dt;if(lookT<=0){look=(Math.random()-.5)*2;lookT=.8+Math.random()*2.6}hy+=((near&&D.greet?0:look)-hy)*Math.min(1,dt*9)
+     bateleurPose(u,.42+1.2*bow+.01*Math.sin(t*1.6+i),open,.95,.35*bow+.04*Math.sin(t*.7+i),hy*(1-bow))
+   }})
 }
 
 // Klipspringers: small antelopes that stand on the very tips of their hooves on top of the kopje boulders, watching all

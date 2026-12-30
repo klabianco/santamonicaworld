@@ -57,6 +57,22 @@
     ]
   },
   {
+    "habitat": "Africa Rocks · Kopje",
+    "species": "Bateleur",
+    "variants": [
+      "Bateleur male",
+      "Bateleur female"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/rock-on",
+    "date": "2018-07-09",
+    "notes": "The Zoo's Africa Rocks page and its July 2018 story put bateleur eagles in their own aviary at the kopje, and OpenStreetMap node 5633252491 gives the point. Colours and size follow the alliance's fact sheet and Commons photos. The aviary's outline, net, perches and timing are estimates.",
+    "tests": [
+      "zoo-birds.cjs",
+      "zoo-bateleur.cjs"
+    ]
+  },
+  {
     "habitat": "Elephant Odyssey · Secretary bird yard",
     "species": "Secretary bird",
     "variants": [

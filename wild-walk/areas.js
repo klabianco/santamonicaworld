@@ -1956,7 +1956,7 @@ function africaKopje(){
    for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}aloeBloom(X,Y,Z)}}
  const hy=tops.filter((q,k)=>k%2).map(([x,y,z])=>[x,y-.05,z]);klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]),{boulders,open:(x,z)=>free(x,z,3.4)&&clear(x,z)&&ALOE_SPOTS.every(([u,,v])=>Math.hypot(u-x,v-z)>.75)})
  hyraxes(hy,(x,z)=>free(x,z,4.5)&&clear(x,z),[...boulders,[MONGOOSE_MOUND[0],MONGOOSE_MOUND[1],.56],[MONGOOSE_STONE.x-.3,MONGOOSE_STONE.z,.68]])
- groundHornbills((x,z)=>free(x,z,4.5)&&clear(x,z))
+ groundHornbills((x,z)=>free(x,z,4.5)&&clear(x,z)&&!nearYard(x,z,BATELEUR_YARD,.7))
  mongooseCorner()
 }
 // The dwarf mongooses' corner, west of the big boulders and close to the path: a termite mound for the lookout, and an upright
@@ -3217,8 +3217,9 @@ AREA_HOOKS.push([62,196,fernFirespike])
 const VERVET_YARD=[[-41.5,-20.6],[-42.7,-18.2],[-44.5,-16],[-45.2,-14.2],[-44.8,-8.6],[-41.6,-10.4],[-40.7,-11.2],[-41.3,-13.2],[-41.1,-20.6],[-41.5,-20.6]]
 // Each pole: x, z and the height of its seat.
 const VERVET_POLES=[[-44.2,-11.6,72],[-44.3,-14.1,72.3],[-43.1,-16.7,72.1]]
-function vervetYard(){
- const p=VERVET_YARD,first=!northDetails.has(p),post='#2b302c',top=77,net=[]
+// A netted yard on thin dark posts, with a flat net roof at the given height.
+function netYard(p,top){
+ const first=!northDetails.has(p),post='#2b302c',net=[]
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.3,b=H(u,v)-.3
    L(scene,post,[x,a,z],[x,top,z],.055);L(scene,post,[x,top,z],[u,top,v],.045)
    net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
@@ -3227,6 +3228,10 @@ function vervetYard(){
  const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position
  for(const i of rg.index.array)net.push(rp.getX(i),top,rp.getZ(i))
  northNet(p,net,true)
+}
+function vervetYard(){
+ netYard(VERVET_YARD,77)
+ const p=VERVET_YARD
  const wood='#8a7053',dark='#6b543d',rope='#b79f74',plats=VERVET_POLES.map(([x,z,y])=>{const g=H(x,z)
    yardObstacle(x,z,.1)
    L(scene,wood,[x,g-.3,z],[x,y-.01,z],.075)
@@ -3243,3 +3248,28 @@ function vervetYard(){
    spot:()=>{for(let i=0;i<60;i++){const x=-45.2+Math.random()*4.5,z=-20.6+Math.random()*12;if(insideBy(x,z,p,.6)&&trunkGap(x,z)>.35)return [x,z]}return null}})
 }
 AREA_HOOKS.push([-43,-15,vervetYard])
+
+// The kopje's bateleur eagles, at OpenStreetMap node 5633252491 (87,-149): "separate accommodations from the furry residents".
+// A netted aviary with three perches, each with room for two. Sources and guesses: habitats/bateleur.md.
+const BATELEUR_YARD=[[83.6,-150],[87.4,-152.6],[93.4,-152.6],[95.2,-149.8],[95.2,-147],[92.2,-145.6],[86,-145.4],[83.6,-147.4],[83.6,-150]]
+const nearYard=(x,z,p,m)=>inside(x,z,p)||[0,1,2,3,4,5,6,7].some(k=>inside(x+Math.cos(k*Math.PI/4)*m,z+Math.sin(k*Math.PI/4)*m,p))
+// Each perch: x, z, height, and the direction its bough runs.
+const BATELEUR_PERCHES=[[91.5,-147.6,86.15,.83],[86.3,-148.6,85.75,1.05],[92.7,-150.2,85.3,.4]]
+function bateleurAviary(){
+ netYard(BATELEUR_YARD,91)
+ const wood='#8d8172',dark='#75695b',rock=['#b8ab98','#a89b88']
+ const perches=BATELEUR_PERCHES.map(([x,z,y,a],n)=>{const g=H(x,z),dx=Math.sin(a+Math.PI/2),dz=Math.cos(a+Math.PI/2)
+   if(n<2){ // A dead tree with one long level bough.
+     const bx=x+dx*1.12,bz=z+dz*1.12;yardObstacle(bx,bz,.16)
+     L(scene,wood,[bx+dx*.12,g-.3,bz+dz*.12],[bx,y-.02,bz],.1);L(scene,wood,[x-dx*1.25,y-.055,z-dz*1.25],[bx+dx*.1,y-.055,bz+dz*.1],.055)
+     L(scene,dark,[bx+dx*.05,y-.06,bz+dz*.05],[bx+dx*.6,y+.42,bz+dz*.6],.04);L(scene,dark,[x-dx*1.2,y-.06,z-dz*1.2],[x-dx*1.75,y+.16,z-dz*1.75],.028)
+   }else{ // Weathered granite with a flat top.
+     const h=y-g,geo=new T.SphereGeometry(1,30,22),q=geo.attributes.position
+     for(let i=0;i<q.count;i++){const X=q.getX(i),Y=q.getY(i),Z=q.getZ(i),w=1+.06*Math.sin(X*4+Y*3)*Math.cos(Z*5-Y*2)+.03*Math.sin(X*9-Z*7);q.setXYZ(i,X*w,Math.min(.55,Y*w),Z*w)}
+     geo.computeVertexNormals();add(scene,geo,rock[0],x,g,z,1.55,h/.55,1.2).rotation.y=a
+     B(scene,rock[1],x-dx*1.3+dz*.3,g+.1,z-dz*1.3-dx*.3,.7,.5,.6,round);B(scene,rock[1],x+dx*1.2+dz*.5,g+.05,z+dz*1.2-dx*.5,.5,.36,.45,round)
+   }
+   return [-1,1].map(s=>[x+s*dx*.68,y,z+s*dz*.68])})
+ bateleurPair(perches,[96,-143.6],(x,z)=>insideBy(x,z,BATELEUR_YARD,.85))
+}
+AREA_HOOKS.push([89,-149,bateleurAviary])

@@ -79,6 +79,8 @@ function roster(){
  b('African penguin',()=>penguinWalker(0,0,0,0))
  b('Penguin swimming',()=>penguinSwimmer(0,0,0))
  b('Flamingo',()=>flamingoActor(0,0,0,0))
+ b('Bateleur male',()=>bateleurActor(0,0,0,0,false))
+ b('Bateleur female',()=>bateleurActor(0,0,0,0,true))
  b('Southern ground hornbill',()=>hornbillActor(0,0,0))
  b('Secretary bird',()=>secretaryActor(0,0,0))
  b('Peacock',()=>peafowlActor(0,0,0,true))

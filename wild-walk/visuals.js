@@ -52,10 +52,11 @@ function canopy(kind,variant){
 const exhibitSun={value:new THREE.Vector3(38,59,-24).normalize()}, exhibitDay={value:1}
 // Coloured floodlights in one grove at a time: centre x and z, reach, strength (habitats/holiday-forest.js).
 // grovePaint is a heading: green light left of it, orange right, blue beyond. Zero leaves the whole grove blue.
-const groveLight={value:new THREE.Vector4(0,0,1,0)},grovePaint={value:new THREE.Vector2()}
+// groveDance is strength and phase for magenta and teal that change places.
+const groveLight={value:new THREE.Vector4(0,0,1,0)},grovePaint={value:new THREE.Vector2()},groveDance={value:new THREE.Vector2()}
 function lightLeaves(shader){
- Object.assign(shader.uniforms,{groveLight,grovePaint,seconds:shadeClock,leafSun:exhibitSun,leafDay:exhibitDay})
- shader.vertexShader='uniform float seconds,leafDay;uniform vec3 leafSun;uniform vec4 groveLight;uniform vec2 grovePaint;varying vec3 canopyLight,groveGlow;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ Object.assign(shader.uniforms,{groveLight,grovePaint,groveDance,seconds:shadeClock,leafSun:exhibitSun,leafDay:exhibitDay})
+ shader.vertexShader='uniform float seconds,leafDay;uniform vec3 leafSun;uniform vec4 groveLight;uniform vec2 grovePaint,groveDance;varying vec3 canopyLight,groveGlow;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    vec3 base=instanceMatrix[3].xyz;
    float phase=dot(base.xz,vec2(.28,.17));
    float gust=sin(phase+seconds*1.18)+.32*sin(2.4*seconds+phase+base.y);
@@ -78,6 +79,8 @@ function lightLeaves(shader){
    float along=dot(aside,grovePaint),left=dot(aside,vec2(grovePaint.y,-grovePaint.x)),near=dot(grovePaint,grovePaint)*smoothstep(11.,4.,along);
    groveGlow=mix(groveGlow,flood*vec3(3.3,.55,.05)*(1.1-.5*height),near*smoothstep(-1.,-4.,left));
    groveGlow=mix(groveGlow,flood*mix(vec3(.10,1.7,.45),vec3(.10,.42,2.),smoothstep(.2,.9,height)),near*smoothstep(1.,4.,left));
+   float turn=.5+.5*sin(base.x*.55+base.z*.41+height*2.2+groveDance.y);
+   groveGlow=mix(groveGlow,flood*mix(vec3(.75,1.3,.16),mix(vec3(.06,1.05,1.35),vec3(2.1,.16,1.55),smoothstep(.2,.8,turn)),smoothstep(1.9,2.6,length(instanceMatrix[1].xyz))),groveDance.x);
    #include <project_vertex>`)
  shader.fragmentShader='varying vec3 canopyLight,groveGlow;\n'+shader.fragmentShader.replace('#include <color_fragment>',
    '#include <color_fragment>\ndiffuseColor.rgb*=canopyLight;diffuseColor.rgb+=groveGlow*dot(diffuseColor.rgb,vec3(.9,1.6,.9));')

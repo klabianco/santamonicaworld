@@ -21,4 +21,14 @@ const from=(x,z)=>Math.min(...trail[3].slice(1).map((q,i)=>gap(x,z,trail[3][i],q
 assert.ok(from(A.x,A.z)<.1);for(const s of [-1,1])assert.ok(from(A.x+A.dz*A.half*s,A.z-A.dx*A.half*s)>half+.3,'foot off the paving')
 assert.ok(A.leg+A.half*Math.sqrt(1-(1/A.half)**2)>2.5,'2.5 m of headroom a metre from the middle')
 assert.ok(balls.every(([x,z])=>Math.hypot(x-A.x,z-A.z)>300),'only one floodlit grove near a guest')
+// The pale trees in the Africa Rocks garden: off the paving, clear of other trees, limbs joined and above head height.
+run('H=()=>0');const G=run('ROCKS_GARDEN')
+for(const p of run('PALE_TREES')){
+ const [x,z,h]=p;assert.ok(Math.min(...data.paths.flatMap(q=>q[3].slice(1).map((e,i)=>gap(x,z,q[3][i],e)-q[1]/2)))>1.5,'off the paving')
+ assert.ok(data.trees.every(q=>Math.hypot(q[0]-x,q[1]-z)>2.5)&&Math.hypot(x-G.x,z-G.z)<G.reach)
+ const limbs=run('paleTree')(p),ends=limbs.map(l=>l[1]);limbs.forEach(([a,b,q,e],i)=>{assert.ok(q>=e&&e>0)
+   if(i>=7&&(i-7)%5>0)assert.ok(ends.some(v=>v.every((n,k)=>Math.abs(n-a[k])<1e-9)),'twig joined');if(i>=7)assert.ok(b[1]>1.5,'above head height '+b[1])})
+ assert.ok(Math.max(...ends.map(v=>v[1]))<h*1.25)
+}
+assert.ok([[A.x,A.z],...balls].every(([x,z])=>Math.hypot(x-G.x,z-G.z)>300))
 console.log('Holiday lights: dates, hours, path and cables')

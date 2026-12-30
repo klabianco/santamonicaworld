@@ -17,7 +17,7 @@ Code: `habitats/holiday-forest.js`, and `groveLight` in `visuals.js` for the blu
 
 ## Not shown
 - The warm path lamps, flecks on trunks, buildings and people, the other holiday décor, and the lamps that light the balls.
-- The other light areas (Front Street, Africa Rocks). Tiger Trail is below.
+- The Holiday Light Celebration (the zoo's map location 6). Tiger Trail and Africa Rocks are below.
 
 ## Each season
 The dates in `HOLIDAY_FOREST` are only for 2026-27. After January 3, 2027 nothing is built until new published dates are entered.
@@ -48,3 +48,26 @@ The dates in `HOLIDAY_FOREST` are only for 2026-27. After January 3, 2027 nothin
 - From eye level on the trail at (40.4, 393.6), (44.6, 390.6), (55.5, 375.6) and (51.5, 382.8), by simulated night in the standalone preview, not in the full game.
 - Uncapped speed at night: 272-279 fps before, 262-272 after. One frame of about 60 ms in each. No page errors.
 - The arch's feet stand more than 30 cm off the paving, with at least 2.5 m of headroom across the middle 2 m.
+
+# Holiday Light Symphony, Africa Rocks garden
+
+## Sources
+- The same [Jungle Bells](https://zoo.sandiegozoo.org/junglebells) page, read 2026-12-29: "Holiday Light Symphony, Africa Rocks Garden, Upper Africa Rocks, 5-8 p.m. (Continuous). Join the holiday orchestra! In this interactive area, you're invited to set the colorful lights and beautiful music in motion, then step back to enjoy the joyous sights and sounds."
+- Its photo on that page (file name `10041_SDZ26_WEB_JungleBells_HolidayLightSymphony_Thumb`, so made for the 2026 season; the day isn't given). It shows two or three pale-barked trees with open, nearly bare branches, lit pink-orange at the foot and violet to magenta above; a feathery tree lit teal low down and magenta at the top; and aloes and grasses lit green and gold.
+
+## Verified
+- The area, dates and hours, pale trees with nearly bare branches, and the colours.
+
+## Estimated
+- Where the garden is. The page says only Upper Africa Rocks. This is the planted slope around (77, -132), between the baboons and the kopje.
+- The three pale trees' places, heights (5.6-7.4 m) and branch pattern. The species isn't named, and I didn't guess one. They stand there all year.
+- That the colours change slowly by themselves, once round in 24 s. At the zoo, guests set them in motion; how isn't described.
+- Which of the trees already there are lit.
+
+## Not shown
+- The music (this walk has no sound), the controls guests use, the feathery tree, and the few leaves left on the pale trees.
+
+## Checked, 2026-12-29
+- By day and by simulated night, from eye level on the path at (88, -126.6), (84, -129.3), (73, -132) and (69, -131.8), in the standalone preview, not in the full game.
+- Uncapped speed at night: 441-459 fps before, 425-454 after. Longest frame 4 ms in both. No page errors.
+- The pale trees stand more than 1.5 m off the paving.

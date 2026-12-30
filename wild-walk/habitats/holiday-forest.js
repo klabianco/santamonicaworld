@@ -74,10 +74,10 @@ function forestGlow(t){
  if(t>=forestCheck||t<forestCheck-3){forestCheck=t+2;forestOn=forestLit(forestDay(),habitatClock().hour)}
  return forestOn?1-.9*Math.min(1,exhibitDay.value):0
 }
-// The leaves share one floodlit grove, so the one nearest the guest has it. The two are 400 m apart.
-function paintGrove(x,z,reach,night,dx,dz){
+// The leaves share one floodlit grove, so the one nearest the guest has it. They are over 300 m apart.
+function paintGrove(x,z,reach,night,dx,dz,dance=0,phase=0){
  if(lifeCam&&Math.hypot(lifeCam.position.x-x,lifeCam.position.z-z)>150)return
- groveLight.value.set(x,z,reach,night);grovePaint.value.set(dx,dz)
+ groveLight.value.set(x,z,reach,night);grovePaint.value.set(dx,dz);groveDance.value.set(dance,phase)
 }
 function holidayForest(){
  if(cpu||!forestUp(forestDay()))return
@@ -95,6 +95,20 @@ function holidayForest(){
  })
 }
 AREA_HOOKS.push([-358.7,306.6,holidayForest])
+// Light on one trunk: a skin just over the bark, brightest low down on the side the lamps are (ax,az).
+function floodTrunk(tree,o,lit,c,ax,az){
+   const [u,v,h]=tree,crowns=treeCrowns.get(tree)||[],w=Math.min(.39,h*.018),y=H(u,v);let top=h*.78
+   if(crowns.length)top=crowns[0][5]>=4?crowns[0][1]-y:Math.min(top,Math.max(...crowns.map(q=>q[1]-y+q[4]*.17)))
+   const skin=new T.CylinderGeometry(.475*w,1.03*w,top,12,1,true)
+   const m=new T.Mesh(skin,new T.ShaderMaterial({uniforms:{lit,c:{value:c},toward:{value:new V(ax,0,az).normalize()}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+     vertexShader:`varying vec3 n;varying vec2 q;void main(){n=normal;q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+     fragmentShader:`uniform float lit;uniform vec3 c,toward;varying vec3 n;varying vec2 q;
+       float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
+       float grain(vec2 p){vec2 i=floor(p),f=smoothstep(0.,1.,fract(p));return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+       void main(){float bark=.45+.75*grain(q*vec2(34.,11.))*(.6+.6*grain(q*vec2(9.,37.)));
+       gl_FragColor=vec4(c*lit*.52*bark*(1.-.75*q.y)*smoothstep(-.55,.9,dot(normalize(n),toward)),1.);}`}))
+   m.position.set(u-o[0],y+top/2-o[1],v-o[2]);return m
+}
 // Holiday Light Discovery on Tiger Trail: an arch of small lights over the path, and floodlit trees: green to the left,
 // orange to the right, blue beyond. (dx,dz) is the way the trail runs through the arch.
 const LIGHT_ARCH={x:48.69,z:386.5,dx:.6105,dz:-.792,half:1.95,leg:1.05}
@@ -123,20 +137,9 @@ function tigerLights(){
    glow.add(new T.Points(geo,new T.ShaderMaterial({uniforms:{lit},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
      vertexShader:`attribute vec3 tint;varying vec3 c;void main(){c=tint;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(62./max(.6,-m.z),2.6,26.);gl_Position=projectionMatrix*m;}`,
      fragmentShader:`uniform float lit;varying vec3 c;void main(){float k=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4((c*k*k*1.1+vec3(.8)*pow(k,5.))*lit,1.);}`})))
-   // Light on the trunks: a skin just over the bark, brightest low down on the side the lamps are.
    for(const tree of data.trees){const [u,v,h]=tree,ex=u-x,ez=v-z,on=ex*dx+ez*dz,side=ex*dz-ez*dx
      if(h<5||Math.hypot(ex,ez)>19)continue
-     const crowns=treeCrowns.get(tree)||[],w=Math.min(.39,h*.018),y=H(u,v);let top=h*.78
-     if(crowns.length)top=crowns[0][5]>=4?crowns[0][1]-y:Math.min(top,Math.max(...crowns.map(q=>q[1]-y+q[4]*.17)))
-     const c=on>8?[.10,.20,.95]:side>0?[.08,.85,.22]:[1,.33,.05],skin=new T.CylinderGeometry(.475*w,1.03*w,top,12,1,true)
-     const m=new T.Mesh(skin,new T.ShaderMaterial({uniforms:{lit,c:{value:new T.Color(...c)},toward:{value:new V(-ex-dx*2,0,-ez-dz*2).normalize()}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-       vertexShader:`varying vec3 n;varying vec2 q;void main(){n=normal;q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-       fragmentShader:`uniform float lit;uniform vec3 c,toward;varying vec3 n;varying vec2 q;
-         float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
-         float grain(vec2 p){vec2 i=floor(p),f=smoothstep(0.,1.,fract(p));return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
-         void main(){float bark=.45+.75*grain(q*vec2(34.,11.))*(.6+.6*grain(q*vec2(9.,37.)));
-         gl_FragColor=vec4(c*lit*.52*bark*(1.-.75*q.y)*smoothstep(-.55,.9,dot(normalize(n),toward)),1.);}`}))
-     m.position.set(u-o[0],y+top/2-o[1],v-o[2]);glow.add(m)}
+     glow.add(floodTrunk(tree,o,lit,new T.Color(...on>8?[.10,.20,.95]:side>0?[.08,.85,.22]:[1,.33,.05]),-ex-dx*2,-ez-dz*2))}
    // Coloured pools on the path and soil, following the slope.
    const N=36,R0=9,pool=new T.PlaneGeometry(R0*2,R0*2,N,N),pp=pool.attributes.position,col=new Float32Array(pp.count*3)
    for(let i=0;i<pp.count;i++){const a=pp.getX(i),b=pp.getY(i),X=x+a,Z=z+b,on=a*dx+b*dz,side=a*dz-b*dx,k=Math.max(0,1-Math.hypot(a,b)/R0)**.8*(.7+.3*Math.sin(X*1.3)*Math.sin(Z*1.1+1))
@@ -150,3 +153,44 @@ function tigerLights(){
  },()=>(a,t)=>{const night=forestGlow(t);lit.value=night;glow.visible=night>.02;paintGrove(x,z,26,night,dx,dz)})
 }
 AREA_HOOKS.push([48.69,386.5,tigerLights])
+// Holiday Light Symphony in the Africa Rocks garden. The pale, bare-branched trees in the zoo's photo stand there all
+// year; in the season their light, and that on the trees around them, drifts between magenta, violet and teal.
+const ROCKS_GARDEN={x:77,z:-132,reach:22},PALE_TREES=[[73.5,-136.6,6.8,1],[79.4,-136.2,5.6,2],[81,-125.7,7.4,3]]
+// Each limb: from, to, and its radius at the foot and the tip.
+function paleTree([x,z,h,k]){
+ const rnd=i=>{const v=Math.sin(i*91.7+k*17.3)*43758.5;return v-Math.floor(v)},y=H(x,z),limbs=[],top=[x+.25*(rnd(1)-.5)*h*.3,y+h,z+.25*(rnd(2)-.5)*h*.3]
+ const mid=t=>[x+(top[0]-x)*t,y-.1+(h+.1)*t,z+(top[2]-z)*t],R=t=>h*.026*(1-.78*t)*(1+.45*Math.exp(-t*7))
+ for(let i=0;i<7;i++)limbs.push([mid(i/7),mid((i+1)/7),R(i/7),R((i+1)/7)])
+ for(let i=0;i<17;i++){const t=.3+.66*i/16,a=i*2.4+k,l=h*(.36-.24*t)*(.8+.4*rnd(i+5)),b=mid(t),c=[b[0]+Math.cos(a)*l*.6,b[1]+l*.22,b[2]+Math.sin(a)*l*.6],e=[b[0]+Math.cos(a+.2)*l,b[1]+l*(.5+.3*rnd(i+30)),b[2]+Math.sin(a+.2)*l],r=R(t)*.5
+   limbs.push([b,c,r,r*.66],[c,e,r*.66,r*.3])
+   for(let j=0;j<3;j++){const q=a+(j-1)*.9,m=l*(.3+.15*rnd(i*3+j)),f=j===1?e:c;limbs.push([f,[f[0]+Math.cos(q)*m,f[1]+m*(.4+.4*rnd(i+j*7)),f[2]+Math.sin(q)*m],r*.34,r*.14])}}
+ return limbs
+}
+const limbShape=(a,b,p,q,grow=1)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),g=new T.CylinderGeometry(q*grow,p*grow,l*(grow>1?1:1.02),p>.05?9:5,1,true)
+ g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),new V(b[0]-a[0],b[1]-a[1],b[2]-a[2]).divideScalar(l)));g.translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);return g}
+AREA_HOOKS.push([ROCKS_GARDEN.x,ROCKS_GARDEN.z,()=>{for(const p of PALE_TREES)for(const [a,b,r,q] of paleTree(p))add(scene,limbShape(a,b,r,q),r>.05?'#b3a48b':'#9c8d76',0,0,0,1,1,1)}])
+function rocksLights(){
+ if(cpu||!forestUp(forestDay()))return
+ const {x,z,reach}=ROCKS_GARDEN,lit={value:0},phase={value:0},o=[x,H(x,z)+1,z],glow=new T.Group(),trunks=[]
+ actor(()=>{
+   const g=group(scene,...o),pos=[],nor=[],up=[]
+   for(const p of PALE_TREES){const y=H(p[0],p[1]);for(const [a,b,r,q] of paleTree(p)){const s=limbShape(a,b,r,q,1.05).toNonIndexed(),v=s.attributes.position,n=s.attributes.normal
+     for(let i=0;i<v.count;i++){pos.push(v.getX(i)-o[0],v.getY(i)-o[1],v.getZ(i)-o[2]);nor.push(n.getX(i),n.getY(i),n.getZ(i));up.push((v.getY(i)-y)/p[2],p[3])}}}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));geo.setAttribute('up',new T.Float32BufferAttribute(up,2))
+   const n=nearest(x,z)
+   glow.add(new T.Mesh(geo,new T.ShaderMaterial({uniforms:{lit,phase,toward:{value:new V(n.X-x,-2,n.Z-z).normalize()}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+     vertexShader:`attribute vec2 up;varying vec2 h;varying vec3 n;void main(){h=up;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+     fragmentShader:`uniform float lit,phase;uniform vec3 toward;varying vec2 h;varying vec3 n;
+       void main(){float s=.5+.5*sin(phase+h.y*2.1);vec3 low=mix(vec3(1.,.16,.20),vec3(.14,.10,1.),s),high=mix(vec3(.62,.03,.78),vec3(.95,.05,.22),s);
+         gl_FragColor=vec4(mix(low,high,smoothstep(.1,.75,h.x))*lit*.72*smoothstep(-.6,.9,dot(normalize(n),toward)),1.);}`})))
+   for(const tree of data.trees){const ex=tree[0]-x,ez=tree[1]-z;if(tree[2]<5||Math.hypot(ex,ez)>reach*.7||goneTree(tree))continue
+     const c=new T.Color();trunks.push([c,ex*.55+ez*.41]);const q=nearest(tree[0],tree[1]);glow.add(floodTrunk(tree,o,lit,c,q.X-tree[0],q.Z-tree[1]))}
+   g.add(glow);return g
+ },()=>(a,t)=>{
+   const night=forestGlow(t);lit.value=night;glow.visible=night>.02
+   // One slow change of colour every 24 s.
+   phase.value=(t*tau/24)%tau;paintGrove(x,z,reach,night,0,0,1,phase.value)
+   if(glow.visible)for(const [c,k] of trunks){const s=.5+.5*Math.sin(k+phase.value);c.setRGB(.08+.72*s,.55-.45*s,.62)}
+ })
+}
+AREA_HOOKS.push([ROCKS_GARDEN.x,ROCKS_GARDEN.z,rocksLights])

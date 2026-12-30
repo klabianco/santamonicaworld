@@ -689,10 +689,49 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
      busy.pair={rock:2,birds:[],next:30+Math.random()*50,seats:[-1,1].map(e=>[px+s[0]*e*h,py-.015,pz+s[1]*e*h])}
      // They share meat on the side of the same rock that faces the path.
      const D=busy.pair,cy=py-.78;D.top=(X,Z)=>cy+.78*Math.sqrt(Math.max(.1,1-((X-px)/1.56)**2-((Z-pz)/1.3)**2))
-     const tx=px+Math.sin(fa)*.55,tz=pz+Math.cos(fa)*.55;D.half=.52;D.axis=s;D.yaw=fa;D.table=[tx,D.top(tx,tz),tz];D.sit=[-1,1].map(e=>{const X=tx+s[0]*e*D.half,Z=tz+s[1]*e*D.half;return [X,D.top(X,Z),Z]});D.meat=condorMeat(D);condorServe(D)}
+     const tx=px+Math.sin(fa)*.55,tz=pz+Math.cos(fa)*.55;D.half=.52;D.axis=s;D.yaw=fa;D.table=[tx,D.top(tx,tz),tz];D.sit=[-1,1].map(e=>{const X=tx+s[0]*e*D.half,Z=tz+s[1]*e*D.half;return [X,D.top(X,Z),Z]});D.meat=condorMeat(D);condorServe(D);if(typeof leafCards==='function')D.pull=condorGarden()}
    actor(()=>raptor(...perches[0],fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
    if((kind==='sea'||kind==='cal')&&perches.length>2){busy.add(1);actor(()=>raptor(perches[1][0],perches[1][1],perches[1][2],1.2,kind),g=>perchFlier(g,perches,busy,1,fa,kind))}
  }
+}
+
+// The condor habitat's plants, as the zoo lists them: "local cactus, agave, and Tecate cypress" (habitats/california-condor.md).
+// Places are guesses, kept clear of the rocks, the trunks and the view of the birds. `pull` is a young cypress that the condors tear.
+const CONDOR_PLANTS={pull:[-53.4,-188.7,.95],
+ cypress:[[-56.5,-193.5,2.6],[-50.2,-194.8,3.1],[-45.4,-193.4,2.2],[-67,-195,2.8],[-72.5,-189.5,2.4],[-61.5,-197,3]],
+ agave:[[-51.3,-189.9,.5],[-57.2,-191,.6],[-47.6,-190.3,.6],[-48.7,-189.3,.4],[-60.3,-193,.55],[-55.4,-191.2,.42],[-66.6,-187,.5],[-69,-188.2,.6]],
+ pear:[[-49.4,-192,.8],[-54.2,-195.2,.9],[-59.3,-195.3,.9],[-70.5,-193,.8],[-45.4,-189.5,.65]],
+ barrel:[[-50.3,-188.7,.16],[-52.4,-190.9,.2],[-46.4,-188.5,.17],[-56.1,-189.2,.15],[-55.9,-189.6,.19],[-65.2,-193.4,.2]]}
+// Feathery bright green sprays on a red-brown trunk, x, z and height h, in p's own space.
+function tecateCypress(p,x,y,z,h,seed){
+ const rnd=k=>{const v=Math.sin((k+seed*97)*12.9898)*43758.5453;return v-Math.floor(v)},w=h*(.34+.06*rnd(1)),cards=[[],[],[]],n=Math.round(520+h*620),small=h<1.2
+ L(p,'#7d4330',[x,y-.05,z],[x+.03*h,y+h*.8,z],small?.016:.018*h)
+ B(p,'#4c6f33',x,y+h*.33,z,w*.44,h*.2,w*.44,round);L(p,'#4c6f33',[x,y+h*.36,z],[x,y+h*.92,z],w*.4,cone)
+ for(let i=0;i<n;i++){const u=.06+.94*((i*.7549)%1),a=i*.5698%1*tau,edge=.62+.38*rnd(i),r=w*Math.pow(1-u*.97,.75)*Math.min(1,.45+u*4)*edge*(.85+.25*Math.sin(a*3+seed+u*6)),A=[x+Math.cos(a)*r*.8,y+h*(.1+.86*u),z+Math.sin(a)*r*.8],l=(small?.085:.13+.03*h)*(.75+.5*rnd(i+.3))
+   for(let j=0;j<3;j++){const q=a+(j-1)*.55;cards[(i+j)%3].push([A,[Math.cos(q)*.75,.75+.35*u,Math.sin(q)*.75],[Math.cos(a)*.9,.55,Math.sin(a)*.9],l*(j===1?1:.72),l*.11])}}
+ cards.forEach((c,i)=>leafCards(p,['#6f9a45','#587f38','#86ad55'][i],c,[[0,.4],[.3,1],[.7,.75],[1,0]]))
+}
+function condorGarden(){
+ const G=CONDOR_PLANTS,rnd=k=>{const v=Math.sin(k*12.9898+7.7)*43758.5453;return v-Math.floor(v)}
+ G.cypress.forEach(([x,z,h],i)=>tecateCypress(scene,x,H(x,z),z,h,i+1))
+ // Agave: a rosette of broad pointed leaves with dark red edges.
+ const flesh=[[],[]],rim=[]
+ G.agave.forEach(([x,z,w],m)=>{const y=H(x,z);for(let i=0;i<38;i++){const u=i/38,a=i*2.4+m,up=.18+1.5*u*u,l=w*(1.05-.35*u),D=[Math.cos(a),up,Math.sin(a)],N=[-Math.cos(a)*up,1,-Math.sin(a)*up],A=[x+Math.cos(a)*w*.12*(1-u),y+.03+w*.2*u,z+Math.sin(a)*w*.12*(1-u)]
+   flesh[i%2].push([A,D,N,l,w*.125],[[A[0]-N[0]*.008,A[1]-.008,A[2]-N[2]*.008],D,N,l,w*.125]);rim.push([[A[0]-N[0]*.004,A[1]-.004,A[2]-N[2]*.004],D,N,l*1.05,w*.137])}})
+ flesh.forEach((c,i)=>leafCards(scene,['#6c8a62','#7c9a70'][i],c,[[0,.75],[.3,.85],[.6,1],[.85,.5],[1,0]]));leafCards(scene,'#7a3b34',rim,[[0,.75],[.3,.86],[.6,1],[.85,.52],[1,0]])
+ // Prickly pear: flat pads, each growing from the edge of another, with a few dark red fruits.
+ G.pear.forEach(([x,z,w],m)=>{const y=H(x,z),pads=[]
+   for(let i=0;i<24;i++){const from=i<8?null:pads[(i*3)%8+(i>19?8:0)],a=i*2.4+m,o=from?0:Math.sqrt((i+.5)/8)*w*.75,r=w*(.17+.04*rnd(m*50+i)),lean=from?(i%2?-1:1)*(.35+.4*rnd(m*31+i)):.3*(rnd(m*31+i)-.5),A=from?[from.x+Math.cos(from.a)*from.r*.75*(i%2?1:-1),from.y+from.r*.95,from.z-Math.sin(from.a)*from.r*.75*(i%2?1:-1)]:[x+Math.cos(a)*o,y,z+Math.sin(a)*o],q=from?{x:from.x+Math.cos(from.a)*(from.r*.45+r*.45)*(i%2?1:-1),y:from.y+from.r*.8+r*.72,z:from.z-Math.sin(from.a)*(from.r*.45+r*.45)*(i%2?1:-1),a:from.a+.4*(rnd(i+m*7)-.5),r}:{x:A[0],y:A[1]+r*.85,z:A[2],a,r}
+     pads.push(q);B(scene,['#7f9a55','#8fa862','#728c4c'][i%3],q.x,q.y,q.z,r*.8,r*1.08,r*.17,round).rotation.set(0,q.a,-lean)
+     if(i>11&&i%3===0)for(const e of [-1,0,1])B(scene,'#8c2f45',q.x+Math.cos(q.a)*r*(.42*e+Math.sin(lean)),q.y+r*(1.08-.18*e*e)*Math.cos(lean)-.42*e*r*Math.sin(lean),q.z-Math.sin(q.a)*r*(.42*e+Math.sin(lean)),.022,.032,.022)}})
+ // Coast barrel cactus: a ribbed ball with reddish spines.
+ G.barrel.forEach(([x,z,r])=>{const y=H(x,z);B(scene,'#5f7d45',x,y+r*.85,z,r*.93,r*1.05,r*.93,round);for(let i=0;i<14;i++){const a=i*tau/14,c=Math.cos(a),e=Math.sin(a);for(let j=0;j<5;j++){const t=-.5+j*.42,X=Math.cos(t)*r*.97,Y=Math.sin(t)*r*1.08;L(scene,j%2?'#c98a6a':'#a85e4c',[x+c*X,y+r*.85+Y,z+e*X],[x+c*X*1.28-e*.02,y+r*.85+Y*1.12+.02,z+e*X*1.28+c*.02],.006,cone)}B(scene,'#6f8f50',x+c*r*.9,y+r*.85,z+e*r*.9,r*.1,r*.75,r*.1)}})
+ // The young cypress, with eight loose sprigs on the side where a condor stands.
+ const [x,z,h]=G.pull,holder=tileProp(group(scene,0,0,0,0)),y=H(x,z),plant=limb(holder,x,y,z,p=>tecateCypress(p,0,0,0,h,9)),seat=[x-.76,H(x-.76,z),z]
+ const sprigs=Array.from({length:8},(_,i)=>{const a=Math.PI+[-.5,.35,-.1,.6,-.3,.15,.5,-.6][i],u=[.62,.5,.72,.58,.44,.8,.68,.52][i],r=h*.38*Math.pow(1-u,.75)*.72,s=limb(plant,Math.cos(a)*r,h*u,Math.sin(a)*r,p=>{const c=[[],[]];L(p,'#6d5230',[0,0,0],[0,0,.2],.0045);for(let j=0;j<34;j++){const f=j/34,q=j*2.4;c[j%2].push([[0,0,.03+.17*f],[Math.cos(q)*.8,Math.sin(q)*.8,.8],[Math.cos(q)*-.5,Math.sin(q)*-.5+.3,1],.065-.025*f,.0085])}c.forEach((k,j)=>leafCards(p,['#7da34d','#62893f'][j],k,[[0,.4],[.4,1],[1,0]]))})
+   s.rotation.set(-.35,Math.atan2(Math.cos(a),Math.sin(a)),0,'YXZ');return {s,at:s.position.clone(),q:s.quaternion.clone(),state:0,v:new V()}})
+ holder.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=true}})
+ return {holder,plant,sprigs,seat,yaw:Math.PI/2,by:null,k:0,wait:12+Math.random()*20,sway:0,left:8,calm:0,visits:0,torn:0}
 }
 
 // The two hoofed-animal habitats beside Eagle Trail that OpenStreetMap maps as "Zebra;Eland" and "Gazelle": dry grassland

@@ -10,6 +10,9 @@ Behaviour notes for the two California condors (`kind 'cal'`, `perchFlier` in `w
 | C3 | San Diego Zoo page: condors eat "with two or more birds often grasping the same piece of meat, rocking back and forth and using each other's weight to rip it apart"; "After eating, they clean their head and neck by rubbing them on grass, rocks, or branches." | undated, read 2026-12-30 | https://animals.sandiegozoo.org/animals/california-condor |
 | C4 | C1's page, Self-cleaning: "Rub head/neck on surfaces after feeding". | Last Updated 2026-05-01, read 2026-12-30 | as C1 |
 | C5 | "Wide-Winged Wonders": a San Diego Zoo condor keeper "laid out some tasty rat treats for the condors to simulate real rodent carcasses in the wild". | 2019-03-15, read 2026-12-30 | https://sandiegozoowildlifealliance.org/story-hub/2019/03/15/wide-winged-wonders |
+| C6 | "Started From the Bottom, Now We're Here": the work of a San Diego Zoo condor keeper includes maintaining the exhibit, which takes "an enormous amount of patience since California condors really enjoy tearing up the plants in their exhibit". | 2019-03-15, read 2026-12-30 | https://sandiegozoowildlifealliance.org/story-hub/2019/03/15/started-from-the-bottom-now-were-here |
+| C7 | San Diego Zoo Wildlife Alliance, "Native Plant Gardens": in Elephant Odyssey "the condor habitat is filled with local cactus, agave, and Tecate cypress". | undated, read 2026-12-30 | https://sandiegozoowildlifealliance.org/story-hub/native-plant-gardens |
+| C8 | iNaturalist photos of Tecate cypress, Shaw's agave and coast prickly pear, for how the plants look. | read 2026-12-30 | https://www.inaturalist.org |
 
 ## Changelog
 ### 2026-12-17: wings open to the morning sun
@@ -49,3 +52,16 @@ Behaviour notes for the two California condors (`kind 'cal'`, `perchFlier` in `w
 - Where to stand: the path at about (-54.2, -175.8), 11.7 m away and clear of the aviary posts. The nearest point (8.5 m) has a post in front of one bird.
 - Check: `tests/zoo-condor-meal.cjs`, six seeds, 50 minutes each, run at 13:00 with the real aviary set-up.
 - Estimates: the place, size and look of the meat, that it is served on the rock, how often, all timings, that both get half. The zoo's own condors are fed whole small animals (C5); a plain piece of meat stands in for that.
+
+### 2026-12-30: a planted habitat, and condors that tear it up
+- Source: C6, C7, C8.
+- Before: grass, three boulders and a dead tree. The birds never touched a plant.
+- Change (`condorGarden` in `areas.js`; `condorTear`, `condorLitter` in `life.js`):
+  - Seven Tecate cypresses, eight agaves, five prickly pears and six barrel cacti.
+  - One condor flies down beside a young cypress near the visitors, takes a sprig in its bill, tugs until it snaps, shakes it and drops it. Four sprigs a visit, about 30 s. The bush leans with each tug and springs back.
+  - The sprigs stay on the ground. After two visits the bush is made good and the litter cleared, only while the visitor looks away or is more than 45 m off, as if a keeper had been by.
+  - Preening and shared meals still happen between visits.
+- Where to stand: the path at about (-54.2, -175.8), 13 m away.
+- Check: `tests/zoo-condor-garden.cjs`, four seeds, 40 minutes each. 60 fps before and after, no page errors, in the standalone preview.
+- Verified: that the zoo's condors tear up their plants, and the three kinds of plant.
+- Estimates: which plant they tear and how, how often, all timings, where each plant stands, how many, and the kinds of agave (Shaw's) and cactus (prickly pear, coast barrel).

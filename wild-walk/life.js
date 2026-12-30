@@ -4354,6 +4354,31 @@ function condorBite(D,g,i,k){
  h.scale.setScalar(1-.75*Math.max(0,Math.min(1,(k-12)/.9)));if(k>12.9)h.visible=false
 }
 function condorServe(D){const m=D.meat;m.on=true;m.g.forEach((h,i)=>{const e=i?1:-1;h.visible=true;h.scale.setScalar(1);h.position.set(D.table[0]+D.axis[0]*e*.055,D.table[1]+.035,D.table[2]+D.axis[1]*e*.055)})}
+// "California condors really enjoy tearing up the plants in their exhibit": a condor lands beside the young cypress, takes a sprig
+// in its bill, tugs until it snaps, shakes it and lets it drop, four times a visit. The litter lies there until the visitor is far
+// off or looking away, as if a keeper had tidied up and planted afresh. Sources and guesses are in habitats/california-condor.md.
+const CONDOR_TEAR=7.2
+// How far through each sprig, k seconds in: take hold, three tugs, snap, shake, drop.
+function condorTear(P,g,k,dt,t){
+ const f=(a,b)=>{const x=Math.max(0,Math.min(1,(k-a)/(b-a)));return x*x*(3-2*x)},S=P.now,n=g.scale.x,free=S.state!==0,v=P.v??=new V(),pull=P.ease=(P.ease||0)+((free?0:f(1,1.5)*(.55+.45*Math.sin((k-1.5)*5.6)**2))-(P.ease||0))*Math.min(1,dt*(free?9:30)),rest=[.876,.359,0,0,0,0],mix=(a,b,w)=>a.map((c,j)=>c+(b[j]-c)*w)
+ P.lean=pull*.13
+ if(!free){P.plant.rotation.z=P.lean+P.sway;P.plant.updateWorldMatrix(true,true);v.set(0,0,.13);S.s.localToWorld(v);P.grip??=[0,0,0];const x=v.x-P.seat[0],h=v.y-P.seat[1],z=v.z-P.seat[2],c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);P.grip=[(h)/n,(x*s+z*c)/n,(x*c-z*s)/n]}
+ const [y,z,x]=P.grip,hold=f(0,.95),shake=f(3.5,3.7)*(1-f(4.75,5.05)),W=Math.sin((k-3.5)*13)
+ let q=mix(rest,[y,z,x,.42-.3*pull,.2-.24*pull,.14*Math.sin(k*3)*pull],hold)
+ q=mix(q,[.93,.36,.085*W*shake,-.12,-.02,.5*W*shake],f(3.3,3.55));q=mix(q,[.8,.42,.05*Math.sin(t*1.3),.42,.03,.1],f(5.1,5.6));q=mix(q,rest,f(6.3,7.1))
+ const lean=q[4],p=q[3]-lean,c=Math.cos(lean),s=Math.sin(lean),Y=q[0]*c+q[1]*s,Z=-q[0]*s+q[1]*c;g.rotation.x=lean
+ condorNeck(g,[q[2],Y+.038*Math.cos(p)+.27*Math.sin(p)-.914,Z+.038*Math.sin(p)-.27*Math.cos(p)-.089,p,0,q[5]],dt,20)
+ if(k>3.3&&S.state===0){S.state=1;P.holder.attach(S.s);P.left--;P.torn++;P.kick=1;P.kt=0;g.updateMatrixWorld(true);S.turn=g.userData.head.getWorldQuaternion(S.turn||S.q.clone()).invert().multiply(S.s.quaternion)}
+ if(S.state===1){g.updateMatrixWorld(true);const h=g.userData.head;h.localToWorld(v.set(0,.012,.255));h.getWorldQuaternion(S.s.quaternion).multiply(S.turn);S.s.position.set(0,0,-.13).applyQuaternion(S.s.quaternion).add(v);if(k>4.85){S.state=2;S.v.set(.25*Math.sin(P.torn*2.4)-.1,.35,.3*Math.cos(P.torn*2.4));S.spin=2.2*Math.sin(P.torn*3.1)}}
+}
+// The bush springs back, dropped sprigs fall and lie flat, and the bush is made good while no one looks.
+function condorLitter(P,dt){
+ if(P.kick>.001){P.kt+=dt;P.kick*=Math.exp(-dt*2.6);P.sway=.13*P.kick*Math.cos(P.kt*15);if(P.kick<.002)P.kick=P.sway=0}
+ if(!P.by||P.now&&P.now.state!==0)P.plant.rotation.z=P.sway
+ for(const S of P.sprigs)if(S.state===2){const p=S.s.position;S.v.y-=9.8*dt*.55;p.addScaledVector(S.v,dt);const low=H(p.x,p.z)+.03,E=S.s.rotation;S.s.rotateOnWorldAxis(P.up??=new V(0,1,0),S.spin*dt);if(p.y<=low){p.y=low;S.state=3;S.flat=0}}
+   else if(S.state===3&&S.flat<1){S.flat=Math.min(1,S.flat+dt*4);const d=(P.d??=new V()).set(0,0,1).applyQuaternion(S.s.quaternion),e=(P.e??=new V()).set(d.x,0,d.z).normalize();S.s.quaternion.premultiply((P.fq??=S.q.clone()).setFromUnitVectors(d,e.lerpVectors(d,e,Math.min(1,dt*14)).normalize()))}
+ if(P.left<4&&!P.by){P.calm+=dt;const c=lifeCam,x=P.seat;if(P.calm>60&&(!c||Math.hypot(c.position.x-x[0],c.position.z-x[2])>45||(x[0]-c.position.x)*c.matrixWorld.elements[8]+(x[2]-c.position.z)*c.matrixWorld.elements[10]>0)){for(const S of P.sprigs){P.plant.add(S.s);S.s.position.copy(S.at);S.s.quaternion.copy(S.q);S.state=0}P.left=8;P.calm=0}}
+}
 function perchFlier(g,perches,busy,at,face,kind){
  const pair=busy.pair,me=pair&&{g,i:pair.birds.length,fly:null,at:()=>at};if(me)pair.birds.push(me)
  const [wl,wr]=g.userData.legs,head=g.userData.head,big=kind==='condor'||kind==='cal'
@@ -4366,11 +4391,20 @@ function perchFlier(g,perches,busy,at,face,kind){
    const p=g.position
    if(me){
      // The first bird keeps the time for both.
-     const D=pair,o=D.birds[1-me.i];me.free=!fly&&sun<=0&&spread<.05
+     const D=pair,o=D.birds[1-me.i],P=D.pull;me.free=!fly&&sun<=0&&spread<.05&&!(P&&P.by===me)
+     if(P&&o){
+       if(me.i===0){condorLitter(P,dt);if(!P.by)P.wait-=dt;if(!P.met&&lifeCam&&Math.hypot(lifeCam.position.x-P.seat[0],lifeCam.position.z-P.seat[2])<18){P.met=true;P.wait=Math.min(P.wait,7)}}
+       if(!P.by&&P.wait<=0&&P.left>=4&&!D.on&&me.free&&me.role==null&&a.mo==null&&(o.free||me.i===1)){P.by=me;P.k=0;P.end=false;P.visits++;P.did=0;P.now=P.sprigs.find(q=>q.state===0);busy.delete(at);at=-1;fly={from:[p.x,p.y,p.z],to:P.seat,len:Math.max(1,Math.hypot(P.seat[0]-p.x,P.seat[2]-p.z))};u=0}
+       if(P.by===me&&!fly){const off=wrapA(P.yaw-g.rotation.y);g.rotation.y+=Math.max(-1.3*dt,Math.min(1.3*dt,off));wings(0)
+         if(P.end){g.rotation.x*=.9;condorNeck(g,null,dt);if(!g.userData.neck.visible){const free=perches.map((q,i)=>i).filter(i=>!busy.has(i)),to=free[Math.random()*free.length|0]??0;busy.add(to);at=to;fly={from:[p.x,p.y,p.z],to:perches[to],len:Math.hypot(perches[to][0]-p.x,perches[to][2]-p.z)};u=0;rest=40+Math.random()*70;P.by=null;P.wait=170+Math.random()*170}return}
+         if(P.k>0||Math.abs(off)<.04&&spread<.1){P.k+=dt;if(P.k>=CONDOR_TEAR){P.k=1e-6;P.did++;if(P.did===4)P.end=true;else P.now=P.sprigs.find(q=>q.state===0)}if(!P.end)condorTear(P,g,P.k,dt,t)}
+         else g.rotation.x*=.9
+         return}
+     }
      if(me.i===0&&o){
        if(D.meat&&!D.meat.on&&(D.meat.wait-=dt)<=0){const c=lifeCam,T0=D.table;if(!c||Math.hypot(c.position.x-T0[0],c.position.z-T0[2])>45||(T0[0]-c.position.x)*c.matrixWorld.elements[8]+(T0[2]-c.position.z)*c.matrixWorld.elements[10]>0)condorServe(D)}
        if(D.on){const m=D.on;m.k+=dt;if(m.ph==='come'&&m.here===2){m.ph='meet';m.k=0}else if(m.ph==='meet'&&m.k>(m.meal?CONDOR_MEAL:CONDOR_MEET)){if(m.meal){D.meat.on=false;D.meat.wait=320;for(const b of D.birds)b.g.userData.meal=0}D.on=null;D.next=140+Math.random()*160;m.guest.go=true}else if(m.ph==='come'&&m.k>40){D.on=null;D.next=30;for(const b of D.birds){b.role=null;b.go=true}}}
-       else if((D.next-=dt)<=0){if(me.free&&o.free){const host=o.at()===D.rock?o:me.at()===D.rock?me:!busy.has(D.rock)?D.birds[Math.random()*2|0]:null;if(host){const guest=D.birds[1-host.i];D.on={k:0,ph:'come',here:0,host,guest,meal:!!(D.meat&&D.meat.on)};const w=guest.g.position,away=q=>Math.hypot(q[0]-w.x,q[2]-w.z);guest.role=away(D.seats[0])<away(D.seats[1])?0:1;host.role=1-guest.role}else D.next=10}else D.next=3}
+       else if(!(P&&P.by)&&(D.next-=dt)<=0){if(me.free&&o.free){const host=o.at()===D.rock?o:me.at()===D.rock?me:!busy.has(D.rock)?D.birds[Math.random()*2|0]:null;if(host){const guest=D.birds[1-host.i];D.on={k:0,ph:'come',here:0,host,guest,meal:!!(D.meat&&D.meat.on)};const w=guest.g.position,away=q=>Math.hypot(q[0]-w.x,q[2]-w.z);guest.role=away(D.seats[0])<away(D.seats[1])?0:1;host.role=1-guest.role}else D.next=10}else D.next=3}
      }
      if(D.on&&me.role!=null&&!fly){
        const m=D.on,seats=m.meal?D.sit:D.seats,seat=seats[me.role],dx=seat[0]-p.x,dz=seat[2]-p.z,d=Math.hypot(dx,dz)

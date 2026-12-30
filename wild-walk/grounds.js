@@ -6,6 +6,8 @@
 // [81,323] stood in front of the crocodile's bank on Tiger Trail (its yard is our estimate).
 // [44,307] and [47,312] stood in the pygmy hippo's pool and beach (its yard is our estimate).
 GONE_TREES.push([44,307],[47,312],[81,323],[-43,-12],[88,-149],[88,-146],[-101,121],[-104,108],[71,-90],[68,-96],[-38,172],[200,384])
+// The orangutans' slope is open grass in the aerial photo. Three trees stay.
+GONE_TREES.push([32,212],[17,216],[29,218],[32,218],[37,218],[27,222],[35,222],[40,222],[22,226],[41,227],[44,228],[14,235],[25,235],[31,234],[37,235],[43,236],[49,235],[27,240],[41,238],[45,239])
 
 function structure(i,a){
  if(i===1||i===2)return // Skyfari roofs and ramps use a single frame

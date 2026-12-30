@@ -1,0 +1,37 @@
+# Sumatran orangutans, Orangutan Trail
+
+New on 2026-12-30. The game had bare forest here.
+
+## Sources
+| ID | What it shows | Date | Link |
+|---|---|---|---|
+| O1 | SDZWA "Branching Out": "Karen uses a stick to investigate the many holes in a faux termite mound"; "Little Kaja excitedly scrambles up a rope leading onto a towering climbing structure while his mother, Indah, looks on"; Aisha "watches contentedly from a sunny spot on a soft patch of grass"; Labu, 14, is "the largest and strongest member of the group" and has been "closely following Karen's lead"; Kaja is three | 2025-11-04 | https://sandiegozoowildlifealliance.org/story-hub/2025/11/04/branching-out |
+| O2 | Photos in O1. T2025_0218_003: two orangutans either side of a gray-brown mound on grass, one licking a thin stick. T2025_0156_041 and T2025_0160_023: one sits on a sagging rope with arms spread to two leaning green poles with pale rings, a small one hanging by a hand beside it; long hair hangs from outstretched arms; a canvas hammock | file numbers from 2025 | same page |
+| O3 | San Diego Zoo 100, "Going Ape for Absolutely Apes": "impressive climbing structures connected by ropes"; "reinforced Plexiglas walls the entire length of the exhibit"; "grassy hillside"; "two large faux termite mounds" fished for "honey and barbecue sauce" with sticks; seven orangutans and three siamangs | about 2003 | https://timeline.sdzwa.org/2003/2003-2/ |
+| O4 | Esri World Imagery: a grass slope about 40 m by 20 m north of Orangutan Trail, three clusters of radiating poles, pale rocks along the front, a walled ditch round the back | undated, viewed 2026-12-30 | https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9 |
+| O5 | OpenStreetMap way 1481578620, "Orangutan Trail" | viewed 2026-12-30 | https://www.openstreetmap.org/way/1481578620 |
+| O6 | San Diego Zoo, "Orangutan": arms "reaching nearly to its ankles when standing"; Sumatran hair is "longer and lighter-colored"; both sexes usually grow beards | undated | https://animals.sandiegozoo.org/animals/orangutan |
+
+## What you see
+- **Karen** pushes a stick into a hole, works it about, draws it out and licks it. After a minute or two she carries it in her lips to the other mound.
+- **Labu** sits across from her, leans on the mound and watches. A few seconds after she settles at the next one, he walks over too.
+- **Indah** sits on the rope, a pole in each hand. **Kaja** hangs beside her by one hand, then climbs the rope and comes back.
+- **Aisha** sits in the grass and now and then picks a blade to chew.
+- After dark they stay put and Karen stops fishing.
+- Best view: Orangutan Trail near (34, 244), looking north. The nearer mound is about 7 m from the path.
+
+## Verified
+The five animals and their names, the stick and mound, Labu following Karen, the rope and poles, the grass slope, two mounds, clear walls, and the look of the poles, mound, hair and faces.
+
+## Estimated
+- **The glass line.** The photo from above shows open grass only from about 12 m north of the path, with tree crowns between. The game runs the yard down to the trail so visitors stand at the glass, as O3 describes.
+- Twenty trees from the 2014 county data were taken out where the aerial photo shows grass, and at the front to open the view. Three stay.
+- Where the mounds, Indah's frame and the hammock stand, the pole angles, the rope lines, the wall height, and the rocks round the back. The ditch isn't dug.
+- That Karen carries the stick in her lips, all timings and walking speed, and that they are outside at night.
+- Body sizes: Karen and Indah 0.9 m tall sitting, Labu 1.1 m, Kaja 0.47 m.
+- The zoo's pool in the rocks isn't built. The siamangs (O3, and a February 2025 zoo story) aren't in yet.
+- Whether the same five live there today. O1 is from November 2025.
+
+## Checks
+- `tests/zoo-orangutans.cjs`, six random sequences: the stick's tip goes at least 3 cm into the mound and ends within 5 cm of her lips; Karen and Labu stay 1.7 m apart or more; fists and feet slip 2.5 cm at most; Indah's and Kaja's hands stay on the poles and rope.
+- Checked in the standalone preview, not the full game.

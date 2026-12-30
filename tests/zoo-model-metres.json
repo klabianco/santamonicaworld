@@ -169,5 +169,8 @@
   "Wompoo fruit-dove flying": [0.69187, 0.18315, 0.39803],
   "Crested pigeon perched": [0.11937, 0.20845, 0.33574],
   "Crested pigeon flying": [0.54601, 0.19007, 0.33574],
-  "Spotted-necked otter": [0.18437, 0.215, 1.17491]
+  "Spotted-necked otter": [0.18437, 0.215, 1.17491],
+  "Sumatran orangutan": [1.16898, 0.91558, 0.68544],
+  "Young male Sumatran orangutan": [1.41581, 1.10127, 0.83724],
+  "Infant Sumatran orangutan": [0.5813, 0.47064, 0.33802]
 }

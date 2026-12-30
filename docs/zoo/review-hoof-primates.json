@@ -526,5 +526,21 @@
     "tests": [
       "zoo-hoof-primates.cjs"
     ]
+  },
+  {
+    "habitat": "Lost Forest · Orangutan Trail",
+    "species": "Sumatran orangutan",
+    "variants": [
+      "Sumatran orangutan",
+      "Young male Sumatran orangutan",
+      "Infant Sumatran orangutan"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2025/11/04/branching-out",
+    "date": "2025-11-04",
+    "notes": "The story names Karen, Labu, Indah, Aisha and Kaja, and describes the stick, the made-up termite mound, the rope and the grass. Body sizes, the mounds' places and the glass line are estimates.",
+    "tests": [
+      "zoo-orangutans.cjs"
+    ]
   }
 ]

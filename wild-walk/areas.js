@@ -3582,3 +3582,53 @@ function bateleurAviary(){
  bateleurPair(perches,[96,-143.6],(x,z)=>insideBy(x,z,BATELEUR_YARD,.85))
 }
 AREA_HOOKS.push([89,-149,bateleurAviary])
+
+// Absolutely Apes on Orangutan Trail (aerial photo: a grassy slope with three clusters of leaning poles and a walled ditch
+// behind). The poles are the green, pale-ringed ones in the zoo's 2025 photos. Guesses are listed in habitats/orangutan.md.
+const ORANG_YARD=[[22.5,241.9],[26.2,241.4],[34.9,241.2],[45.3,243.3],[48.5,243.6],[50,232],[47,222],[43.5,215.5],[37,212.5],[30,211.3],[23.5,212],[16.5,215.5],[11,220.5],[8.8,226],[9.5,231.5],[14,236.5],[22.5,241.9]]
+const ORANG_POLES=[[16,226],[33.5,219],[40,222]]
+function orangYard(){
+ const p=ORANG_YARD,first=!orangYard.built,green=['#46803a','#3b7031','#527f45'],ring='#c9cda8',rope='#a7a69b',rock=['#a79d8c','#b8ae9c','#978d7d'];orangYard.built=true
+ let k=77;const rnd=()=>(k=k*16807%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a)
+ // Glass on a low sill along the trail.
+ const front=p.slice(0,5);glassRun(orangYard,front,.24,2.75)
+ for(let j=1;j<front.length;j++){const [x,z]=front[j-1],[u,v]=front[j],a=H(x,z),b=H(u,v),n=Math.ceil(Math.hypot(u-x,v-z)/3.7);L(scene,'#8b8474',[x,a+.1,z],[u,b+.1,v],.15,box)
+   for(let i=0;i<=n;i++){const q=i/n,X=x+(u-x)*q,Z=z+(v-z)*q,y=H(X,Z);L(scene,'#5f6d63',[X,y-.1,Z],[X,y+2.8,Z],.04)}}
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j];if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+2.8)
+   if(j<5)continue
+   const n=Math.ceil(Math.hypot(u-x,v-z)/1.7);for(let i=0;i<n;i++){const q=(i+.5)/n,X=x+(u-x)*q,Z=z+(v-z)*q;B(scene,rock[(i+j)%3],X,H(X,Z)+.45,Z,rr(1.05,1.4),rr(.9,1.35),rr(.8,1.1),round)}}
+ const pole=(a,b,r)=>{L(scene,green[Math.floor(rnd()*3)],a,b,r);const n=Math.floor(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.95);for(let i=1;i<=n;i++){const f=(i-.45)/n,q=(j,e)=>a[j]+(b[j]-a[j])*(f+e);L(scene,ring,[q(0,0),q(1,0),q(2,0)],[q(0,.005),q(1,.005),q(2,.005)],r+.006)}}
+ const line=(a,b,sag,r=.022)=>{let c=a;for(let i=1;i<=8;i++){const f=i/8,d=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f-sag*4*f*(1-f),a[2]+(b[2]-a[2])*f];L(scene,rope,c,d,r);c=d}}
+ // The three clusters: poles lean across one another like dropped pick-up sticks.
+ const tops=[];ORANG_POLES.forEach(([x,z],c)=>{for(let i=0;i<7;i++){const a=i*.9+c+rr(-.2,.2),r=rr(1.5,2.4),l=rr(1.2,2.4),h=rr(4.8,7),X=x+S(a)*r,Z=z+C(a)*r,U=x-S(a+.35)*l,W=z-C(a+.35)*l;pole([X,H(X,Z)-.3,Z],[U,H(x,z)+h,W],.075);if(i%2===0)tops.push([U,H(x,z)+h-.4,W]);if(first)EarthMotion.addPackSolid(trailSolids,X,Z,.1,H(X,Z)-.4,H(X,Z)+1.5)}})
+ for(const [a,b,sag] of [[0,5,1.2],[3,4,1.6],[4,8,.7],[5,10,.8],[7,9,.6],[1,2,.4],[6,11,.9]])line(tops[a],tops[b],sag)
+ // A canvas hammock slung by the back clusters.
+ {const y=H(37,221.3)+2.1,W=(u,v)=>[36+2.1*u,y+.75*((2*u-1)**2)*.8+.16*(2*v-1)**2,220.7+1.25*v],pos=[],idx=[],uv=[];for(let i=0;i<=8;i++)for(let j=0;j<=4;j++){pos.push(...W(i/8,j/4));uv.push(i/8,j/4)}for(let i=0;i<8;i++)for(let j=0;j<4;j++){const q=i*5+j;idx.push(q,q+1,q+5,q+1,q+6,q+5)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();add(scene,g,'#c9c1ab',0,0,0,1,1,1)
+   for(const [u,x] of [[0,35.1],[1,39]])for(const v of [0,1]){const q=W(u,v);L(scene,rope,q,[x,y+1.5,221.2],.016)}
+   for(const x of [35.1,39])L(scene,'#a39a88',[x,H(x,221.2)-.3,221.2],[x+.1,y+1.75,221.2],.09)}
+ // Indah's frame near the glass, with the rope that climbs away to a third pole.
+ {const {x,z}=ORANG_ROPE,g=H(x,z),e=6.2;for(const s of [-1,1])pole([x+s*orangPole(-.3),g-.3,z-.02],[x+s*orangPole(e),g+e,z-.02-s*.09],.055)
+   const X=x+4.3;pole([X+.5,H(X+.5,z)-.3,z],[X-.25,g+5.6,z],.06);let c=null;for(let i=0;i<=26;i++){const q=x-1.24+i*(4.24+1.24)/26,d=[q,orangRope(q),z];if(c)L(scene,rope,c,d,.019);c=d}
+   for(const q of [x-1.2,x+1.2,x+4.2])B(scene,rope,q,orangRope(q),z,.085,.035,.085)
+   line([x+.05,g+5,z],[31.6,H(33,220)+4.6,221],1)}
+ // The made-up termite mounds, with dark holes on Karen's side and Labu's.
+ // A closed, lumpy skin: round, or drawn up into a spire.
+ const lump=(x,y,z,w,h,d,color,spire,n=0)=>{const pos=[],uv=[],idx=[],N=22,M=14;for(let i=0;i<=M;i++)for(let j=0;j<=N;j++){const f=i/M,a=j/N*tau,r=(spire?(1-f)**.62*.62+.38*Math.sqrt(1-f**6):Math.min(1.06,Math.cos(f*pi/2)**.42))*(1+.075*S(a*3+n+f*5)+.055*S(a*7+n*2-f*9)+(f<1?.04*S(a*13+f*31+n):0));pos.push(x+S(a)*r*w+(spire?.05*f*f:0),y+h*(spire?f:S(f*pi/2)*(1+.09*S(a*2+n))),z+C(a)*r*d);uv.push(j/N,f)}
+   for(let i=0;i<M;i++)for(let j=0;j<N;j++){const q=i*(N+1)+j;idx.push(q,q+1,q+N+1,q+1,q+N+2,q+N+1)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();add(scene,g,color,0,0,0,1,1,1)}
+ for(const [x,z] of ORANG_MOUNDS){const y=H(x,z);lump(x,y-.06,z,.42,.93,.4,'#8b7d68',true,x)
+   for(let i=0;i<30;i++){const a=i*2.4,f=(i*.37)%.85,r=(.42*((1-f)**.62*.62+.38))*.98;B(scene,['#7b6d59','#9c8f78'][i%2],x+S(a)*r+.05*f*f,y-.06+.93*f,z+C(a)*r*.95,.035,.03,.035)}
+   for(const [e,h,q] of [[1,.52,.03],[1,.41,-.05],[1,.62,.06],[-1,.47,.03],[-1,.6,-.04]]){const f=(h+.06)/.93,r=orangMound(h),a=(e>0?.82:-.92),l=Math.hypot(a,.12),nx=a/l,nz=.12/l,d=Math.sqrt(r*r-q*q)-.012;B(scene,'#17120e',x+.05*f*f+nx*d-nz*q,y+h,z+nz*d+nx*q,.026,.034,.03,round)}
+   B(scene,'#8a7657',x,y-.03,z+.1,1.15,.06,.8,round)
+   if(first)EarthMotion.addPackSolid(trailSolids,x,z,.45,y-.3,y+.9)}
+ for(const [x,z,w,h,d] of [[19.8,229.3,1.5,.8,1],[34,227.6,1.9,.7,1],[36,228.4,1.1,.5,.8],[42,228.2,1.4,.9,1.1],[13,229.5,1.2,.7,.9]])lump(x,H(x,z)-.25,z,w,h+.1,d,'#a59c8c',false,x)
+ if(cpu)return
+ // Long grass at the foot of the glass, the mounds and the poles.
+ const pos=[],nor=[],idx=[];for(let i=0;i<9;i++){const a=i*2.4,h=.1+.09*((i*.41)%1),dx=S(a),dz=C(a),b=pos.length/3;for(const [q,w] of [[0,.007],[.55,.005]])for(const e of [-1,1]){pos.push(dx*(.03+.07*q*q)+dz*e*w,h*q,dz*(.03+.07*q*q)-dx*e*w);nor.push(0,1,0)}pos.push(dx*.12,h,dz*.12);nor.push(0,1,0);idx.push(b,b+1,b+2,b+1,b+3,b+2,b+2,b+3,b+4)}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));geo.setIndex(idx)
+ const spots=[];for(let i=0;i<9000&&spots.length<2600;i++){const x=rr(12,49),z=rr(222,243.4);if(!inside(x,z,p)||z<230&&rnd()<.6||ORANG_MOUNDS.some(q=>Math.hypot(q[0]-x,(q[1]+.1-z)*1.35)<1.1))continue;spots.push([x,z])}
+ const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:'#fff',side:T.DoubleSide}),spots.length),O=new T.Object3D(),col=new T.Color()
+ spots.forEach(([x,z],i)=>{O.position.set(x,H(x,z)-.01,z);O.rotation.y=rnd()*tau;O.scale.setScalar(rr(.7,1.3));O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,col.set(['#7fa043','#8fae52','#6f9138','#a0b765'][i%4]))})
+ m.receiveShadow=true;m.frustumCulled=false;m.userData.yardPlants=true;scene.add(m);tileProp(m)
+}

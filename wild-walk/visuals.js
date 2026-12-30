@@ -691,6 +691,8 @@ function paintRoute(a){
  draw(a,TORTOISE_YARD,'#c8a47c')
  draw(a,data.rails[0][1].slice(58),'#b49177')
  draw(a,highlandYard(),'#7a9148')
+ // The orangutans' lawn.
+ draw(a,ORANG_YARD,'#76923f')
  // The aerial photograph shows a white roof where the Amur leopards' yard is now. Soil there, grass for the snow leopards.
  draw(a,[[-214.4,347.7],[-194.7,331.6],[-188.7,330.2],[-181.6,322.5],[-176.6,327],[-179.1,331.7],[-189.7,340.1],[-197.3,342.5],[-206.3,354.3]],'#5a5c36')
  for(const [i,ink] of [[54,'#5b4a38'],[55,'#58702f']]){const p=data.blocks[i][0];draw(a,p,ink);draw(a,p,ink,1.8)}

@@ -13268,3 +13268,186 @@ function twirlDeck(){
  twirlPorcupine()
 }
 AREA_HOOKS.push([168.2,473.2,twirlDeck])
+
+// Sumatran orangutans on Orangutan Trail. Karen works a stick into the holes of a made-up termite mound and licks it while
+// Labu sits across from her and watches, then follows her to the next mound. Indah sits on a rope with her arms spread to two
+// poles, and little Kaja hangs beside her and scrambles up the rope. Aisha sits in the grass. Sources and guesses: habitats/orangutan.md.
+// A two-part limb bends so its hand or foot lands on x, y, z in the body's own space. The elbow or knee points along hx, hy, hz.
+const APE_V=[]
+function orangReach(l,x,y,z,hx,hy,hz){
+ const [d,p,n,Y,Z,M]=APE_V.length?APE_V:(APE_V.push(new V(),new V(),new V(),new V(),new V(),new T.Matrix4()),APE_V),{a,b}=l
+ d.set(x,y,z).sub(l.up.position);const D=Math.max(Math.abs(a-b)+.03,Math.min(a+b-.004,d.length()||.1));d.normalize()
+ p.set(hx,hy,hz);p.addScaledVector(d,-p.dot(d));if(p.lengthSq()<1e-6)p.set(0,0,1);p.normalize();n.crossVectors(d,p)
+ const A=Math.acos((a*a+D*D-b*b)/(2*a*D)),K=Math.acos((a*a+b*b-D*D)/(2*a*b))
+ Y.copy(d).multiplyScalar(-Math.cos(A)).addScaledVector(p,-Math.sin(A));Z.crossVectors(n,Y);l.up.quaternion.setFromRotationMatrix(M.makeBasis(n,Y,Z));l.fore.rotation.x=K-Math.PI
+}
+// One lock of hair: thin at both ends, widest a third of the way along.
+let apeLock=null
+function lockGeo(){if(apeLock)return apeLock
+ const g=apeLock=new T.BufferGeometry(),p=[],n=[];for(const [y,r] of [[-.5,.45],[-.15,1],[.5,.06]])for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;p.push(Math.sin(a)*r,y,Math.cos(a)*r);n.push(Math.sin(a),.1,Math.cos(a))}
+ const x=[];for(let j=0;j<2;j++)for(let k=0;k<4;k++){const a=j*4+k,b=j*4+(k+1)%4;x.push(a,b,a+4,b,b+4,a+4)}
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(24).fill(0),2));g.setIndex(x);return g}
+function orangutanActor(x,z,yaw,s,who){
+ const g=group(scene,x,H(x,z),z,yaw),u=g.userData,male=who==='male',kid=who==='kid',w=male?1.12:kid?.86:1
+ g.scale.setScalar(s)
+ const hair=lockGeo(),c=kid?['#94512d','#a86238','#83442a']:male?['#663422','#78422b','#552a1d','#8a5136']:['#703a24','#84492d','#5e2e1e','#975a39'],dark=kid?'#74402a':'#4d281c',skin=male?'#5a585e':'#5d5754',pale=male?'#6b6c78':'#7a716c',beard='#a9683a'
+ const wob=i=>Math.sin(i*12.9898)*.5
+ u.body=limb(g,0,.13,0,b=>{
+   B(b,c[0],0,.02,0,.215*w,.16,.19*w,round);B(b,c[2],0,.2,.04,.225*w,.21,.19*w,round);B(b,c[0],0,.39,.01,.225*w,.18,.165*w,round)
+   for(const e of [-1,1])B(b,c[1],e*.17*w,.47,0,.115,.1,.115,round)
+   B(b,c[2],0,.52,.09,.1,.09,.08,round)
+   if(male)B(b,skin,0,.5,.15,.075,.07,.045,round)
+   // Long hair falls from the shoulders and back.
+   let i=0;for(let row=0;row<9;row++){const y=.565-row*.052,r=[.15,.205,.232,.237,.237,.236,.232,.226,.215][row],l=.27-.008*row
+     for(let k=-13;k<=13;k++,i++){const a=Math.PI+k*.137+wob(i)*.13,q=r*w,o=1.09+.13*wob(i+3)
+       L(b,c[(i*7+row)%c.length],[Math.sin(a)*q*.95,y+wob(i)*.03,Math.cos(a)*q*.74],[Math.sin(a)*q*o,Math.max(-.12,y-l*(1+.35*wob(i+9))),Math.cos(a)*q*.86*o],.0135+.004*wob(i+5),hair)}}
+   for(let k=0;k<88;k++){const a=(k%22-10.5)*.115+.05*wob(k),y=.49-.1*Math.floor(k/22);L(b,c[k*5%c.length],[Math.sin(a)*.195*w,y-.05*Math.abs(wob(k)),Math.cos(a)*[.145,.18,.215,.215][Math.floor(k/22)]],[Math.sin(a)*.215*w,Math.max(-.08,y-.2+.08*wob(k)),Math.cos(a)*(.2+.02*Math.floor(k/33))*w+.035],.0115,hair)}
+   for(const e of [-1,1])for(let k=0;k<20;k++){const a=k*.33;L(b,c[k*3%c.length],[e*(.16+.07*Math.cos(a))*w,.545+.02*wob(k),.06*Math.sin(a)],[e*(.2+.12*Math.cos(a))*w,.38+.05*wob(k+2),.125*Math.sin(a)],.014,hair)}})
+ u.head=limb(u.body,0,.57,.09,h=>{const m=male?1.12:kid?.95:1
+   B(h,c[2],0,.095,-.012,.104*m,.112*m,.105*m,round)
+   B(h,skin,0,.078,.066,.083*m,.093*m,.05,round);B(h,skin,0,.122*m,.103,.062*m,.017,.017,round)
+   B(h,pale,0,.018,.108,.07*m,.05*m,.058,round);if(male)for(const e of [-1,1])B(h,skin,e*.088,.052,.05,.026,.075,.034,round)
+   B(h,skin,0,.052,.149,.024,.017,.016,round)
+   for(const e of [-1,1]){B(h,'#171213',e*.0105,.047,.163,.0055,.0045,.004)
+     B(h,kid?'#9a8579':'#484243',e*.033*m,.099,.108,.017,.012,.009,round);B(h,'#6b3d1c',e*.033*m,.099,.115,.0075);B(h,'#0d0a0a',e*.033*m,.099,.1195,.0045);B(h,'#fff',e*.033*m+.0025,.102,.1232,.0012)
+     for(let k=0;k<12;k++)L(h,k%3?beard:c[1],[e*(.05+.0035*k)*m,.035-.004*k,.135-.0075*k],[e*(.074+.004*k)*m,-.055-.008*wob(k),.105-.006*k],.0095,hair);B(h,skin,e*.102*m,.09,-.005,.012,.018,.01)}
+   // Hair parted over the brow, hanging down beside the face.
+   for(let k=0;k<96;k++){const q=k%32,t=Math.floor(k/32),a=(q-15.5)*.135+wob(k)*.08,r=[.03,.075,.1][t]*m,o=[.115,.128,.132][t]*m;L(h,c[k*5%c.length],[Math.sin(a+Math.PI)*r,[.211,.178,.13][t]*m,Math.cos(a+Math.PI)*r-.012],[Math.sin(a+Math.PI)*o,[.1,.045,-.02][t]+.04*wob(k+1),Math.cos(a+Math.PI)*o*.95-.012],.0125,hair)}
+   for(const e of [-1,1])for(let k=0;k<13;k++)L(h,c[(k+1)%c.length],[e*(.006+k*.0055),(.211-.0032*k)*m,.012+.0055*k],[e*(.092+.006*wob(k))*m,.12-.013*k,.088-.009*k],.0105,hair)})
+ u.jaw=limb(u.head,0,.012,.05,q=>{B(q,pale,0,-.032,.058,.054,.019,.05,round);B(q,beard,0,-.053,.054,.057,.03,.05,round);for(let k=0;k<20;k++){const x=(k%10-4.5)/4.5,z=.075-.02*Math.floor(k/10);L(q,k%3?beard:c[1],[x*.05,-.045,z-.02*x*x],[x*.062,-.115+.02*Math.abs(x)+.02*wob(k),z-.012-.02*x*x],.0075,hair)}
+   B(q,'#4a1f20',0,-.017,.058,.043,.004,.042);B(q,'#b5686a',0,-.013,.064,.026,.005,.036,round)})
+ const hand=(q,y,big)=>{B(q,skin,0,y+.035,.004,.03,.045,.02,round);for(let i=-1.5;i<=1.5;i++){L(q,skin,[i*.0155,y+.005,.006],[i*.0165,y-.03,.03],.0098);L(q,skin,[i*.0165,y-.03,.03],[i*.016,y-.008,.056],.0088)}L(q,skin,[.026,y+.04,.008],[.036,y+.012,.04],.0095)}
+ u.fringe=[]
+ const fringe=(p,len,off)=>u.fringe.push(limb(p,0,0,0,q=>{for(let k=0;k<46;k++){const t=.01+k*len/46;L(q,c[(k*5+off)%c.length],[wob(k)*.085,-t,-.025],[wob(k+4)*.11,-t-.05-.03*wob(k+7),-.16-.1*Math.abs(wob(k+2))],.0115,hair)}}))
+ const arm=e=>{const up=limb(u.body,e*.2*w,.47,.015,q=>{B(q,c[0],0,-.02,0,.09,.09,.085,round);B(q,c[1],0,-.18,0,.066*w,.21,.066*w,round);for(let k=0;k<34;k++){const a=k*2.4;L(q,c[k*3%c.length],[Math.sin(a)*.062*w,-.005-k*.0085,Math.cos(a)*.062*w],[Math.sin(a+.2)*.083*w,-.15-k*.0085-.03*wob(k),Math.cos(a+.2)*.083*w],.0115,hair)}})
+   const fore=limb(up,0,-.37,0,q=>{B(q,c[1],0,-.15,0,.058*w,.2,.056*w,round);B(q,c[2],0,-.3,0,.036,.07,.034,round);for(let k=0;k<30;k++){const a=k*2.4,r=.056-.0007*k;L(q,c[k*3%c.length],[Math.sin(a)*r*w,.03-k*.0085,Math.cos(a)*r*w],[Math.sin(a+.2)*(r+.02)*w,-.11-k*.0085,Math.cos(a+.2)*(r+.02)*w],.0105,hair)}hand(q,-.4)});if(!kid){fringe(up,.34,0);fringe(fore,.27,1)}return {up,fore,a:.37,b:.41}}
+ const leg=e=>{const up=limb(u.body,e*.12*w,0,.03,q=>B(q,c[0],0,-.11,0,.088*w,.16,.088*w,round))
+   const fore=limb(up,0,-.23,0,q=>{B(q,c[1],0,-.02,0,.074,.075,.074,round);B(q,c[2],0,-.12,0,.058,.13,.056,round);B(q,skin,0,-.235,-.03,.032,.024,.062,round);for(let i=-1.5;i<=1.5;i++)L(q,skin,[i*.014,-.24,-.075],[i*.0155,-.248,-.125],.0095);L(q,skin,[-e*.024,-.236,-.02],[-e*.052,-.245,-.05],.0105)
+     for(let k=0;k<30;k++){const a=k*.83;L(q,c[k%3],[Math.sin(a)*.06,.02-k*.0045,Math.cos(a)*.06],[Math.sin(a)*.082,-.14-k*.0025,Math.cos(a)*.08+.012],.011,hair)}});return {up,fore,a:.23,b:.255}}
+ u.limbs=[arm(-1),arm(1),leg(-1),leg(1)];u.species='Sumatran orangutan'
+ // The pose: hip height, lean forward, roll, twist, then where each hand and foot goes and which way each elbow and knee points.
+ u.pose=apeSit(0)
+ apePose(g,u.pose)
+ return g
+}
+function apeSit(lean=0){return {y:.13,rx:.1+lean,rz:0,ry:0,at:[[-.23,.27,.36],[.23,.27,.36],[-.19,.03,.37],[.19,.03,.37]],to:[[-1,-.4,-.5],[1,-.4,-.5],[-.75,.8,.35],[.75,.8,.35]]}}
+const apeMix=(p,q,k)=>({y:p.y+(q.y-p.y)*k,rx:p.rx+(q.rx-p.rx)*k,rz:p.rz+(q.rz-p.rz)*k,ry:p.ry+(q.ry-p.ry)*k,at:p.at.map((a,i)=>a.map((v,j)=>v+(q.at[i][j]-v)*k)),to:p.to.map((a,i)=>a.map((v,j)=>v+(q.to[i][j]-v)*k))})
+// The same, with the hands swinging out a little on the way so they don't cut past the shoulder.
+function apeSwing(p,q,k){const m=apeMix(p,q,k),o=4*k*(1-k);for(const i of [0,1]){m.at[i][0]+=(i?.09:-.09)*o;m.at[i][2]+=.1*o}
+ // The feet come forward before the hips sink, and the hips rise before the feet go back.
+ const h=q.y<p.y?k*k:1-(1-k)*(1-k);m.y=p.y+(q.y-p.y)*h;for(const i of [2,3])m.at[i][0]+=(i>2?.07:-.07)*o;return m}
+function apePose(g,p){
+ const u=g.userData,b=u.body,t=u.v??=new V(),q=u.q??=b.quaternion.clone();u.pose=p
+ b.position.y=p.y;b.rotation.set(p.rx,p.ry,p.rz);q.copy(b.quaternion).invert()
+ const inBody=()=>t.applyQuaternion(q)
+ u.limbs.forEach((l,i)=>{t.set(...p.at[i]);t.y-=p.y;inBody();const {x,y,z}=t;t.set(...p.to[i]);inBody();orangReach(l,x,y,z,t.x,t.y,t.z)})
+ // The arms' long hair hangs straight down whichever way the arm points.
+ u.fringe.forEach((f,i)=>{t.set(0,-1,0);inBody();const l=u.limbs[i>>1],r=u.q2??=q.clone();t.applyQuaternion(r.copy(l.up.quaternion).invert());if(i&1)t.applyQuaternion(r.copy(l.fore.quaternion).invert())
+   const m=Math.hypot(t.x,t.z),x=t.x,z=t.z-.3*(1-m);f.rotation.y=Math.atan2(-x,-z);f.scale.z=.3+.7*m})
+}
+const apeEase=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+// Four-footed, on fists and feet: each limb holds its place on the ground for most of a stride.
+function apeStride(g,ph){
+ const p=g.position,s=g.scale.x,sy=Math.sin(g.rotation.y),cy=Math.cos(g.rotation.y),long=.4
+ const at=[[-.2,.5,0],[.2,.5,.5],[-.14,.03,.72],[.14,.03,.22]].map(([x,z,o],i)=>{const f=((ph+o)%1+1)%1,d=f<.68?.5-f/.68:-.5+apeEase((f-.68)/.32),up=f<.68?0:(i<2?.085:.045)*Math.sin(Math.PI*(f-.68)/.32),Z=z+d*long
+   return [x,(H(p.x+(x*cy+Z*sy)*s,p.z+(Z*cy-x*sy)*s)-p.y)/s+(i<2?.035:.03)+up,Z]})
+ return {y:.375+.012*Math.sin(ph*4*Math.PI),rx:1.02,rz:.035*Math.sin(ph*2*Math.PI),ry:0,at,to:[[-.8,0,-.6],[.8,0,-.6],[-.75,.65,.55],[.75,.65,.55]]}
+}
+// Walk through a list of points, then turn to face a heading. Returns true once settled.
+function apeGo(g,W,dt){
+ const u=g.userData,p=g.position;W.k=Math.min(1,(W.k||0)+dt/1.1)
+ if(W.k<1)return false
+ const q=W.pts[W.i],last=W.i===W.pts.length-1,dx=q[0]-p.x,dz=q[1]-p.z,d=Math.hypot(dx,dz)
+ if(!last&&d<.4){W.i++;return false}
+ W.near=W.near||last&&d<.05;const off=wrapA((W.near?W.yaw:Math.atan2(dx,dz))-g.rotation.y),turn=Math.max(-1.3*dt,Math.min(1.3*dt,off));g.rotation.y+=turn
+ const want=W.near?0:Math.min(.55,last?d*1.6+.03:1)*Math.max(0,Math.cos(off))**3;W.v=(W.v||0)+Math.max(-2.4*dt,Math.min(.9*dt,want-(W.v||0)))
+ const v=Math.min(d,W.near?0:W.v*dt);p.x+=dx/(d||1)*v*Math.max(0,Math.cos(off));p.z+=dz/(d||1)*v*Math.max(0,Math.cos(off));p.y=H(p.x,p.z);u.ph=(u.ph||0)+(v+.2*Math.abs(turn))/(.4/.68*g.scale.x)
+ return W.near&&Math.abs(off)<.01
+}
+const ORANG_MOUNDS=[[34,236.7],[39.6,236.7]],ORANG_ROPE={x:26,z:234.4,seat:1.5}
+// How wide a mound is at a height above its foot.
+const orangMound=h=>{const f=(h+.06)/.93;return .42*((1-f)**.62*.62+.38*Math.sqrt(1-f**6))}
+const orangNight=()=>{const h=habitatClock().hour;return h<6.4||h>=19.2}
+// Where the rope runs: it dips under Indah between the two leaning poles, then climbs to a third.
+function orangRope(x){const R=ORANG_ROPE,y=H(R.x,R.z)+R.seat,d=x-R.x;return d<1.2?y+.11*d*d:y+.158+(d-1.2)*.52-.05*Math.sin(Math.PI*Math.min(1,(d-1.2)/3))}
+function orangGroup(){
+ const duo={m:0},side=[1,-1],from=ORANG_MOUNDS,seat=(m,k)=>[from[m][0]+side[k]*(k?.92:.82),from[m][1]+.12],face=(m,k)=>{const q=seat(m,k);return Math.atan2(from[m][0]-q[0],from[m][1]-q[1])}
+ const trip=(m,k)=>{const n=1-m,mid=k?[[32.9,235.5],[34.3,234.7],[37.2,235]]:[[36.6,234.5],[39.8,234.4],[41.4,235.3]];return {pts:[...(m?mid.reverse():mid),seat(n,k)],i:0,yaw:face(n,k)}}
+ const local=(g,x,y,z)=>{const p=g.position,s=g.scale.x,a=g.rotation.y,dx=(x-p.x)/s,dz=(z-p.z)/s;return [dx*Math.cos(a)-dz*Math.sin(a),(y-p.y)/s,dx*Math.sin(a)+dz*Math.cos(a)]}
+ const lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),look=(u,x,y,k)=>{const h=u.head.rotation;h.y+=(y-h.y)*k;h.x+=(x-h.x)*k}
+ const move=(g,W,sit,dt)=>{const done=apeGo(g,W,dt),on=apeEase(W.k);if(!done){apePose(g,apeSwing(W.from,apeStride(g,g.userData.ph||0),on));look(g.userData,-.62*on,0,Math.min(1,dt*3))}return done}
+ const settle=(g,S,sit,dt)=>{S.k=Math.min(1,S.k+dt/1.2);return apeSwing(S.from,sit,apeEase(S.k))}
+ // Karen and her stick. One round: into the hole, work it about, draw it out, lick it clean.
+ actor(()=>{const [x,z]=seat(0,0),g=orangutanActor(x,z,face(0,0),1,'female');g.userData.name='Karen';g.userData.stick=limb(g,0,0,0,q=>{let a=[0,0,0];for(const b of [[.012,.14,0],[.018,.3,.006],[.008,.44,.004],[-.012,.56,-.006]]){L(q,'#7d5b36',a,b,.0058-.0016*b[1]);a=b}});return g},g=>{
+   const u=g.userData,up=new V(0,1,0),dir=new V(),mouth=new V();let t0=0,leave=55+Math.random()*50,W=null,S={k:1,from:null},hole=0,carry=0,gaze=0,hx=.03,hy=.52
+   const HOLES=[[.03,.52],[-.05,.41],[.06,.62]]
+   return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight()
+     if(W){carry=Math.min(1,carry+dt/.9);u.eat=u.inn=0;if(move(g,W,null,dt)){W=null;S={k:0,from:u.pose};t0=-1.4;leave=70+Math.random()*60;duo.m=1-duo.m;duo.labu=false}}
+     else{leave-=dt;const P=11
+       if((!night||t0)&&!(u.doze>0&&!t0)){t0+=dt;if(t0>=P){t0=0;hole=Math.floor(Math.random()*3)}}
+       if(leave<0&&!night&&t0>10.2&&duo.labu)W={...trip(duo.m,0),from:u.pose}
+       carry=Math.max(0,carry-dt/.9)
+       const f=t0,k=(x,y)=>apeEase((f-x)/(y-x)),M=from[duo.m],q=local(g,M[0],H(M[0],M[1]),M[1]),m=q[2],e=Math.min(1,dt*3.5);hx+=(HOLES[hole][0]-hx)*e;hy+=(HOLES[hole][1]-hy)*e
+       const r=orangMound(hy),out=[hx,q[1]+hy,m-Math.sqrt(Math.max(.01,r*r-hx*hx))],grip0=[.27,out[1]+.05,out[2]-.27]
+       // in: the stick is in the hole. eat: it is at her lips.
+       const inn=k(.4,1.5)*(1-k(4,5)),eat=k(5,6.2)*(1-k(8.6,10)),stir=inn*.012*Math.sin(t*5.2)*apeEase(Math.sin(t*.9)+.6),pull=eat*.04*Math.sin(t*2.4)
+       u.head.updateMatrix();mouth.set(0,.006,.165).applyMatrix4(u.head.matrix).applyQuaternion(u.body.quaternion).add(u.body.position)
+       const tipIn=[out[0],out[1],out[2]-.05+.12*inn+stir],tipEat=[mouth.x+pull,mouth.y,mouth.z],gripEat=[mouth.x+.3+pull,mouth.y-.02,mouth.z+.16]
+       const grip=lerp([grip0[0],grip0[1],grip0[2]-.05+.1*inn+stir],gripEat,eat),tip=lerp(tipIn,tipEat,eat);u.eat=eat;u.inn=inn
+       let P0=apeSit(.02+.1*inn);P0.at[0]=[-.13,.66,m-.17];P0.to[0]=[-1,-.3,-.2];P0.at[1]=grip;P0.to[1]=[1,-.55,-.35];if(night)P0=apeMix(P0,apeSit(.2),u.doze=Math.min(1,(u.doze||0)+dt/3));else if(u.doze>0)P0=apeMix(P0,apeSit(.2),u.doze=Math.max(0,u.doze-dt/3))
+       apePose(g,S.k<1?settle(g,S,P0,dt):P0)
+       gaze+=((night?0:1)-gaze)*Math.min(1,dt);u.jaw.rotation.x+=((eat>.75?.42+.12*Math.sin(t*4.8):.02)-u.jaw.rotation.x)*Math.min(1,dt*6);look(u,(eat>.3?-.1:.3)+(night?.3:0),eat>.3?.08:.05,Math.min(1,dt*3))
+       u.tip=tip;u.grip=grip}
+     // The stick runs from her fist to its tip. On the move she holds it crosswise in her lips.
+     u.head.updateMatrix();mouth.set(0,-.004,.168).applyMatrix4(u.head.matrix).applyQuaternion(u.body.quaternion).add(u.body.position)
+     if(W)u.jaw.rotation.x+=(.05-u.jaw.rotation.x)*Math.min(1,dt*6)
+     const T1=u.tip,G1=u.grip,c=apeEase(Math.max(carry,S.k<1?1-S.k:0,u.doze||0));dir.set(T1[0]-G1[0],T1[1]-G1[1],T1[2]-G1[2]).normalize().lerp(mouth.clone().set(-1,.04,.1),c).normalize()
+     u.stick.quaternion.setFromUnitVectors(up,dir);u.stick.position.set(T1[0],T1[1],T1[2]).addScaledVector(dir,-.56*(1-c)-.28*c).lerp(mouth.addScaledVector(dir,-.28),c)
+   }})
+ // Labu, the big young male: he leans on the mound and watches, and goes where she goes.
+ actor(()=>{const [x,z]=seat(0,1),g=orangutanActor(x,z,face(0,1),1.17,'male');g.userData.name='Labu';return g},g=>{
+   const u=g.userData;let m=0,W=null,S={k:1,from:null},wait=0,idle=0,mode=0,next=9,mix=1,was=null
+   duo.labu=true
+   const rest=(m,mode)=>{const p=apeSit(.1),z=local(g,from[m][0],0,from[m][1])[2];if(mode<2){p.at[1]=[.14,.55,z-.17];p.to[1]=[1,-.35,-.1]}if(mode===1){p.at[0]=[-.1,.62,z-.15];p.to[0]=[-1,-.3,-.1]}if(mode===2)p.at[0]=[-.1,.4,.44];return p}
+   return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight()
+     if(W){if(move(g,W,null,dt)){W=null;m=1-m;S={k:0,from:u.pose}}return}
+     if(duo.m!==m&&!duo.labu){wait+=dt;if(wait>4){wait=0;W={...trip(m,1),from:u.pose};return}}
+     else if(S.k>=1&&duo.m===m)duo.labu=true
+     if((next-=dt)<=0&&S.k>=1){next=8+Math.random()*14;was=u.pose;mix=0;mode=night?0:Math.floor(Math.random()*3)}
+     mix=Math.min(1,mix+dt/1.6);let p=rest(m,mode);if(mix<1&&was)p=apeSwing(was,p,apeEase(mix));p={...p,rx:p.rx+.012*Math.sin(t*1.1)};apePose(g,S.k<1?settle(g,S,p,dt):p)
+     // He looks at her stick, her face, and now and then out at the visitors.
+     idle+=dt;const v=Math.sin(idle*.23+2)>.75;look(u,night?.45:v?.02:.12+.08*Math.sin(idle*.5),night?0:v?.95:.08+.1*Math.sin(idle*.31),Math.min(1,dt*2));u.jaw.rotation.x=.02
+   }})
+ // Indah on her rope, holding a pole in each hand.
+ const R=ORANG_ROPE,ry=orangRope(R.x);let kaja=null
+ actor(()=>{const g=orangutanActor(R.x,R.z,0,1,'female');g.position.y=ry-.045;g.userData.name='Indah';return g},g=>{
+   const u=g.userData;return (a,t,dt)=>{const night=orangNight(),sw=Math.sin(t*.62+1),p=apeSit(-.06);p.y=.17;p.rz=.035*sw;p.rx+=.015*Math.sin(t*.9)
+     const hold=(e,h)=>[e*(orangPole(h+g.position.y-H(R.x,R.z))-.02),h,.055];p.at[0]=hold(-1,.86);p.at[1]=hold(1,.86);p.to[0]=[-.3,-1,-.2];p.to[1]=[.3,-1,-.2]
+     p.at[2]=[-.13,.04,.13];p.at[3]=[.13,.04,.13];p.to[2]=[-1,.35,.5];p.to[3]=[1,.35,.5];apePose(g,p)
+     // A mother keeps an eye on her youngster.
+     const w=Math.sin(t*.19+a.seed)>-.1;look(u,night?.4:w?.12:-.05,night?0:w?.75:.3*Math.sin(t*.3),Math.min(1,dt*1.6));u.jaw.rotation.x=.02}})
+ actor(()=>{const g=orangutanActor(R.x+1.7,R.z,0,.52,'kid');g.userData.name='Kaja';kaja=g;return g},g=>{
+   const u=g.userData,s=g.scale.x,LOW=1.72,TOP=3.6;let at=LOW,goal=LOW,rest=8+Math.random()*10,w=0,v=0
+   return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight()
+     if(goal===at&&!night&&(rest-=dt)<0){goal=at===LOW?TOP:LOW;rest=goal===TOP?5+Math.random()*7:16+Math.random()*24}
+     const want=goal===at?0:1;w=Math.max(0,Math.min(1,w+(want?dt/1.5:-dt/1.5)))
+     if(goal!==at){const go=Math.sign(goal-at)*Math.min(.42,Math.abs(goal-at)*1.4+.05);v+=((w>.95?go:0)-v)*Math.min(1,dt*4);at+=v*dt;if(Math.abs(goal-at)<.012){at=goal;v=0}}
+     const k=apeEase(w),sw=.16*Math.sin(t*1.75)*(1-k),X=R.x+at,y=orangRope(X)
+     // Hanging: one hand on the rope, knees drawn up. Climbing: slung under the rope by hands and feet.
+     const slope=Math.atan2(orangRope(X+.2)-orangRope(X-.2),.4),hipH=[Math.sin(sw)*.72,-.86*Math.cos(sw),0],hipC=[-.17/s*.6,-.34/s*.62,0]
+     const hx=X+s*(hipH[0]*(1-k)+hipC[0]*k),hy=y+s*(hipH[1]*(1-k)+hipC[1]*k);g.position.set(hx,hy-.13*s,R.z);g.rotation.y=(.35+.5*Math.sin(t*.37)*(1-k))*(1-k)-Math.PI/2*k
+     const step=(o,n)=>{const q=(at+o)/.26+n,i=Math.floor(q),f=q-i;return (i+apeEase((f-.55)/.45)-n)*.26-o+o},rope=(x,d)=>local(g,x,orangRope(x)-d,R.z),hang=apeSit(-.12),climb=apeSit(-1.15-slope*.6)
+     hang.rz=0;hang.at[1]=rope(X,.012);hang.to[1]=[1,-.2,.1];hang.at[0]=[-.05,.3,.27];hang.at[2]=[-.1,.2,.33];hang.at[3]=[.1,.16,.35]
+     climb.at[0]=rope(R.x+step(.2,0),.012);climb.at[1]=rope(R.x+step(.2,.5),.012);climb.at[2]=rope(R.x+step(-.16,.25),.02);climb.at[3]=rope(R.x+step(-.16,.75),.02);climb.to=[[-1,-.6,0],[1,-.6,0],[-1,.1,.6],[1,.1,.6]]
+     const p=apeMix(hang,climb,k);p.at[1]=lerp(rope(X,.012),climb.at[1],k);apePose(g,p);look(u,night?.3:-.1+.5*k*-1,(1-k)*.7*Math.sin(t*.45+1),Math.min(1,dt*3));u.jaw.rotation.x=.06*(1-k);Object.assign(u,{along:at,climbing:k})}})
+ // Aisha in the grass: she looks about, and now and then picks a blade to chew.
+ actor(()=>{const g=orangutanActor(30.6,238.6,.5,.93,'female');g.userData.name='Aisha';return g},g=>{
+   const u=g.userData;let next=6+Math.random()*12,f=-1;return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight();if(f<0&&!night&&(next-=dt)<0)f=0;if(f>=0&&(f+=dt)>7){f=-1;next=14+Math.random()*30}
+     const k=(x,y)=>f<0?0:apeEase((f-x)/(y-x)),down=k(.2,1.6)*(1-k(2.3,3.8)),eat=k(2.3,3.8)*(1-k(5.4,6.8)),p=apeSit(.05+.28*down+(night?.1:0)+.01*Math.sin(t*1.2));u.head.updateMatrix()
+     const m=new V(0,-.03,.17).applyMatrix4(u.head.matrix).applyQuaternion(u.body.quaternion).add(u.body.position);p.at[1]=lerp(lerp(p.at[1],[.2,.04,.52],down),[m.x+.03,m.y,m.z+.01],eat);p.at[0]=[-.27,.045,.3];p.to[0]=[-1,.2,-.6];apePose(g,p)
+     look(u,night?.45:.12+.25*down,night?0:(1-down-eat)*.8*Math.sin(t*.27+a.seed),Math.min(1,dt*2));u.jaw.rotation.x+=((f>4&&f<13?.1+.09*Math.sin(t*7):.02)-u.jaw.rotation.x)*Math.min(1,dt*8)}})
+ for(const a of ACTORS)if(a.g.userData.species==='Sumatran orangutan')a.far=85
+}
+// Half the gap between Indah's two poles at a height above the ground.
+function orangPole(h){return 1.66-.31*h}
+AREA_HOOKS.push([30,230,()=>{orangYard();orangGroup()}])

@@ -925,7 +925,8 @@
     "date": "2024-09-02",
     "notes": "The Zoo reports swimming and basking on logs. Two model individuals and log positions are estimates.",
     "tests": [
-      "zoo-birds.cjs"
+      "zoo-birds.cjs",
+      "zoo-marsh-turtles.cjs"
     ]
   },
   {
@@ -937,9 +938,10 @@
     "status": "documented",
     "source": "https://adminzoonooz.sandiegozoo.org/story-hub/2024/09/02/shell-game",
     "date": "2024-09-02",
-    "notes": "The Zoo describes a group. One spotted turtle appears in the game and its size and age are estimates.",
+    "notes": "The Zoo describes a group with three offspring. Three appear in the game, one of them young. Their sizes and seats, and that a young one climbs on a wood turtle, are estimates.",
     "tests": [
-      "zoo-birds.cjs"
+      "zoo-birds.cjs",
+      "zoo-marsh-turtles.cjs"
     ]
   },
   {

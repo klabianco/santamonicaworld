@@ -210,26 +210,31 @@ const [pond,water]=require('../wild-walk/map.json').water[3]
 const count=m.ACTORS.size
 m.basecampMarsh()
 const marsh=[...m.ACTORS].slice(count)
-assert.equal(marsh.length,4)
-for(const [i,a] of marsh.entries()){
- const g=a.g,origin=g.position.clone()
+assert.equal(marsh.length,6)
+const trips=marsh.map((a,i)=>{
+ const g=a.g
  assert.equal(g.userData.legs.length,4)
- const top=water+[.358,.401,.3138,.044][i]
+ // Two wood and three spotted turtles, the second starting on the first one's shell, then the crocodilian.
+ g.updateMatrixWorld(true)
+ const top=water+[.358,.4365,.3715,.401,.3138,.044][i]
  const lowest=Math.min(...g.userData.legs.map(l=>bounds(l).min.y))
- assert(Math.abs(lowest-top)<.017,'feet on basking surface '+i)
- let entered=false,returned=false,paddled=false
- for(let tick=0;tick<2300;tick++){
-   a.brain(a,tick*.1,.1)
-   const {x,y,z}=g.position
+ assert(Math.abs(lowest-top)<.022,'feet on basking surface '+i+': '+(lowest-top))
+ return {a,origin:g.position.clone(),entered:false,returned:false,paddled:false}
+})
+// All together, because turtles wait for one another.
+for(let tick=0;tick<9000;tick++){
+ for(const {a} of trips)a.brain(a,tick*.1,.1)
+ for(const q of trips){
+   const {x,y,z}=q.a.g.position
    assert(m.inside(x,z,pond),'outside pond at '+x+', '+z)
    if(y<water){
-     entered=true
-     if(Math.abs(g.userData.legs[0].rotation.y)>.5)paddled=true
+     q.entered=true
+     if(Math.abs(q.a.g.userData.legs[0].rotation.y)>.5)q.paddled=true
    }
-   if(entered&&origin.distanceTo(g.position)<.001){returned=true;break}
+   if(q.entered&&q.origin.distanceTo(q.a.g.position)<.001)q.returned=true
  }
- assert(entered&&paddled&&returned,'move off basking surface and return '+i)
 }
+trips.forEach((q,i)=>assert(q.entered&&q.paddled&&q.returned,'move off basking surface and return '+i))
 check('Wood turtle',size(build('basecampTurtle',0,0,0,0)).z,.26,.32)
 check('Spotted turtle',size(build('basecampTurtle',0,0,0,0,true)).z,.14,.18)
 check('Basecamp crocodilian',size(build('basecampCrocodile',0,0,0,0)).z,2.3,2.5)

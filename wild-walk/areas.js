@@ -2589,26 +2589,54 @@ function basecampGate(){
  for(let i=0;i<8;i++)campPlanting(190.5+.19*i,439.3+i*.9,1+.24*S(i))
  basecampGate.built=true
 }
-function basecampTurtle(x,y,z,a,spotted=false){
- const g=group(scene,x,y,z,a),shell=spotted?'#282622':'#725139',skin=spotted?'#242322':'#504033'
- g.scale.setScalar(spotted?.55:1)
- B(g,'#c89951',0,.027,0,.069,.017,.09,round)
- B(g,shell,0,.043,0,.078,.041,.105,round)
- for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
-   const h=.083-.0029*i*i-.006*j*j
-   B(g,spotted?'#302f26':'#896747',j*.038,h-.004,i*.033,.021,.009,.019).rotation.set(.15*i,0,-j*.32)
-   if(spotted)B(g,'#fed558',j*.038,h+.005,i*.033,.003)}
- g.userData.head=limb(g,0,.038,.073,h=>{
-   L(h,skin,[0,0,0],[0,.019,.044],.014)
-   B(h,skin,0,.021,.052,.02,.016,.027,round);B(h,spotted?'#daa336':'#da7a38',0,.011,.055,.016,.008,.02)
-   for(const s of [-1,1]){B(h,'#ecae49',s*.017,.025,.06,.004);B(h,'#111',s*.02,.025,.061,.0027)}})
- L(g,skin,[0,.032,-.071],[0,.016,-.141],.012,cone)
- g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.044,.033,d*.052,p=>{
-   const foot=[s*.034,-.026,d*.022]
-   L(p,skin,[0,0,0],[s*.02,-.01,d*.005],.015)
-   L(p,spotted?skin:'#aa582e',[s*.02,-.01,d*.005],foot,.011)
-   B(p,skin,...foot,.014,.007,.016)
-   for(let i=-1;i<=1;i++)L(p,'#bdab89',foot,[s*(.047+i*.005),-.032,d*(.035-i*.004)],.002,cone)}))
+// The wood and spotted turtles of Marsh Meadows. Sources and guesses are in habitats/marsh-turtles.md.
+function basecampTurtle(x,y,z,a,spotted=false,size=spotted?.55:1){
+ const g=group(scene,x,y,z,a),u=g.userData,skin=spotted?'#23221f':'#4a3a2c',leg=spotted?'#2b2925':'#8a4d25'
+ g.scale.setScalar(size)
+ const wide=.078,tall=.05,long=.105,base=.04,up=new V(0,1,0)
+ // A piece lying on the shell: q and w run from -1 to 1 across and along it.
+ const lay=(c,q,w,sx,sy,sz,lift=0,turn=0)=>{const h=Math.sqrt(Math.max(.03,1-q*q-w*w)),n=new V(q/wide,h/tall,w/long).normalize()
+   const m=B(g,c,q*wide+n.x*lift,base+h*tall+n.y*lift,w*long+n.z*lift,sx,sy,sz,round);m.quaternion.setFromUnitVectors(up,n);m.rotateY(turn);return m}
+ B(g,spotted?'#8d7a4a':'#a98a4c',0,.027,0,.07,.016,.096,round)
+ B(g,spotted?'#1d1d1b':'#4b3b28',0,base-.001,-.002,.084,.011,.112,round)
+ B(g,spotted?'#262624':'#574428',0,base,0,wide,tall,long,basecampTurtle.dome??=new T.SphereGeometry(1,24,8,0,Math.PI*2,0,Math.PI/2))
+ // Seams between the scales: a crooked line either side of the middle row, cross seams, and the rim.
+ const at=(q,w,o=.0004)=>{const h=Math.sqrt(Math.max(.02,1-q*q-w*w)),n=new V(q/wide,h/tall,w/long).normalize();return [q*wide+n.x*o,base+h*tall+n.y*o,w*long+n.z*o]}
+ const seam=(c,A,b,t,o)=>{for(let i=0;i<3;i++){const m=k=>at(A[0]+(b[0]-A[0])*k/3,A[1]+(b[1]-A[1])*k/3,o);L(g,c,m(i),m(i+1),t)}}
+ const line=spotted?'#4a4a43':'#33271a',mid=[[.2,-.9],[.34,-.68],[.27,-.52],[.36,-.27],[.28,-.05],[.36,.17],[.27,.4],[.34,.58],[.2,.88]]
+ for(const q of [-1,1]){
+   mid.slice(1).forEach((b,i)=>seam(line,[q*mid[i][0],mid[i][1]],[q*b[0],b[1]],.0009))
+   for(const [k,e] of [[1,-.6],[3,-.3],[5,.2],[7,.62]])seam(line,[q*mid[k][0],mid[k][1]],[q*(k===1||k===7?.62:.9),e],.0009)
+   const rim=Array.from({length:9},(_,i)=>{const v=-1.35+i*2.7/8;return [q*.93*Math.cos(v),.93*Math.sin(v)]})
+   rim.slice(1).forEach((b,i)=>seam(line,rim[i],b,.0009))
+   // Growth ridges fan out across a wood turtle's scales.
+   if(!spotted)for(const [x,z] of [[.62,-.42],[.64,-.05],[.62,.4]])for(let i=0;i<7;i++){const v=i/7*6.283+.3;seam(i%2?'#8d7443':'#46361f',[q*(x+.03*Math.cos(v)),z+.03*Math.sin(v)],[q*(x+.17*Math.cos(v)),z+.15*Math.sin(v)],.0011,0)}
+ }
+ for(const w of [-.52,-.05,.4])seam(line,[-.28,w],[.28,w],.0009)
+ if(!spotted)for(const w of [-.72,-.28,.17,.6])for(let i=0;i<7;i++){const v=i/7*6.283;seam(i%2?'#8d7443':'#46361f',[.03*Math.cos(v),w+.03*Math.sin(v)],[.24*Math.cos(v),w+.16*Math.sin(v)],.0011,0)}
+ if(spotted)for(const [q,w] of [[-.62,.3],[-.3,.62],[.12,.72],[.5,.5],[.7,.1],[.36,.16],[.02,.38],[-.2,.08],[-.55,-.12],[-.78,-.05],[-.36,-.42],[.08,-.18],[.44,-.28],[.72,-.34],[.2,-.6],[-.12,-.74],[-.52,-.62],[.5,-.68],[-.1,.88],[.84,.24]])lay('#f2c43c',q,w,.0042,.0012,.0042,.0042)
+ u.head=limb(g,0,.036,.073,h=>{
+   L(h,skin,[0,-.002,-.045],[0,.017,.036],.0145)
+   if(!spotted)L(h,'#8a4d25',[0,-.0055,-.045],[0,.0125,.03],.0135,round)
+   B(h,skin,0,.021,.05,.0185,.0155,.027,round);B(h,skin,0,.02,.071,.0115,.0115,.011,round)
+   B(h,spotted?'#4a4030':'#7d5128',0,.0125,.0555,.0155,.0075,.0185,round)
+   for(const s of [-1,1]){B(h,spotted?'#b98a4a':'#c9b46a',s*.0162,.0255,.06,.0046);B(h,'#0e0d0b',s*.0192,.0258,.0615,.0031)
+     if(spotted){B(h,'#f2c43c',s*.0165,.022,.036,.0036);B(h,'#f2c43c',s*.011,.0325,.047,.0024)}}})
+ L(g,skin,[0,.031,-.09],[0,.018,-.15],.0085,cone)
+ u.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.05,.031,d*.06,p=>{
+   const foot=[s*.036,-.0225,d*.016]
+   L(p,leg,[-s*.012,0,0],[s*.021,-.008,d*.005],.0145);L(p,leg,[s*.021,-.008,d*.005],foot,.0118)
+   B(p,skin,...foot,.0145,.0065,.0165,round)
+   for(let i=-1;i<=1;i++)L(p,'#a3957a',[foot[0]+s*.006,foot[1],foot[2]+i*.007],[s*(.0555-Math.abs(i)*.003),-.0265,foot[2]+i*.0105],.0021,cone)}))
+ // Basking: flat on the lower shell, neck out and up, legs stretched and spread. k runs from standing (0) to this (1).
+ u.pose=(k,look=0,tuck=0,ph=0,amp=0,paddle=false)=>{
+   u.legs.forEach((l,i)=>{const s=i%2?1:-1,front=i<2,w=Math.sin(ph+(i===0||i===3?0:Math.PI))*amp
+     l.rotation.y=(1-k)*w*(paddle?.8:.45)+k*s*(front?-.35:.85)
+     l.rotation.x=paddle?-.4*w:0
+     l.rotation.z=s*(.17*k+(paddle?0:.3*amp*Math.max(0,Math.cos(ph+(i===0||i===3?0:Math.PI)))))
+     l.scale.setScalar(1+.22*k)})
+   u.head.position.z=.073+.02*k-.036*tuck;u.head.rotation.set(-.42*k*(1-tuck),look*(1-tuck),0,'YXZ')}
+ u.pose(0)
  return g
 }
 function basecampCrocodile(x,y,z,a){
@@ -2634,6 +2662,76 @@ function basecampCrocodile(x,y,z,a){
    for(let i=-1;i<=1;i++)L(p,dark,foot,[s*(.21+i*.026),-.129,d*.022+.083],.012,cone)}))
  return g
 }
+// Turtles sharing one log. Each basks on its seat, plops into the water, paddles about and hauls out again. The young
+// spotted turtle also plods along the log and up onto the wood turtle's shell for a better place in the sun.
+function marshTurtles([x0,z0,x1,z1,r,rise],wy,a,seats,swims){
+ const len=Math.hypot(x1-x0,z1-z0),ex=(x1-x0)/len,ez=(z1-z0)/len,fx=Math.sin(a),fz=Math.cos(a),R=r-.005,all=[],rnd=(a,b)=>a+Math.random()*(b-a)
+ const day=()=>{const h=typeof habitatClock==='undefined'?12:habitatClock().hour;return h>=7&&h<18}
+ const top=s=>wy+.05+rise*s/len+R,afloat=o=>o.mode==='swim'||o.mode==='back'||o.p.y<wy+.03
+ // Down the log's side and out onto the water, k metres from the crown: distance out, height, and slope.
+ const B1=1.1,arc=R*B1
+ const way=(s,k,deep)=>{const cy=top(s)-R;if(k<arc)return [R*Math.sin(k/R),cy+R*Math.cos(k/R)]
+   const q=Math.min(1,(k-arc)/.33),y0=cy+R*Math.cos(B1),u0=R*Math.sin(B1),u1=u0+(y0-deep)/Math.tan(B1),n=1-q;return [n*n*u0+2*n*q*u1+q*q*.52,n*n*y0+2*n*q*deep+q*q*deep]}
+ const slope=(s,k,deep)=>{const A=way(s,Math.max(0,k-.02),deep),b=way(s,Math.min(arc+.33,k+.02),deep);return Math.atan2(A[1]-b[1],b[0]-A[0]||1e-6)}
+ for(const [q,size,climber] of seats)actor(()=>{const s=q*len;return basecampTurtle(x0+ex*s,top(s),z0+ez*s,a,size<1,size)},g=>{
+   const u=g.userData,p=g.position,seat=q*len,me={p,u,size,mode:'bask',left:rnd(40,120),k:1,s:seat,held:false},deep=wy-.042*size,sink=.009*size,end=arc+.33
+   all.push(me);u.turtle=me
+   const host=climber?all.find(o=>o!==me&&o.size>size):null
+   let goal=null,out=0,tau=0,ph=0,look=0,lt=0,ln=0,tuck=0,tilt=0
+   // The host's back as the climber feels it: a smooth hump on the log.
+   const hump=s=>{if(!host)return 0;const d=Math.abs(s-host.s),w=Math.max(0,Math.min(1,(.12-d)/.05));return w*w*(3-2*w)*(.031+.05*Math.sqrt(1-Math.min(1,d/.078)**2))}
+   const place=(s,o,y)=>p.set(x0+ex*s+fx*o,y,z0+ez*s+fz*o),bed=s=>top(s)+hump(s)-sink*me.k
+   const turn=(yaw,rate,dt)=>{const d=wrapA(yaw-g.rotation.y);g.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,d));return Math.abs(d)<.03}
+   if(host){me.mode='atop';me.host=host;host.held=true;me.s=host.s;me.left=rnd(60,150);g.rotation.y=a+.3}
+   u.pose(1);place(me.s,0,bed(me.s))
+   return (A,t,dt)=>{
+     me.left-=dt;if((ln-=dt)<=0){ln=rnd(3,9);lt=rnd(-.7,.7)}look+=(lt-look)*Math.min(1,dt*1.2)
+     // Whoever is being climbed on draws its head in until the other has settled.
+     const trod=all.some(o=>o!==me&&(o.mode==='up'||o.mode==='down')&&o.host===me&&Math.abs(o.s-me.s)<.17);tuck+=((trod?1:0)-tuck)*Math.min(1,dt*(trod?4:.8))
+     const rest=on=>me.k=Math.max(0,Math.min(1,me.k+(on?dt/2.5:-dt/.8))),level=()=>{tilt+=Math.max(-1.2*dt,Math.min(1.2*dt,-tilt));g.rotation.x=tilt}
+     const mode=me.mode
+     if(mode==='bask'||mode==='atop'){
+       const up=mode==='atop',set=turn(up?a+.3:a,.5,dt),go=me.left<=0&&!me.held||!day()&&!me.held&&!all.some(o=>o.host===me)
+       level();rest(set&&!go);place(me.s,0,bed(me.s));u.pose(me.k,look*.8,tuck,ph,set?0:.6);if(!set)ph+=dt*5
+       if(go&&me.k===0){
+         if(up){me.mode='down';return}
+         if(host&&!me.been&&day()&&host.mode==='bask'&&host.k===1&&host.left>8){me.mode='up';me.host=host;host.held=true;return}
+         // Look before leaping: nobody may be paddling where it will land.
+         const X=x0+ex*seat+fx*.5,Z=z0+ez*seat+fz*.5;if(all.some(o=>o!==me&&o.mode!=='bask'&&o.mode!=='atop'&&Math.hypot(o.p.x-X,o.p.z-Z)<.3))return
+         me.mode='slide';tau=0}
+       return}
+     if(mode==='up'||mode==='down'){
+       // Along the log and over the edge of the shell, nose following the slope.
+       const to=mode==='up'?host.s:seat,dir=Math.sign(to-me.s)||1,yaw=Math.atan2(ex*dir,ez*dir),lined=turn(yaw,.6,dt),pace=lined?.028*(1+.35*Math.sin(ph*2)):0
+       ph+=dt*(lined?6:5);me.s+=dir*Math.min(Math.abs(to-me.s),pace*dt)
+       const n=.034,hf=hump(me.s+dir*n),hb=hump(me.s-dir*n),want=-Math.atan2(hf-hb,2*n);tilt+=Math.max(-2*dt,Math.min(2*dt,want-tilt));g.rotation.x=tilt
+       place(me.s,0,top(me.s)+Math.max(hump(me.s)*.96,(hf+hb)/2));u.pose(0,look*.3,0,ph,1)
+       if(Math.abs(to-me.s)<1e-4){me.s=to;if(mode==='up'){me.mode='atop';me.been=true;me.left=rnd(90,200)}else{me.mode='bask';me.left=rnd(8,25);host.held=false;me.host=null}}
+       return}
+     if(mode==='slide'){
+       tau+=dt;out=Math.min(end,.03*tau+.24*tau*tau);const w=way(me.s,out,deep);const want=slope(me.s,out,deep)*Math.min(1,tau*3)*Math.min(1,(end-out)*8);tilt+=Math.max(-5*dt,Math.min(5*dt,want-tilt));g.rotation.x=tilt;place(me.s,w[0],w[1]);u.pose(0,0,.5,ph,.3)
+       if(out>=end){me.mode='swim';me.left=rnd(15,35);goal=null}
+       return}
+     if(mode==='climb'){
+       const ready=turn(a+Math.PI,1.1,dt);if(ready||out<end)out=Math.max(0,out-.075*(1+.4*Math.sin(ph*2))*dt);ph+=dt*7
+       const w=way(me.s,out,deep),want=-slope(me.s,out,deep)*Math.min(1,(end-out)*12);tilt+=Math.max(-3*dt,Math.min(3*dt,want-tilt));g.rotation.x=tilt;place(me.s,w[0],w[1]);u.pose(0,0,0,ph,1,out>arc+.2)
+       if(out<=0){me.mode='bask';me.been=false;me.left=host?rnd(10,25):rnd(60,180)}
+       return}
+     // Paddling, back awash, keeping clear of the others.
+     level();const hx=x0+ex*seat+fx*.52,hz=z0+ez*seat+fz*.52
+     if(mode==='swim'&&!goal)for(let j=0;j<20;j++){const dx=rnd(-2,2),dz=rnd(-2,2),c=[x0+ex*seat+dx,z0+ez*seat+dz];if(dx*fx+dz*fz>.48&&swims(p,c,.24)&&swims({x:hx,z:hz},c,.24)){goal=c;break}}
+     if(mode==='swim'&&me.left<=0&&day()){me.mode='back';goal=[hx,hz]}
+     ph+=dt*5;u.pose(0,look*.5,0,ph,1,true)
+     if(!goal)return
+     const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz),v=Math.min(1,.18*dt/(d||1));turn(Math.atan2(dx,dz),1.6,dt)
+     let mx=dx*v,mz=dz*v;for(const o of all)if(o!==me&&afloat(o)){const X=p.x-o.p.x,Z=p.z-o.p.z,D=Math.hypot(X,Z)||.01,gap=.15*(size+o.size)+.03;if(D<gap){const f=Math.min(.45,.9*(gap-D)/gap+.03)*dt;mx+=(X/D-Z/D*.5)*f;mz+=(Z/D+X/D*.5)*f}}
+     // At the edge of the open water, slide along it.
+     const free=[[mx,mz],[mx-fx*(mx*fx+mz*fz),mz-fz*(mx*fx+mz*fz)]].find(([a,b])=>swims(p,[p.x+a,p.z+b],.2))
+     if(free){p.x+=free[0];p.z+=free[1]}else if(!all.some(o=>o!==me&&afloat(o)&&Math.hypot(p.x-o.p.x,p.z-o.p.z)<.14*(size+o.size))){p.x+=dx*v;p.z+=dz*v}
+     p.y=deep+.004*Math.sin(t*2+q*40)
+     if(d<(me.mode==='back'?.002:.025)){goal=null;if(me.mode==='back'){me.mode='climb';out=end}}
+   }})
+}
 function basecampMarsh(){
  const [pond,wy]=data.water[3],pools=data.marshPools||[pond,pond]
  // Keep the whole route, including the slide back to a log, on one side
@@ -2651,7 +2749,7 @@ function basecampMarsh(){
  }
  // Place the feet on the actual log crowns. Each entry supplies positions along the log.
  // Keep both basking logs in the marsh, clear of the glazed walk.
- for(const [x0,z0,x1,z1,r,rise,seats] of [[211,463.9,215.5,466.4,.28,.1,[.28,.71]],[213.45,474.58,216.1,475.16,.24,.07,[.34]]]){
+ for(const [x0,z0,x1,z1,r,rise,seats] of [[211,463.9,215.5,466.4,.28,.1,[[.28,1],[.336,.42,true],[.415,.55],[.71,.55]]],[213.45,474.58,216.1,475.16,.24,.07,[[.34,1]]]]){
    const pool=pools.find(poly=>inside(x0,z0,poly))
    L(scene,'#5a4430',[x0,wy+.05,z0],[x1,wy+.05+rise,z1],r)
    const a=Math.atan2(z0-z1,x1-x0)
@@ -2660,39 +2758,7 @@ function basecampMarsh(){
      const t=.17*(j%4),h=.38+.37*j
      L(scene,j%3?'#493623':'#8b6947',bark(t,h),bark(t+.32,h+.08),.011,cone)
    }
-   for(const q of seats){
-     const x=x0+(x1-x0)*q,z=z0+(z1-z0)*q,y=wy+.05+rise*q+r-.005
-     actor(()=>basecampTurtle(x,y,z,a,q===.71),g=>{
-       const {legs,head}=g.userData,p=g.position,depth=.042*g.scale.y
-       let mode='bask',left=40+Math.random()*80,goal=null
-       return (A,t,dt)=>{
-         left-=dt
-         const swimming=mode==='swim'||mode==='back'
-         head.position.z=.073+.018*Math.max(0,Math.sin(t*.7+A.seed))
-         legs.forEach((l,i)=>{
-           const beat=Math.sin(t*5+A.seed+(i===0||i===3?0:Math.PI))
-           l.rotation.y=swimming?.83*beat:0
-           l.rotation.x=swimming?-.42*beat:0})
-         if(mode==='bask'){g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*2);if(left<=0){mode='slide';left=1.6}return}
-         if(mode==='slide'||mode==='climb'){
-           const slide=mode==='slide',k=Math.max(0,left/(slide?1.6:2.4)),f=slide?1-k:k
-           p.set(x+Math.sin(a)*.52*f,y-(y-wy+depth)*f*f,z+Math.cos(a)*.52*f)
-           g.rotation.x=(slide?.74:-.74)*Math.sin(Math.PI*f)
-           if(!slide)g.rotation.y+=wrapA(a+Math.PI-g.rotation.y)*Math.min(1,dt*6)
-           if(left<=0){mode=slide?'swim':'bask';left=slide?15+Math.random()*20:60+Math.random()*120}
-           return}
-         if(!goal){for(let j=0;j<20;j++){
-           const dx=(Math.random()-.5)*4,dz=(Math.random()-.5)*4
-           const q=[x+dx,z+dz],home={x:x+Math.sin(a)*.52,z:z+Math.cos(a)*.52}
-           if(dx*Math.sin(a)+dz*Math.cos(a)>.48&&swims(pool,p,q,.24)&&swims(pool,home,q,.24)){goal=q;break}}}
-         if(left<=0){mode='back';goal=[x+Math.sin(a)*.52,z+Math.cos(a)*.52]}
-         if(!goal)return
-         const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz),v=Math.min(1,.18*dt/(d||1))
-         g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*3)
-         p.x+=dx*v;p.z+=dz*v;p.y=wy-depth+.004*Math.sin(t*2)
-         if(d<.025){goal=null;if(mode==='back'){mode='climb';left=2.4}}
-       }})
-   }
+   marshTurtles([x0,z0,x1,z1,r,rise],wy,a,seats,(p,q,m)=>swims(pool,p,q,m))
  }
  const x=211.98,z=470.72,a=.74,y=wy+.174
  const bank=group(scene,x,wy-.071,z,a)

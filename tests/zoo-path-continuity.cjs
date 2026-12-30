@@ -197,14 +197,17 @@ function audit(entranceNetwork,basecampRoute){
  const marsh=[...ACTORS].filter(({g})=>inside(g.position.x,g.position.z,pond)&&
    (g.userData.species==='mallard'||g.userData.legs?.length===4))
  assert.equal(marsh.filter(({g})=>g.userData.species==='mallard').length,3)
- assert.equal(marsh.length,7)
- for(const a of marsh){
-   const p=a.g.position,pool=pools.find(poly=>inside(p.x,p.z,poly)),start=p.clone()
-   const {species,head,tail}=a.g.userData
-   const margin=species==='mallard' ? .68 : tail ? .5 : .18
-   let moved=false
-   for(let tick=0;tick<2600;tick++){
-     a.brain(a,tick*.1,.1)
+ // Three ducks, five turtles and the crocodilian.
+ assert.equal(marsh.length,9)
+ const swimmers=marsh.map(a=>{
+   const p=a.g.position,{species,head,tail}=a.g.userData
+   return {a,p,species,head,tail,pool:pools.find(poly=>inside(p.x,p.z,poly)),start:p.clone(),margin:species==='mallard' ? .68 : tail ? .5 : .18,moved:false}
+ })
+ // Move them together, because turtles wait for one another.
+ for(let tick=0;tick<2600;tick++){
+   for(const {a} of swimmers)a.brain(a,tick*.1,.1)
+   for(const q of swimmers){
+     const {a,p,species,head,tail,pool,start,margin}=q
      assert.ok(pool&&insideBy(p.x,p.z,pool,margin),'Swam outside marsh at '+[p.x,p.z])
      if(species==='mallard'){
        const bill=a.g.userData.body.localToWorld(new V(0,.156,.29))
@@ -217,10 +220,10 @@ function audit(entranceNetwork,basecampRoute){
        for(const q of [nose,tip])assert.ok(inside(q.x,q.z,pool),'Croc crosses glass or bank at '+[q.x,q.z])
        assert.ok(p.y-H(p.x,p.z)>.13&&tip.y>H(tip.x,tip.z),'Croc through pond bed')
      }
-     if(p.distanceTo(start)>.45)moved=true
+     if(p.distanceTo(start)>.45)q.moved=true
    }
-   assert.ok(moved,'Animal stalled at '+start.toArray())
  }
+ for(const q of swimmers)assert.ok(q.moved,'Animal stalled at '+q.start.toArray())
 
  function point(s,f){
    return {x:s.x+f*s.a,z:s.z+f*s.b,h:surfaceY(s,f),s}

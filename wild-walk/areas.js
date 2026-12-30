@@ -676,7 +676,7 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
    if(list===EAGLE_AVIARIES&&!cpu)northNet(p,net,false)
    else{
      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
-     scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide})))
+     scene.add(tileProp(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}))))
    }
    const [x,z]=c,y=H(x,z)
    L(scene,'#8a7a66',[x,y,z],[x+.4,y+5,z+.3],.32);L(scene,'#8a7a66',[x+.3,y+3.2,z+.2],[x+2.4,y+4.4,z-.6],.16);L(scene,'#8a7a66',[x+.2,y+4.2,z+.2],[x-1.8,y+5.4,z+.9],.14)
@@ -689,7 +689,7 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
      busy.pair={rock:2,birds:[],next:30+Math.random()*50,seats:[-1,1].map(e=>[px+s[0]*e*h,py-.015,pz+s[1]*e*h])}
      // They share meat on the side of the same rock that faces the path.
      const D=busy.pair,cy=py-.78;D.top=(X,Z)=>cy+.78*Math.sqrt(Math.max(.1,1-((X-px)/1.56)**2-((Z-pz)/1.3)**2))
-     const tx=px+Math.sin(fa)*.55,tz=pz+Math.cos(fa)*.55;D.half=.52;D.axis=s;D.yaw=fa;D.table=[tx,D.top(tx,tz),tz];D.sit=[-1,1].map(e=>{const X=tx+s[0]*e*D.half,Z=tz+s[1]*e*D.half;return [X,D.top(X,Z),Z]})}
+     const tx=px+Math.sin(fa)*.55,tz=pz+Math.cos(fa)*.55;D.half=.52;D.axis=s;D.yaw=fa;D.table=[tx,D.top(tx,tz),tz];D.sit=[-1,1].map(e=>{const X=tx+s[0]*e*D.half,Z=tz+s[1]*e*D.half;return [X,D.top(X,Z),Z]});D.meat=condorMeat(D);condorServe(D)}
    actor(()=>raptor(...perches[0],fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
    if((kind==='sea'||kind==='cal')&&perches.length>2){busy.add(1);actor(()=>raptor(perches[1][0],perches[1][1],perches[1][2],1.2,kind),g=>perchFlier(g,perches,busy,1,fa,kind))}
  }
@@ -3192,7 +3192,7 @@ function gharialPool(){
    // Green water you can see a little way into, over a dark bed.
    // It fills the yard's low ground out to the glass, so its edge never hangs above the bed.
    const all=new T.ShapeGeometry(new T.Shape(GHARIAL_YARD.map(([x,z])=>new T.Vector2(x,-z))));all.rotateX(-pi/2)
-   const water=new T.Mesh(all,new T.MeshLambertMaterial({color:'#2f7d69',transparent:true,opacity:.66,depthWrite:false}));water.position.y=w;water.receiveShadow=true;scene.add(water)
+   const water=new T.Mesh(all,new T.MeshLambertMaterial({color:'#2f7d69',transparent:true,opacity:.66,depthWrite:false}));water.position.y=w;water.receiveShadow=true;scene.add(tileProp(water))
  }
  // Low rock edging and a clear view over the water on the visitor side.
  const edge=densePoly(GHARIAL_YARD),stone=new T.IcosahedronGeometry(1,0)
@@ -3252,7 +3252,7 @@ function mudWallow(cx,cz,size=1,flat=.86){
    const c=wet.clone().lerp(dry,Math.max(0,Math.min(1,(q-.5)*1.7+(lump-.4)*.5*rough)));col.push(c.r,c.g,c.b)
    if(i<M&&k<N){const o=i*(N+1)+k;ix.push(o,o+1,o+N+1,o+1,o+N+2,o+N+1)}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(ix);geo.computeVertexNormals()
- const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.receiveShadow=true;scene.add(m)
+ const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.receiveShadow=true;scene.add(tileProp(m))
 }
 function pig(x,z,a,c,band,crest){
  const g=group(scene,x,H(x,z),z,a)

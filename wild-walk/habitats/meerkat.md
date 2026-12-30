@@ -9,6 +9,8 @@
 | MK2 | San Diego Zoo Animals & Plants "Meerkat": "Sun seekers extraordinaire, you'll often find the meerkats basking in a sunny spot, bellies fully exposed to the warming rays"; also "spend much of their time grooming and playing together" | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/meerkat |
 | MK3 | Palagi, Marchi, Cavicchio and Bandoli, "Sharing playful mood: rapid facial mimicry in Suricata suricatta", Table 2 (play patterns). 1,035 play sessions among 12 adults and 3 young. "Grappling": "Both animals stand bipedally, clasping each other with their forelegs and attempting to push one another over". "Knock down": pushes the playmate to the ground. "Over": "One animal stands over a playmate who adopts a submissive posture lying on its back". "Throat play bite". "Push with paws ... (usually the first player is in a supine position)". "Play run": "To chase the playmate". | filmed April-June 2016 at Pistoia Zoo, Italy; read 2026-12-29 (authors' manuscript) | https://arpi.unipi.it/bitstream/11568/995744/1/RFM%20suricati.pdf |
 | MK4 | San Diego Zoo Animals & Plants "Meerkat": the mob spends "a lot of their time grooming and playing together". Its "war dance" is aimed at rival mobs, so it isn't shown for this single mob. | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/meerkat |
+| MK5 | SDZWA story "Social Science" (Lacy-Jean Pearson), about this mob: while two mobs were being rotated past each other, "an increase in explorative and scent marking behaviors was observed". When a new smell was put out, "Immediately all four female meerkats, with tails raised, began independently inspecting each pile". | 2025-03-17, read 2026-12-30 | https://sandiegozoowildlifealliance.org/story-hub/2025/03/17/social-science |
+| MK6 | San Diego Zoo Animals & Plants "Meerkat": "Meerkats have scent pouches below their tails and rub these pouches on rocks and plants to mark their territory." | undated, read 2026-12-30 | https://animals.sandiegozoo.org/animals/meerkat |
 
 **Location verified 22 December 2026.** The five in-game meerkats now live beside the upper Kopje path at Africa Rocks. The [route and evidence notes](../../docs/zoo/path-kopje.md) cover the Zoo’s listing, the filmed sign and the named habitat on OpenStreetMap. The earlier behavior observations below used the former placement in Basecamp.
 
@@ -62,3 +64,19 @@
 - Verified for the species, in a zoo group of mostly adults: every move above.
 - Estimates: how often, how long, the order of the moves, the speeds and poses. Not verified for San Diego's own mob beyond "playing together".
 - Not shown: the open-mouthed play face, somersaults, games of three.
+
+### 2026-12-30: scent-marking
+- Sources: MK5, MK6.
+- Before: the mob never marked anything, and the open sand had no small stones.
+- Change:
+  - Three small stones lie on the sand near the path.
+  - About every two minutes a meerkat trots to one with its tail up and sniffs it. It turns about, backs up and rubs the pouch under its tail on the stone, stepping from side to side.
+  - Up to two others may come and sniff the same stone afterwards, tails raised. Some of them mark it too.
+  - An alarm stops it. The others run round the stones.
+- Check:
+  - From the path at (31.6, -197.7), 3 m away, the marking meerkat is small but clear in side view.
+  - Six seeded runs of 40 minutes: 23-26 marks and 5-8 sniff-only visits each. Nobody jumps, sinks or walks through a stone (`tests/zoo-meerkat-mark.cjs`).
+  - 60.6 fps before and after, no page errors. Checked in the standalone preview, not the full game.
+- Verified: this mob scent-marks and inspects new smells with raised tails; meerkats rub the pouch on rocks and plants.
+- Estimates: the stones' size and places, how often, how long, the backing-up and side-to-side steps, others following to sniff.
+- Not shown: marking plants, the study's dung piles.

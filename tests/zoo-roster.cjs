@@ -42,6 +42,7 @@ function roster(){
   ['Jaguar','jaguar',1],['Leopard','leopard',.85],['Snow leopard','snow',.85],['Cougar','cougar',.85],
   ['Fishing cat','fishing',.45],['Cheetah','cheetah',.85]])m(n,()=>catActor(0,0,0,k,s))
  m('Maned wolf',()=>manedWolfActor(0,0,0,0))
+ m('Coati',()=>coatiActor(0,0,0,0))
  m('Polar bear',()=>bearActor(0,0,0,false,false,true))
  m('Polar bear swimming',()=>polarSwimmer(0,0,0))
  m('Grizzly bear',()=>bearActor(0,0,0))

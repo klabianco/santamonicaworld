@@ -9515,7 +9515,7 @@ function squirrelPose(u,t,up,mode,flick){
 }
 function squirrels(ax,az){
  // They stay out of the gharials' yard, which is mostly under water.
- const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)&&!inside(x,z,PYGMY_YARD)&&!inside(x,z,MANED_YARD)&&!inside(x,z,SAIMIRI_YARD)}
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)&&!inside(x,z,PYGMY_YARD)&&!inside(x,z,MANED_YARD)&&!inside(x,z,COATI_YARD)&&!inside(x,z,SAIMIRI_YARD)}
  const dry=p=>{for(let k=0;k<=24;k++)if(typeof GHARIAL_YARD!=='undefined'&&inside(p.x+(burrow[0]-p.x)*k/24,p.z+(burrow[1]-p.z)*k/24,GHARIAL_YARD))return false;return true}
  const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
  const burrow=pick();if(!burrow)return
@@ -11245,18 +11245,23 @@ function saimiri(C,i){
      // The tail balances: out behind in a leap, down from a perch, and hanging off the feeder.
      const T1=G>.5?[-1.25-b,-.15,.25,.5]:K>.5?[-1.15-b,-.1,.35,.55]:q>0?[.1-b,.12,.1,.1]:[.1-b,-.35,.3,.45];T1.forEach((a,n)=>tail[n]+=(a+.09*Math.sin(t*1.9+n+i*2)-tail[n])*e(8));u.tail.rotation.x=tail[0];u.curl.forEach((l,n)=>l.rotation.x=tail[n+1])
      u.mode=mode;u.at=me.at;u.eat=eat;u.cling=G;u.sit=K;u.bt=bt;u.full=full}})}
-function saimiriDome(){
- const Y=SAIMIRI_YARD,first=!saimiriDome.built,net=[],pane=[],post='#4a3a2c',top=SAIMIRI_TOP,apex=[262.3,91.5,451.4],wood='#8a6f52',bark='#6f573f'
- for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],glass=j===5||j===6,a=H(x,z)-.3,b=H(u,v)-.3,n=5
+// A netted, ribbed dome: posts, curved ribs, glass along the sides listed in panes, and a low ring of sandstone.
+function wildWoodsDome(Y,top,apex,panes,first,stone=1){
+ const net=[],pane=[],post='#4a3a2c'
+ for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],glass=panes.includes(j),a=H(x,z)-.3,b=H(u,v)-.3,n=5
    L(scene,post,[x,a,z],[x,top,z],.055);L(scene,post,[x,top,z],[u,top,v],.045);L(scene,post,[x,a+2.6,z],[u,b+2.6,v],.028)
    // Each rib curves up from the ring to the top of the dome.
    const rib=(X,Z,f)=>[X+(apex[0]-X)*f,top+(apex[1]-top)*Math.sin(f*Math.PI/2),Z+(apex[2]-Z)*f];for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n,A=rib(x,z,f0),B0=rib(x,z,f1),D=rib(u,v,f0),E=rib(u,v,f1);L(scene,post,A,B0,.032);net.push(...A,...D,...E);if(i<n-1)net.push(...A,...E,...B0)}
    const h0=glass?a+2.6:a,h1=glass?b+2.6:b;net.push(x,h0,z,u,h1,v,u,top,v,x,h0,z,u,top,v,x,top,z)
-   if(glass)pane.push(x,a+.5,z,u,b+.5,v,u,b+2.6,v,x,a+.5,z,u,b+2.6,v,x,a+2.6,z)
-   {const len=Math.hypot(u-x,v-z),m=Math.ceil(len/1.1);for(let i=0;i<m;i++){const f=(i+.5)/m,X=x+(u-x)*f,Z=z+(v-z)*f,h=.36+.1*Math.abs(Math.sin(i*2.3+j)),yy=H(X,Z);B(scene,['#b3946a','#a58862','#bfa27a'][(i+j)%3],X,yy+h*.22,Z,.15,h*(.45+.25*((i*3+j)%4)/3),len/m*.6,round).rotation.y=Math.atan2(u-x,v-z)}}
+   if(glass)pane.push(x,a+.1+.4*stone,z,u,b+.1+.4*stone,v,u,b+2.6,v,x,a+.1+.4*stone,z,u,b+2.6,v,x,a+2.6,z)
+   {const len=Math.hypot(u-x,v-z),m=Math.ceil(len/1.1);for(let i=0;i<m;i++){const f=(i+.5)/m,X=x+(u-x)*f,Z=z+(v-z)*f,h=stone*(.36+.1*Math.abs(Math.sin(i*2.3+j))),yy=H(X,Z);B(scene,['#b3946a','#a58862','#bfa27a'][(i+j)%3],X,yy+h*.22,Z,.15,h*(.45+.25*((i*3+j)%4)/3),len/m*.6,round).rotation.y=Math.atan2(u-x,v-z)}}
    if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
  northNet(Y,net,true)
  if(first&&!cpu){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pane,3));scene.add(new T.Mesh(q,new T.MeshBasicMaterial({color:'#bededc',transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide})))}
+}
+function saimiriDome(){
+ const Y=SAIMIRI_YARD,first=!saimiriDome.built,post='#4a3a2c',top=SAIMIRI_TOP,wood='#8a6f52',bark='#6f573f'
+ wildWoodsDome(Y,top,[262.3,91.5,451.4],[5,6],first)
  saimiriDome.built=true
  // The pole the feeders hang from, then the branches, each held up at both ends and forked where it is cut.
  L(scene,post,[260.9,top+.02,455.34],[264.75,top+.02,447.99],.04)
@@ -11268,3 +11273,116 @@ function saimiriDome(){
  const C=saimiriShare();saimiriFeeder(C,0);saimiriFeeder(C,1);for(let i=0;i<5;i++)saimiri(C,i)
 }
 AREA_HOOKS.push([262,451.5,saimiriDome])
+// The coatis next door. They nose through the leaf litter with their ringed tails straight up, climb the forked trunk, sprawl on
+// a bough, and come down headfirst with their hind feet turned right round. Sources and guesses are in habitats/coati.md.
+const COATI_YARD=[[245.6,447.8],[248,447.3],[250.8,448],[251.2,451.2],[250,454.2],[247.6,455.6],[245.8,454.8],[245.3,451.2],[245.6,447.8]]
+// The trunk: x, z, height of the fork, radius. Each way up is on the far side from the bough it leads to.
+const COATI_TRUNK=[247.9,451.9,2.2,.17],COATI_WAYS=[[-.94,.34],[.26,.966]],COATI_BOUGH=.085
+const COATI_LOG=[248.9,449.1,250.1,450.7]
+function coatiActor(x,y,z,a,size=1){
+ const g=group(scene,x,y,z,a),u=g.userData,c='#7a5236',back='#6b4730',lite='#a57850',dark='#2e211a',white='#eee5d6';g.scale.setScalar(size)
+ u.body=limb(g,0,.2,0,b=>{
+   stockProfile(b,c,[[-.225,.005,.01,.015],[-.205,.005,.045,.05],[-.14,.008,.072,.077],[-.03,.004,.07,.076],[.08,0,.066,.074],[.16,.008,.055,.062],[.21,.022,.036,.044],[.23,.025,.01,.012]])
+   B(b,back,0,.036,-.02,.05,.049,.18,round);B(b,lite,0,-.038,.09,.046,.042,.12,round)})
+ u.head=limb(u.body,0,.035,.185,h=>{
+   L(h,c,[0,-.01,-.01],[0,0,.06],.043)
+   stockProfile(h,c,[[.02,0,.02,.025],[.045,.004,.043,.043],[.08,.005,.045,.043],[.115,-.004,.034,.033],[.14,-.012,.023,.023],[.15,-.013,.01,.012]])
+   B(h,dark,0,.006,.112,.034,.02,.026,round)
+   for(const s of [-1,1]){B(h,c,s*.036,.044,.058,.0165,.018,.009,round);B(h,white,s*.037,.049,.0625,.011,.012,.006,round);B(h,white,s*.021,.027,.106,.011,.0065,.012,round);B(h,white,s*.031,-.002,.11,.0085,.0075,.012,round)
+     B(h,'#0c0908',s*.0275,.0125,.1235,.0082);B(h,'#ffffff',s*.0285,.0155,.1305,.0019)}})
+ // The long snout moves by itself and turns up at the end.
+ u.nose=limb(u.head,0,-.011,.135,n=>{stockProfile(n,white,[[-.012,0,.02,.02],[.02,-.001,.018,.0175],[.055,.003,.0135,.013],[.075,.009,.011,.0105],[.079,.01,.002,.002]]);B(n,back,0,.013,.022,.0105,.0065,.036,round);B(n,'#1b1413',0,.0125,.078,.011,.0095,.008,round)})
+ const leg=(s,front)=>{const H0=.2,l=limb(g,s*.047,.2,front?.125:-.14,p=>mammalContour(p,front?back:c,front?[[.045,0,.001,.001],[.02,0,.031,.04],[-.05,.002,.027,.032],[-.1,-.007,.02,.022],[-.165,0,.0155,.0165],[-.182,0,.004,.004]]:[[.045,0,.001,.001],[.02,.004,.036,.052],[-.05,.012,.032,.044],[-.1,-.012,.02,.024],[-.165,-.004,.016,.0165],[-.182,-.004,.004,.004]]))
+   l.userData.foot=limb(l,0,-H0+.022,0,p=>{B(p,dark,0,-.008,.014,.019,.0125,.034,round);for(const i of [-1.5,-.5,.5,1.5]){B(p,dark,i*.0095,-.011,.043-.002*Math.abs(i),.0055,.007,.011,round);L(p,'#cbb99b',[i*.0095,-.009,.05],[i*.0105,-.019,front?.074:.065],.0026,cone)}})
+   return l}
+ u.legs=[leg(-1,true),leg(1,true),leg(-1,false),leg(1,false)]
+ u.tail=limb(u.body,0,.022,-.2,p=>L(p,c,[0,0,.03],[0,0,-.085],.0225));u.curl=[];let q=u.tail
+ for(let i=0;i<5;i++){q=limb(q,0,0,i?-.082:-.08,p=>{const r=.0225-.0023*i;L(p,'#3d2a20',[0,0,.004],[0,0,-.041],r);L(p,i<4?'#a57a52':'#3d2a20',[0,0,-.04],[0,0,-.085],r-.0008);if(i===4)B(p,'#3d2a20',0,0,-.085,.0135,.0135,.02,round)});u.curl.push(q)}
+ u.species='coati';return g}
+// Each way is a rail over the bark: ground, trunk, over the fork, then along the bough. at(s) gives the surface and its normal.
+function coatiWay([dx,dz]){
+ const [x,z,h,R0]=COATI_TRUNK,g0=H(x,z),pts=[],add=(out,y,nx,ny,r)=>pts.push([out,y,nx,ny,r]),gy=o=>H(x+dx*o,z+dz*o)-g0
+ for(const o of [1.5,1.2,.9,.6,.4])add(o,gy(o),0,1,9);add(R0+.07,gy(.24)+.06,.7,.7,.6)
+ for(let y=.2;y<h-.1;y+=.2)add(R0+.03*(1-y/h),y,1,0,R0)
+ add(.13,h+.05,.8,.6,.14);add(.02,h+.13,.3,.95,.11);for(let o=-.15;o>=-1.75;o-=.2)add(o,h+.1+.17*-o+COATI_BOUGH*.2,0,1,COATI_BOUGH)
+ const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))
+ const n=len.length,at=(s,p,nn)=>{s=Math.max(0,Math.min(len[n-1]-.001,s));let i=1;while(len[i]<s)i++;const f=(s-len[i-1])/(len[i]-len[i-1]),a=pts[i-1],b=pts[i],m=k=>a[k]+(b[k]-a[k])*f,o=m(0),nx=m(2),ny=m(3),l=Math.hypot(nx,ny);p.set(x+dx*o,g0+m(1),z+dz*o);nn.set(dx*nx/l,ny/l,dz*nx/l);return m(4)}
+ return {at,len:len[n-1],foot:[x+dx*1.2,z+dz*1.2],start:.3,face:Math.atan2(-dx,-dz),fork:len[n-9],rest:len[n-1]-.55,user:null}}
+function coatiShare(){return {ways:COATI_WAYS.map(coatiWay),trunk:null,all:[],downs:0,ups:0}}
+function coati(C,i){
+ const rnd=(a,b)=>a+Math.random()*(b-a),start=[[249.6,452.6],[246.5,449.5],[246.7,453.9]][i],size=[1.12,1,1.04][i]
+ return actor(()=>coatiActor(start[0],H(...start),start[1],rnd(0,6),size),g=>{
+   const u=g.userData,p=g.position,me={g,p,i,to:null,way:null};C.all.push(me)
+   let mode='root',left=rnd(1,4),goal=null,way=null,s=0,turn=0,v=0,ty=0,ph=rnd(0,1),grip=0,lie=0,nose=0,dig=0,tries=0,gy=p.y,pitch=0,tired=rnd(4,22),chew=0,ln=1,look=0,ear=0,yaw=g.rotation.y
+   const off=new V(),A0=new V(),A1=new V(),N0=new V(),N1=new V(),M0=new V(),NN=new V(),X=new V(),Zv=new V(),m4=new T.Matrix4(),q4=new T.Quaternion(),qt=new T.Quaternion(),UP=new V(0,1,0),tl=[1.3,.1,.1,.1,.1,.1];let tw=0
+   const seg=(ax,az,bx,bz,cx,cz)=>{const L2=(bx-ax)**2+(bz-az)**2,f=L2?Math.max(0,Math.min(1,((cx-ax)*(bx-ax)+(cz-az)*(bz-az))/L2)):0;return Math.hypot(ax+(bx-ax)*f-cx,az+(bz-az)*f-cz)}
+   const clear=(x,z,w)=>{if(!insideBy(x,z,COATI_YARD,.42))return false;for(let j=1;j<=8;j++)if(!insideBy(p.x+(x-p.x)*j/8,p.z+(z-p.z)*j/8,COATI_YARD,.32))return false
+     if(seg(p.x,p.z,x,z,COATI_TRUNK[0],COATI_TRUNK[1])<Math.min(.62,Math.hypot(p.x-COATI_TRUNK[0],p.z-COATI_TRUNK[1])-.02))return false
+     for(let j=0;j<=4;j++){const X0=COATI_LOG[0]+(COATI_LOG[2]-COATI_LOG[0])*j/4,Z0=COATI_LOG[1]+(COATI_LOG[3]-COATI_LOG[1])*j/4;if(seg(p.x,p.z,x,z,X0,Z0)<Math.min(.42,Math.hypot(p.x-X0,p.z-Z0)-.01))return false}
+     for(const W of C.ways)if(W!==w&&Math.hypot(x-W.foot[0],z-W.foot[1])<.85)return false
+     for(const W of C.ways)if(W!==w&&C.trunk&&C.trunk!==me&&seg(p.x,p.z,x,z,...W.foot)<Math.min(.75,Math.hypot(p.x-W.foot[0],p.z-W.foot[1])-.01))return false
+     for(const o of C.all){if(o===me||o.way)continue;const [u0,v0]=o.to||[o.p.x,o.p.z];for(let a=0;a<=6;a++)for(let b=0;b<=6;b++)if(Math.hypot(p.x+(x-p.x)*a/6-o.p.x-(u0-o.p.x)*b/6,p.z+(z-p.z)*a/6-o.p.z-(v0-o.p.z)*b/6)<Math.min(.72,Math.hypot(p.x-o.p.x,p.z-o.p.z)-.01))return false}return true}
+   const wander=()=>{for(let j=0;j<50;j++){const x=rnd(245.5,251),z=rnd(447.5,455.4),d=Math.hypot(x-p.x,z-p.z);if(d>.7&&d<3.6&&clear(x,z,null))return [x,z]}return null}
+   return (A,t,dt)=>{const e=q=>Math.min(1,dt*q);left-=dt;tired-=dt;let speed=0,wantNose=0,wantLie=0,wantDig=0,steer=null,climb=0
+     if(mode==='root'){wantNose=1;wantDig=left>.6&&Math.sin(t*.9+i*2)>.1?1:0
+       if(left<=0){let W=null;if(tired<=0&&!C.trunk){W=C.ways.find(w=>!w.user&&clear(...w.foot,w))}
+         if(W){way=W;W.user=C.trunk=me;goal=W.foot;mode='toTree'}
+         else{goal=wander();if(goal){mode='walk';if(C.trunk===me){C.trunk=null}}else left=rnd(.4,1)}}}
+     else if(mode==='walk'){steer=goal;speed=.42;wantNose=.72;if(Math.hypot(goal[0]-p.x,goal[1]-p.z)<.14){mode='root';left=rnd(1.4,5)}}
+     else if(mode==='toTree'){steer=goal;speed=.55;if(Math.hypot(goal[0]-p.x,goal[1]-p.z)<.1)mode='face'}
+     else if(mode==='face'){if(Math.abs(wrapA(way.face-g.rotation.y))<.05&&v<.05){mode='up';s=way.start;turn=0;me.way=way;way.at(s,A0,N0);off.copy(p).sub(A0);v=0}}
+     else if(mode==='up'){speed=s<way.fork?.42:.34;climb=1;if(s>way.fork+.45&&C.trunk===me){C.trunk=null;C.ups++}if(s>way.rest-.04){mode='rest';left=rnd(14,34)}else speed=Math.min(speed,.08+(way.rest-s)*2)}
+     else if(mode==='rest'){wantLie=1;climb=1;if(left<=0&&!C.trunk&&!C.all.some(o=>o!==me&&!o.way&&(Math.hypot(o.p.x-way.foot[0],o.p.z-way.foot[1])<.8||o.to&&seg(o.p.x,o.p.z,...o.to,...way.foot)<.8))){C.trunk=me;mode='turn'}}
+     else if(mode==='turn'){climb=1;if(lie<.05){turn=Math.min(Math.PI,turn+dt*2);if(turn>=Math.PI)mode='down'}}
+     else if(mode==='down'){climb=1;speed=.3;if(s<=way.start){mode='root';left=.25;C.downs++;tired=rnd(22,55);g.rotation.set(0,Math.atan2(COATI_TRUNK[0]-way.foot[0],COATI_TRUNK[1]-way.foot[1])+Math.PI,0);yaw=g.rotation.y;gy=p.y;pitch=0;way.user=null;me.way=null;way=null;climb=0;ty=0}}
+     const rail=!!me.way
+     if(!rail){
+       if(mode==='face'){const d=wrapA(way.face-g.rotation.y);ty+=(Math.max(-2,Math.min(2,d*4))-ty)*e(8)}
+       else if(steer){const o=wrapA(Math.atan2(steer[0]-p.x,steer[1]-p.z)-yaw),d=Math.hypot(steer[0]-p.x,steer[1]-p.z);ty+=(Math.max(-2.2,Math.min(2.2,o*3.2))-ty)*e(8);speed*=Math.max(0,Math.cos(o))**3;speed=Math.min(speed,.07+d*1.5,.9*d/Math.max(.05,Math.abs(Math.sin(o))))}else ty+=-ty*e(9)
+       yaw+=ty*dt;v+=(speed-v)*e(6);p.x+=Math.sin(yaw)*v*dt;p.z+=Math.cos(yaw)*v*dt
+       const h=H(p.x,p.z),sl=Math.atan2(H(p.x-.14*Math.sin(yaw),p.z-.14*Math.cos(yaw))-H(p.x+.14*Math.sin(yaw),p.z+.14*Math.cos(yaw)),.28);gy+=(h-gy)*e(12);p.y=gy;pitch+=(sl-pitch)*e(6);g.rotation.set(pitch,yaw,0)
+     }else{
+       v+=(speed-v)*e(5);s+=(mode==='down'?-1:1)*v*dt;ty=0
+       const ra=way.at(s-.14*size,A0,N0);way.at(s+.14*size,A1,N1);way.R=way.at(s,M0,NN)
+       Zv.subVectors(A1,A0).normalize();N0.add(N1).add(NN);N0.addScaledVector(Zv,-N0.dot(Zv)).normalize();X.crossVectors(N0,Zv);m4.makeBasis(X,N0,Zv);q4.setFromRotationMatrix(m4);qt.setFromAxisAngle(UP,turn);q4.multiply(qt)
+       A0.add(A1).multiplyScalar(.5);const up=Math.max(0,M0.sub(A0).dot(N0));A0.addScaledVector(N0,up);off.multiplyScalar(1-e(5));p.copy(A0).add(off);g.quaternion.slerp(q4,e(16));yaw=way.face;gy=p.y}
+     me.to=mode==='walk'||mode==='toTree'?goal:null
+     grip+=((climb&&s>way.start+.75?1:0)-grip)*e(5);lie+=Math.max(-dt/.9,Math.min(dt/1.2,wantLie-lie));nose+=(wantNose-nose)*e(4);dig+=(wantDig-dig)*e(6)
+     const K=lie*lie*(3-2*lie),step=Math.min(1,v/.12+Math.abs(ty)*.7+(mode==='turn'&&lie<.05?1:0)),cyc=grip>.5?.3:.34;ph+=Math.max(v*dt/(cyc*size),Math.abs(ty)*dt*.5,mode==='turn'&&lie<.05?dt*1.6:0)
+     const down=rail&&turn>1?1:0,on=grip*(way&&s<way.fork-.1?1:0),R=rail?way.R:9
+     const low=.2-.075*on-.115*K+.006*Math.sin(ph*4*Math.PI)*step,bow=.3*nose*(1-grip);u.body.position.y=low;u.body.rotation.x+=(bow-u.body.rotation.x)*e(9);const b=u.body.rotation.x
+     const cap=(o,k,a,q)=>{const d=(a-o[k])*e(q);o[k]+=Math.max(-14*dt,Math.min(14*dt,d))}
+     u.legs.forEach((l,j)=>{const f=j<2,sd=j%2?1:-1,q=((ph+[.12,.62,0,.5][j])%1+1)%1,air=q>.62,w=(q-.62)/.38,A1=.52*Math.min(1,v/.2+(mode==='turn'?.4:0));let a=(air?Math.cos(Math.PI*w):-1+2*q/.62)*A1,lift=air?Math.sin(Math.PI*w)*.035*step:0
+       if(f&&dig>.02&&!rail){a+=(-.35+.5*Math.sin(t*13+j*Math.PI))*dig*(1-step);lift+=Math.max(0,Math.cos(t*13+j*Math.PI))*.025*dig*(1-step)}
+       // Down headfirst: the hind legs trail and hold on from above.
+       a+=on*(f?-.4:down?.78:.12);a=a*(1-K)+K*(f?-.5:.35)
+       const hip=low-(l.position.z)*Math.sin(b),ca=Math.max(.45,Math.cos(a));l.position.y+=(hip-l.position.y)*e(16)
+       // Spread each leg just far enough that its paw meets the round bark.
+       let z=0,need=hip-lift;if(on>.01&&R<5){let best=9;for(let n=0;n<16;n++){const w=n*.06,x=Math.min(R*.95,.047+.2*Math.sin(w)),y=hip-lift+.012+R-Math.sqrt(R*R-x*x),d=Math.abs(.2*ca*Math.cos(w)-y);if(d<best){best=d;z=w;need=y}}}
+       z=z*on*(1-K)+K*.6;const sc=K>.5?1:Math.max(.62,Math.min(1.12,need/(.2*ca*Math.max(.5,Math.cos(z)))));cap(l.rotation,'x',a,24);cap(l.rotation,'z',sd*z,14);l.scale.y+=(sc-l.scale.y)*e(20)
+       const F=l.userData.foot;F.rotation.x=-l.rotation.x*(1-.7*K);if(!f)cap(F.rotation,'y',on&&down?sd*Math.PI*.94:0,9)})
+     // The nose sweeps through the litter and bends by itself; between times the coati lifts its head and looks round.
+     if((ln-=dt)<=0){ln=rnd(.8,2.6);look=rnd(-.8,.8)}
+     const sweep=Math.sin(t*2.6+i*2),hx=nose*(1.0-.55*b)+on*(down?-.55:-.25)+(1-nose)*(1-on)*-.05+.3*K+(dig>.4?.05*Math.sin(t*13):0),hy=nose*.32*sweep+(1-nose)*look*(climb&&mode!=='rest'?.4:.8);cap(u.head.rotation,'x',hx,8);cap(u.head.rotation,'y',hy,7)
+     u.nose.rotation.set(-.35*nose+.16*Math.sin(t*9.1+i)*(.4+nose),.4*nose*Math.sin(t*5.3+i),0)
+     // Tail straight up on the ground, away from the bark on the trunk, and hanging off the side of the bough at rest.
+     const sway=.1*Math.sin(t*1.7+i),T0=K>.4?[-.1,-.45,-.5,-.35,-.15,.1]:on?[.35,.1,.05,-.05,-.1,-.12]:rail&&s>way.fork-.1?[.35,-.1,.1,.15,.2,.2]:[1.28-b,.06,.02,-.04,.16,.34];T0.forEach((a,n)=>tl[n]+=(a+sway*.25-tl[n])*e(5));tw+=((K>.4?(i%2?1.15:-1.15):0)-tw)*e(4);u.tail.rotation.set(tl[0],tw,sway*(1-K));u.curl.forEach((l,n)=>l.rotation.x=tl[n+1])
+     u.mode=mode;u.s=s;u.lie=K;u.nosing=nose;u.on=on;u.down=down}})}
+function coatiYard(){
+ const Y=COATI_YARD,first=!coatiYard.built,[x,z,h,R]=COATI_TRUNK,y=H(x,z),wood='#8a6f52',bark='#6a5442'
+ wildWoodsDome(Y,89.7,[248.2,90.9,451.5],[5,6,7,8],first,.5);coatiYard.built=true
+ // The trunk flares at its foot and splits into two boughs, cut short at the ends.
+ for(let i=0;i<8;i++){const a=i/8,b=(i+1)/8,r=R+.03*(1-a);L(scene,i%2?bark:'#715a47',[x,y-.1+(h+.1)*a,z],[x,y-.1+(h+.1)*b+.01,z],r)}
+ for(let k=0;k<7;k++){const a=k*.9+.35,d=[Math.sin(a),Math.cos(a)];if(COATI_WAYS.some(w=>w[0]*d[0]+w[1]*d[1]>.8))continue;L(scene,bark,[x+d[0]*.12,y+.3,z+d[1]*.12],[x+d[0]*.36,y-.06,z+d[1]*.36],.06)}
+ for(const [dx,dz] of COATI_WAYS){const q=o=>[x-dx*o,y+h+.03+.17*o,z-dz*o];for(let i=0;i<7;i++)L(scene,i%2?wood:'#80674c',q(i*.27),q((i+1)*.27+.01),COATI_BOUGH)
+   const E=q(1.9);for(const s of [-1,1])L(scene,wood,E,[E[0]-dx*.4+s*dz*.3,E[1]+.3,E[2]-dz*.4-s*dx*.3],.034)}
+ B(scene,bark,x,y+h+.01,z,.165,.11,.165,round)
+ for(let k=0;k<26;k++){const a=k*2.4,b=.1+(h-.2)*((k*7%26)/26),r=R+.03*(1-b/h);const m=B(scene,'#57432f',x+r*Math.sin(a),y+b,z+r*Math.cos(a),.012,.1+.05*(k%3),.012);m.rotation.y=a}
+ // A rotting log, and leaves to root through.
+ const [lx,lz,mx,mz]=COATI_LOG;for(let i=0;i<5;i++){const q=f=>[lx+(mx-lx)*f,H(lx+(mx-lx)*f,lz+(mz-lz)*f)+.11,lz+(mz-lz)*f];L(scene,i%2?'#6b5238':'#5d4732',q(i/5),q((i+1)/5),.14)}
+ const h2=(a,b)=>Math.abs(Math.sin(a*12.9898+b*78.233)*43758.5453)%1
+ for(let i=0;i<260;i++){const X=245.4+5.8*h2(i,1.9),Z=447.4+8.1*h2(i,5.3);if(!insideBy(X,Z,Y,.3))continue;const m=B(scene,['#8d6a3f','#a5824f','#6f5433','#b3925c'][i%4],X,H(X,Z)+.018+.012*(i%3),Z,.015+.012*h2(i,2),.004,.026+.018*h2(i,3),round);m.rotation.set(.3*Math.sin(i*3),i*2.4,.3*Math.cos(i*5))}
+ for(const [X,Z] of [[250.4,452.2],[246.3,448.3],[249.6,448.1]])for(let k=0;k<13;k++){const a=k*2.4+X,r=.12+.26*((k*5%13)/13),yy=H(X,Z);L(scene,['#5f8a3e','#4c7736','#7a9a4c'][k%3],[X,yy-.03,Z],[X+r*Math.cos(a),yy+.2+.32*((k*7%13)/13),Z+r*Math.sin(a)],.02,cone)}
+ const C=coatiShare();for(let i=0;i<3;i++)coati(C,i)
+}
+AREA_HOOKS.push([248,451.5,coatiYard])

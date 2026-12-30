@@ -285,6 +285,20 @@
     ]
   },
   {
+    "habitat": "Basecamp Wild Woods coatis",
+    "species": "Coati",
+    "variants": [
+      "Coati"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/curious-coatis",
+    "date": "2019-08-13",
+    "notes": "The article describes coatis coming down trees headfirst on reversed ankles, tails held erect, and rooting in leaf litter; it covers the Safari Park's coatis. A 2021 story and the Basecamp page place coatis in Wild Woods; the exact spot and the species are estimates.",
+    "tests": [
+      "zoo-coati.cjs"
+    ]
+  },
+  {
     "habitat": "Monkey Trail colobus habitat",
     "species": "Northern black-crested mangabey",
     "variants": [

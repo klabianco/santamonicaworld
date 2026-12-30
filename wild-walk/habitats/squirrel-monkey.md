@@ -24,6 +24,6 @@ clings while the feeder swings and turns, fishes food out of a hole with one han
   a play deck there. The glass on the path side, the branches' layout and the planting are guesses.
 - Colors follow the species: white mask, black cap and muzzle, golden arms, black tail tip.
 
-Not built: the coatis next door and the climbable oak.
+The coatis next door are in coati.md. Not built: the climbable oak.
 
 Test: tests/zoo-squirrel-monkey.cjs

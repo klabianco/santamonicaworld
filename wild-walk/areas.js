@@ -1110,6 +1110,7 @@ function parkerAviary([p]){
  motmotBank(-12,277,.5,-13.1,277.7)
  rockLek(-7.5,H(-7.5,278.15)+1.6,278.15)
  toucanPair(-16.2,H(-16.2,277.3)+2.05,277.3)
+ oropendolaColony(-19.1,276.3)
  capuchinCall(-2,H(-2,278.2)+1.55,278.2)
 }
 

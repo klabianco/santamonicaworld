@@ -2704,6 +2704,72 @@ function rockLek(x,y,z){
      const w=t*.75+ph,q=Math.tanh(5*Math.sin(w)),busy=st.mode==='frenzy';hx+=((busy?.5:.15)-hx)*Math.min(1,dt*5);hy+=(.55*q-hy)*Math.min(1,dt*7);u.head.rotation.set(hx-.05,hy,.12*q,'YXZ');u.body.rotation.x=.1+(busy?.2:0)*Math.min(1,hx*2);u.jaw.rotation.x=0;u.near=st.near;u.p=p}}
  const birds=[0,1].map(i=>actor(()=>rockCockActor(x+HOME[i],y,z,YAW[i],false),male(i)));birds.push(actor(()=>rockCockActor(...at(.15),.35,true),hen));return birds
 }
+// Crested oropendolas in Parker Aviary weave long hanging nests. One female strips bark from the trunk and works it into an
+// unfinished bag; another drops into a finished one, which swings while she is inside. Sources and guesses: habitats/oropendola.md.
+function oropendolaActor(x,y,z,a){
+ // The origin is at the feet. The body leans from the hips.
+ const g=group(scene,x,y,z,a),u=g.userData,bk='#1d1917',br='#2b221d',ch='#6a2a17',ye='#e6c52c',iv='#efe3ba',lg='#23262b'
+ u.legs=limb(g,0,0,0,p=>{for(const s of [-1,1]){L(p,bk,[s*.02,.08,-.002],[s*.021,.045,.002],.012);L(p,lg,[s*.021,.05,.002],[s*.022,.008,.004],.005);for(const k of [-1,0,1])L(p,lg,[s*.022,.007,.004],[s*.022+k*.01,.003,.032],.0038);L(p,lg,[s*.022,.007,.004],[s*.022,.001,-.018],.004)}})
+ u.body=limb(g,0,.07,0,p=>{B(p,bk,0,.036,0,.043,.045,.082,round).rotation.x=-.5;B(p,bk,0,.075,.05,.033,.04,.036,round);B(p,ch,0,.006,-.066,.03,.026,.045,round).rotation.x=-.45
+   B(p,bk,0,-.016,-.135,.013,.006,.075,round).rotation.x=-.32;for(const s of [-1,1]){B(p,ye,s*.014,-.021,-.133,.013,.005,.08,round).rotation.set(-.32,s*.05,0)}})
+ u.fold=limb(u.body,0,0,0,p=>{for(const s of [-1,1]){B(p,br,s*.039,.034,-.034,.011,.03,.078,round).rotation.x=-.42;for(let i=0;i<3;i++)L(p,'#3b302a',[s*.049,.034-.011*i,-.02],[s*.034,-.006-.006*i,-.108],.003)}})
+ u.head=limb(u.body,0,.112,.066,h=>{B(h,bk,0,.004,.004,.022,.0225,.028,round);L(h,iv,[0,.004,.018],[0,-.005,.078],.0135,cone);B(h,iv,0,.013,.022,.009,.009,.013,round);for(const k of [0,1])L(h,bk,[0,.02,-.012],[.004-.008*k,.031,-.042-.008*k],.0022,cone)
+   for(const s of [-1,1]){B(h,'#5f9fe6',s*.0203,.008,.012,.0036,.0056,.0056,round);B(h,'#0b0a0a',s*.0226,.008,.0125,.0026)}})
+ u.strip=limb(u.head,0,-.004,.07,h=>{L(h,'#a88a55',[-.004,0,0],[-.05,-.06,.006],.0026);L(h,'#a88a55',[-.05,-.06,.006],[-.035,-.17,0],.0026);L(h,'#a88a55',[.004,0,0],[.045,-.045,-.006],.0026);L(h,'#a88a55',[.045,-.045,-.006],[.06,-.14,0],.0022)});u.strip.visible=false
+ u.wings=[-1,1].map(s=>limb(u.body,s*.03,.06,0,p=>{B(p,br,s*.07,0,-.012,.07,.006,.04,round);for(let i=0;i<6;i++)B(p,i%2?bk:br,s*(.13-.005*(i-1)**2),-.001,-.056+.015*i,.052,.004,.01,round).rotation.y=s*.3}))
+ u.open=on=>{u.fold.visible=!on;u.wings.forEach(w=>w.visible=on)};u.open(false);u.species='Crested oropendola';return g}
+// A nest hangs from the origin by a strap on its back rim; the mouth is at the top. An unfinished one stops short, open below.
+const ORO_BAG=[[-.17,.08,.078],[-.3,.076,.07],[-.48,.066,.078],[-.66,.056,.108],[-.82,.05,.136],[-.95,.048,.134],[-1.05,.046,.094],[-1.1,.045,.03]]
+function oropendolaNest(p,done,tone=0){
+ const c=[['#86703f','#6b5630','#a48c55'],['#75603a','#594828','#94804f']][tone],rows=done?ORO_BAG:ORO_BAG.slice(0,3),low=rows[rows.length-1][0]
+ const at=(q,y,k=1.03)=>{let i=0;while(i<rows.length-2&&y<rows[i+1][0])i++;const a=rows[i],b=rows[i+1],f=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0]))),m=j=>a[j]+(b[j]-a[j])*f;return [m(2)*k*Math.sin(q),y,m(1)+m(2)*k*Math.cos(q)]}
+ hoofHide(p,[[-.169,.08,.0,.0,'#17120b'],[-.17,.08,.07,.07,'#17120b'],...rows.map(r=>[r[0],r[1],r[2],r[2],c[1]]),[low-.004,rows[rows.length-1][1],0,0,done?c[1]:'#17120b']])
+ add(p,new T.TorusGeometry(1,.13,6,18).rotateX(Math.PI/2),c[2],0,-.168,.08,.078,.078,.078)
+ for(let i=0;i<9;i++){const q=Math.PI+(i-4)*.22;L(p,c[i%3],[.008*(i%3-1),.012,0],at(q,-.18),.0055)}
+ B(p,c[0],0,.012,0,.03,.022,.03,round)
+ // Two sets of strands spiral opposite ways down the bag; short ends work loose here and there.
+ const top=-.172,end=low+.006,N=done?13:6;for(let i=0;i<26;i++){const w=i%2?1:-1,q0=i*.4833+.09*Math.sin(i*5),turn=(done?2.6:1.3)+.3*Math.sin(i*3);let A=at(q0,top,1.05);for(let j=1;j<=N;j++){const f=j/N,E=at(q0+w*turn*f+.05*Math.sin(i+j*2.3),top+(end-top)*f,1.05);L(p,c[(i+(j>>2))%3],A,E,.0042);A=E}}
+ for(let i=0;i<(done?16:8);i++){const q=i*2.4,y=-.22+(low+.3)*((i*7%16)/16),s0=at(q,y,1.04),e0=at(q+.25,y-.05,1.18);L(p,c[2],s0,e0,.0026)}
+ for(let i=0;i<(done?16:26);i++){const q=i*2.4,y=done?-.75-.02*i:low+.01,s=at(q,Math.max(low+.02,y)),l=done?.05:.07+.035*(i%4);L(p,c[i%3],s,[s[0]*1.12+.014*Math.cos(i),s[1]-l,s[2]+.012*Math.sin(i*1.7)],.0024)}}
+function oropendolaColony(x,z){
+ const y=H(x,z),bark='#75644e',up=(a,b,c)=>[x+a,y+b,z+c],rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)}
+ L(scene,bark,up(0,-.2,0),up(.04,3.1,0),.092);L(scene,bark,up(.04,3.05,0),up(.1,5.1,.04),.084);L(scene,bark,up(.1,5.05,.04),up(.05,6.7,-.1),.05)
+ // Each limb: start on the trunk, its high point, and the tip a nest hangs from.
+ const ARMS=[[[.09,4.75,.03],[.42,5.2,.8],[.75,4.75,1.5]],[[.08,4.6,.03],[-.15,5.1,.9],[-.38,4.7,1.65]],[[.1,4.95,.04],[.85,5.45,.35],[1.5,4.95,.65]],[[.09,4.9,.02],[-.55,5.45,.4],[-1.05,5,.85]],[[.08,5.2,0],[.45,5.75,-.35],[.8,5.4,-.75]]]
+ ARMS.forEach(([a,b,c],k)=>{L(scene,bark,up(...a),up(...b),.034);L(scene,bark,up(...b),up(...c),.021)
+   for(let i=0;i<7;i++){const q=.12+.13*i,P=b.map((v,j)=>v+(c[j]-v)*q),w=i*2.4+k,E=[P[0]+.3*Math.cos(w),P[1]+.16+.05*(i%2),P[2]+.3*Math.sin(w)];L(scene,bark,up(...P),up(...E),.006)
+     for(let m=0;m<4;m++){const r=w+(m-1.5)*.8;B(scene,['#4f8a3c','#5f9b46','#3f7534'][(i+m+k)%3],...up(E[0]+.09*Math.cos(r),E[1]-.03+.02*(m%2),E[2]+.09*Math.sin(r)),.085,.004,.024,round).rotation.set(0,-r,-.35)}}})
+ for(let i=0;i<34;i++){const q=i*2.4,r=.9*Math.sqrt((i+.5)/34),P=[.05+r*Math.cos(q),6.5+.35*Math.sin(i*1.7)-.3*r,-.1+r*Math.sin(q)];if(i%3===0)L(scene,bark,up(.06,6.1,-.06),up(...P),.012);for(let m=0;m<4;m++){const w=q+m*1.6;B(scene,['#4f8a3c','#5f9b46','#3f7534','#6ba850'][(i+m)%4],...up(P[0]+.1*Math.cos(w),P[1]-.02*m,P[2]+.1*Math.sin(w)),.11,.004,.032,round).rotation.set(0,-w,-.3)}}
+ const FACE=[1.07,1.35,.5,-.6,2.2],nests=ARMS.map((a,k)=>{const n=limb(scene,...up(...a[2]),p=>oropendolaNest(p,k!==1,k%2));n.rotation.order='YXZ';n.rotation.y=FACE[k];return n}),sw=nests.map(()=>[0,0])
+ for(let i=0;i<9;i++)L(scene,i%2?'#a88a55':'#8d7447',up(.145+.012*(i%3),3.75-.05*i,.05-.02*(i%4)),up(.165+.02*(i%2),3.55-.06*i,.06-.02*(i%4)),.005)
+ // Feet positions, as [nest, local point] or a fixed point, then which way she faces and how far she tips.
+ const SPOT={weave:[1,[0,-.44,.15]],mouth:[0,[0,-.165,.165]],bark:up(.155,3.42,.02),limb:up(.85,5.485,.35)},YAW={weave:FACE[1]+Math.PI,mouth:FACE[0]+Math.PI,bark:-1.57,limb:.7},TIP={weave:-.52,mouth:-.35,bark:-.7,limb:-.05},D=new V(),v=new V()
+ const spot=(m,o)=>{const s=SPOT[m];if(s.length===2)return o.set(...s[1]).applyEuler(nests[s[0]].rotation).add(nests[s[0]].position);return o.set(...s)}
+ const bird=(home,away)=>g=>{const u=g.userData,A=new V(),from=new V();let mode=away,next=null,k=0,left=rnd(1,4),len=1,ry=YAW[away],rx=TIP[away],flap=0,ph=0,hx=0,hy=0,bx=0,strip=0,inside=0,aim=0,aw=0;spot(away,A)
+   const go=m=>{next=m;k=0;from.copy(A);len=Math.max(.4,from.distanceTo(spot(m,D)))}
+   return (a,t,dt)=>{k+=dt;const h=habitatClock().hour,day=h>6.5&&h<18;let HX=0,HY=0,BX=0,f=8,S=strip
+     if(home==='weave')nests.forEach((n,i)=>{const w=sw[i];w[1]+=(-w[0]*9-w[1]*.9)*dt;w[0]+=w[1]*dt;n.rotation.x=w[0]+.014*Math.sin(t*1.15+i*1.9);n.rotation.z=.4*w[0]+.012*Math.sin(t*.9+i)})
+     if(next){const q=Math.min(1,k/(.3+len/2.4)),s=sm(q);spot(next,D);A.lerpVectors(from,D,s);A.y+=.16*Math.sin(Math.PI*q)*Math.min(1,len);const ty=q<.72?Math.atan2(D.x-from.x,D.z-from.z):YAW[next],o=wrapA(ty-ry);ry+=Math.max(-7*dt,Math.min(7*dt,o*Math.min(1,dt*9)));rx+=((q<.72?.2:TIP[next])-rx)*Math.min(1,dt*7);flap=1
+       if(q===1){mode=next;next=null;k=0;const s=SPOT[mode];if(s.length===2)sw[s[0]][1]+=.35;left=mode==='weave'?rnd(16,28):mode==='bark'?rnd(5,8):mode==='mouth'?rnd(1.5,3):rnd(8,18)}}
+     else{flap=0;spot(mode,A);ry+=wrapA(YAW[mode]-ry)*Math.min(1,dt*8);rx+=(TIP[mode]-rx)*Math.min(1,dt*6)
+       if((aw-=dt)<=0){aw=rnd(.6,2.2);aim=rnd(-.9,.9)}
+       if(mode==='weave'){
+         // Push the end in, reach round, draw it through and pull it tight.
+         const c=(k%2.8)/2.8,n=Math.floor(k/2.8),side=n%2?1:-1;S=Math.max(0,1-k/(left*.8));if(c<.22){BX=.3;HX=.35;HY=.15*side}else if(c<.5){BX=.26;HX=.15+.12*Math.sin(k*16);HY=.55*side}else if(c<.78){BX=-.16;HX=-.3;HY=.25*side;if(c<.55)sw[1][1]-=.5*dt}else{HX=.1;HY=-.3*side}
+         if(k>left)go(away)}
+       else if(mode==='bark'){const c=(k%1.7)/1.7;if(c<.35){BX=.25;HX=.3+.1*Math.sin(k*19)}else if(c<.75){BX=-.2;HX=-.35;HY=.3}S=k>left*.55?1:0;if(k>left&&day)go(home)}
+       else if(mode==='limb'){HY=aim;HX=.1;if(k>left&&day)go(home)}
+       else if(mode==='mouth'){
+         // In over the rim, down the neck, a spell inside, then back out the way she came.
+         if(!inside){HX=.25;HY=.4*aim;if(k>left){inside=1;k=0;left=rnd(14,26);}}
+         else if(inside===1){const p=sm(k/1.1),d=sm((k-.9)/1.3);A.copy(v.set(0,-.165+.05*Math.sin(Math.PI*p)-.56*d,.165+.07*Math.sin(Math.PI*p)+.004*p-.022*d).applyEuler(nests[0].rotation)).add(nests[0].position);rx=TIP.mouth+(1.5-TIP.mouth)*p;BX=.7*p;if(k>2.4){sw[0][1]+=dt*(.3*Math.sin(k*3.6)+.6*Math.sin(k*1.3)*(Math.sin(k*.7)>.2?1:0));u.hid=true}if(k>left){inside=2;k=0;u.hid=false}}
+         else if(inside===2){const d=1-sm(k/1.2),p=1-sm((k-1)/1);A.copy(v.set(0,-.165+.05*Math.sin(Math.PI*p)-.56*d,.165+.07*Math.sin(Math.PI*p)+.004*p-.022*d).applyEuler(nests[0].rotation)).add(nests[0].position);rx=TIP.mouth+(1.5-TIP.mouth)*p;BX=.7*p;if(k>2.1){inside=3;k=0;left=rnd(1.5,3.5)}}
+         else{HY=aim;if(k>left){inside=0;go(away)}}}
+       else if(k>left)go(home)}
+     const e=Math.min(1,dt*f);hx+=(HX-hx)*e;hy+=(HY-hy)*e;bx+=(BX-bx)*e;strip=S;u.open(!!next);u.legs.visible=!(inside===1&&k>1.05)&&!(inside===2&&k<1.1);u.strip.visible=strip>.05;u.strip.scale.setScalar(.35+.65*strip)
+     ph+=dt*8*6.2832*(flap?1:0);u.wings.forEach((w,i)=>{const s=i?1:-1;w.rotation.set(0,0,s*(.2+.85*Math.sin(ph)))});u.body.rotation.x=bx;u.head.rotation.set(hx-rx*.35*(inside===1||inside===2?0:1),hy,0,'YXZ');g.rotation.set(rx,ry,0);g.position.copy(A);u.mode=next?'fly':mode;u.inside=inside;u.carry=strip;u.nests=nests;u.sway=sw}}
+ return [actor(()=>oropendolaActor(...SPOT.bark,YAW.bark),bird('weave','bark')),actor(()=>oropendolaActor(...SPOT.limb,YAW.limb),bird('mouth','limb'))]
+}
 // Two capuchinbirds in Parker Aviary: each breathes in, leans back and "moos" with the cowl fluffed out round its bare blue
 // face, one answering the other. The world has no sound yet, so only the posture shows. Sources and guesses: habitats/capuchinbird.md.
 function capuchinActor(x,y,z,a){

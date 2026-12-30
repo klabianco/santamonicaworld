@@ -484,6 +484,20 @@
   },
   {
     "habitat": "Lost Forest · Parker Aviary",
+    "species": "Crested oropendola",
+    "variants": [
+      "Crested oropendola"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/park-it-at-parker",
+    "date": "2018-10-22",
+    "notes": "The Zoo says the oropendolas in this aviary weave hanging nests. Nest size and materials are from species accounts; the tree, the number of nests and the timing are estimates.",
+    "tests": [
+      "zoo-oropendola.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
     "species": "Blue-and-yellow macaw",
     "variants": [
       "Aviary macaw perched",

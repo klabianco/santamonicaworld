@@ -342,11 +342,17 @@ for(const side of [-1,1])for(const drop of [-.2,0,.15]){
  Object.assign(ctx,{SWAMP_YARD:[],nearest:()=>({X:7,Z:0}),trunkGap:()=>9,actor:(build,brain)=>{const g=build();pair.push({g,step:brain(g),seed:1})}})
  ctx.otterPair({x:0,z:0,r:3.8,y:.05})
  assert.equal(pair.length,2)
- const last=pair.map(o=>o.g.position.clone()),down=[0,0];let dives=0,land=0,lying=0
+ const last=pair.map(o=>o.g.position.clone()),down=[0,0],toys=[null,null];let dives=0,land=0,lying=0,tosses=0,up=0,high=0,paw=0,face=9,plop=0,spins=0
  for(let n=0,t=0;n<60*600;n++){
    t+=1/60;for(const o of pair)o.step(o,t,1/60)
    pair.forEach((o,i)=>{
-     const p=o.g.position,e=Math.hypot(p.x/3.8,p.z/2.85)
+     const p=o.g.position,e=Math.hypot(p.x/3.8,p.z/2.85),u=o.g.userData
+     // On its back with a stick: tossed clear of the water, caught again in both paws, and the last one thrown in.
+     if(u.toy&&!toys[i])tosses++;if(u.toy&&u.toy.up>.99){up=Math.max(up,Math.abs(Math.abs(u.roll)-Math.PI));high=Math.max(high,u.high)
+       if(!u.toy.fly&&!u.toy.from&&n%9===0){o.g.updateWorldMatrix(true,true);for(const l of u.legs.slice(0,2))paw=Math.max(paw,u.stick.getWorldPosition(new T.Vector3()).distanceTo(l.localToWorld(new T.Vector3(0,-.104,.022))));face=Math.min(face,u.head.localToWorld(new T.Vector3(0,0,.1)).y)}
+       if(u.toy.wet)plop++}
+     if(u.toy)assert(e<1,'toy on dry land');if(!u.toy&&Math.abs(u.roll)>3&&Math.abs(u.roll)<3.3)spins++;if(!u.toy)assert(!u.stick.visible)
+     toys[i]=u.toy
      assert(Number.isFinite(p.x+p.y+p.z)&&p.distanceTo(last[i])<.07,'otter jumped '+p.distanceTo(last[i]));last[i].copy(p)
      assert(e<1.6,'otter left the pool side')
      if(e<.8&&p.y<-.3){if(!down[i]++)dives++;assert(down[i]<20*60,'dive too long')}else down[i]=0
@@ -354,6 +360,8 @@ for(const side of [-1,1])for(const drop of [-.2,0,.15]){
      if(o.g.userData.legs[0].position.y<.07)lying++
    })
  }
+ console.log('otter play',{tosses,up,high,paw,face,plop,spins})
+ assert(tosses>=4&&plop>0&&spins>5,'otters toss and twirl');assert(up<.035);within('toss height',high,.3,.65);within('stick in the paws',paw,0,.1);within('face over the water',face,.05,.3)
  assert(dives>10&&land>600&&lying>600,'otter activities '+[dives,land,lying])
  // An otter leaves the water to greet a monkey: up on its hind legs, noses close but not through each other, then back.
  pair.length=0

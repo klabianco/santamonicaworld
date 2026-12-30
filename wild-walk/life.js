@@ -7216,7 +7216,7 @@ function otterPair(pool){
    const a=i*Math.PI/24,x=cx+Math.cos(a)*r*1.24,z=cz+Math.sin(a)*(r*.75+r*.24)
    if(insideBy(x,z,SWAMP_YARD,.7)&&Math.abs(H(x,z)-top)<.2&&trunkGap(x,z)>.35)banks.push([x,z])
  }
- const near=nearest(cx,cz);banks.sort((p,q)=>Math.hypot(p[0]-near.X,p[1]-near.Z)-Math.hypot(q[0]-near.X,q[1]-near.Z))
+ const near=nearest(cx,cz),near0=[near.X,near.Z];banks.sort((p,q)=>Math.hypot(p[0]-near.X,p[1]-near.Z)-Math.hypot(q[0]-near.X,q[1]-near.Z))
  const water=()=>{const a=Math.random()*6.283,d=Math.sqrt(Math.random())*.86;return [cx+Math.cos(a)*rx*d,cz+Math.sin(a)*rz*d]}
  const all=[],play={kind:'swim',left:14+Math.random()*10,lead:0,cool:0}
  const next=dt=>{
@@ -7236,6 +7236,7 @@ function otterPair(pool){
  const visit=o=>{
    const M=(pool.troop||[]).filter(m=>m.mode==='ground'&&!m.gr&&!m.meet&&m.g.userData.gm&&m.g.userData.gm!=='walk')
      .sort((u,v)=>Math.hypot(u.g.position.x-near.X,u.g.position.z-near.Z)-Math.hypot(v.g.position.x-near.X,v.g.position.z-near.Z))
+   if(o.toy||o.twirl>0)return false
    for(const m of M){const q=m.g.position;if(m.floor(q.x,q.z)!==H(q.x,q.z))continue
      const b=banks.slice().sort((u,v)=>Math.hypot(u[0]-q.x,u[1]-q.z)-Math.hypot(v[0]-q.x,v[1]-q.z))[0];if(!b)return
      const d=Math.hypot(b[0]-q.x,b[1]-q.z);if(d<1.6||d>11||!open(b,[q.x,q.z]))continue
@@ -7243,13 +7244,17 @@ function otterPair(pool){
      o.greet={m,b,meet:[q.x+n[0]*.76,q.z+n[1]*.76],ph:'bank',k:0,go:0};m.meet={at:[o.g.position.x,o.g.position.z],k:0,done:false};o.dive=0;o.hold=0;o.to=null;return true}
    return false}
  for(let i=0;i<2;i++)actor(()=>{const [x,z]=water();return otterActor(x,top-.16,z)},g=>{
-   const u=g.userData,o={g,to:null,v:0,vy:0,ph:Math.random()*6,dive:0,air:3+Math.random()*5,hold:0,lie:0,pitch:0,land:0};all[i]=o
+   const u=g.userData,o={g,to:null,v:0,vy:0,ph:Math.random()*6,dive:0,air:3+Math.random()*5,hold:0,lie:0,pitch:0,land:0,toy:null,due:12+i*30+Math.random()*12,twirl:0,spin:6+Math.random()*10};all[i]=o
+   // Something to play with: a short piece of stick.
+   const flat=new T.Quaternion().setFromAxisAngle(new V(1,0,0),-Math.PI/2),stick=u.stick=limb(g,0,0,0,p=>{L(p,'#b98f5f',[-.085,0,0],[.085,.006,0],.0135);L(p,'#8f6a43',[-.03,0,0],[-.05,.03,.012],.007);B(p,'#dcc198',.085,.006,0,.006,.013,.013,round)});stick.visible=false
+   const side=()=>{const d=Math.hypot(near0[0]-cx,near0[1]-cz);return [cx+(near0[0]-cx)/d*rx*.6,cz+(near0[1]-cz)/d*rz*.6]}
    return (a,t,dt)=>{
      if(i===0){next(dt);if((greet-=dt)<=0){if(play.kind==='tag'||!all.every(Boolean))greet=4;else{const w=Math.random()<.5?0:1;greet=visit(all[w])?70+Math.random()*90:3}}}
      // Undo the shift that stood it on its hind feet in the last frame.
      if(o.up){g.position.x-=o.up[0];g.position.y-=o.up[1];g.position.z-=o.up[2];o.up=null}
      const p=g.position,mate=all[1-i],tag=play.kind==='tag',lead=play.lead===i
      let speed=.6,near=.35
+     if(o.toy){play.kind='swim';play.left=Math.max(play.left,3);o.hold=.5;o.dive=0;o.air=Math.max(o.air,1.5)}
      const inWater=wet(p.x,p.z)
      if(play.kind==='rest'){o.to=o.bed;speed=.9;near=.12;o.dive=0}
      else if(tag){
@@ -7290,9 +7295,10 @@ function otterPair(pool){
      const swim=wet(p.x,p.z)
      // Dives last a few seconds, well under the 20 seconds these otters manage.
      if(swim&&play.kind!=='rest'&&Math.hypot((p.x-cx)/rx,(p.z-cz)/rz)<.88){
-       if(o.dive>0){o.dive-=dt;if(o.dive<=0)o.air=(tag?1.2:4)+Math.random()*(tag?2:7)}
-       else if(!(o.hold>0)&&(o.air-=dt)<=0){o.dive=tag?1+Math.random()*1.4:3+Math.random()*6;o.vy=.85}
+       if(o.dive>0){o.dive-=dt;if(o.dive<=0&&o.fetch){o.fetch=false;if(play.kind==='swim'&&!G){o.toy={k:0,n:3+Math.floor(Math.random()*3),q:0,s:Math.random()<.5?-1:1};o.due=45+Math.random()*50;o.to=null}}if(o.dive<=0)o.air=(tag?1.2:4)+Math.random()*(tag?2:7)}
+       else if(!(o.hold>0)&&(o.air-=dt)<=0){o.dive=tag?1+Math.random()*1.4:3+Math.random()*6;o.vy=.85;if(!tag&&!G&&o.due<=0&&!all.some(q=>q.toy||q.fetch)){o.fetch=true;o.to=side();o.dive=3+Math.random()*2}}
      }else o.dive=0
+     o.due-=dt;if(!swim)o.fetch=false
      o.land+=((swim?0:1)-o.land)*Math.min(1,dt*7)
      if(swim){
        const goal=top-.16-(o.dive>0?.42:0)+(o.dive>0?0:.012*Math.sin(t*2.2+i*2))
@@ -7302,7 +7308,7 @@ function otterPair(pool){
        const goal=Math.hypot((p.x-cx)/r,(p.z-cz)/(r*.75))<1.16?Math.max(H(p.x,p.z),top-.03):H(p.x,p.z)
        o.vy=0;p.y+=Math.max(-2.4*dt,Math.min(2.4*dt,(goal-p.y)*Math.min(1,dt*13)))
      }
-     const tread=swim&&o.hold>0&&o.dive<=0?1:0,fx=Math.sin(g.rotation.y)*.3,fz=Math.cos(g.rotation.y)*.3
+     const tread=swim&&o.hold>0&&o.dive<=0&&!o.toy?1:0,fx=Math.sin(g.rotation.y)*.3,fz=Math.cos(g.rotation.y)*.3
      const rim=(x,z)=>Math.hypot((x-cx)/r,(z-cz)/(r*.75))<1.1?Math.max(H(x,z),top-.03):H(x,z)
      const nose=swim?-Math.atan2(o.vy,Math.max(.7,o.v))-.1-.75*tread:-Math.atan2(rim(p.x+fx,p.z+fz)-rim(p.x-fx,p.z-fz),.6)
      o.pitch+=(nose-o.pitch)*Math.min(1,dt*(tread?3:10));g.rotation.x=o.pitch
@@ -7330,7 +7336,28 @@ function otterPair(pool){
        u.tail[0].rotation.x=th*.95-.18*(1-up);u.tail[1].rotation.x=u.tail[2].rotation.x=.04
        u.legs.forEach((l,j)=>l.rotation.x=j<2?-.45*up+.1*Math.sin(t*3+j)*up:th)
      }
-     const s=u.ring;s.visible=swim&&!(o.dive>.0)&&p.y>top-.24
+     // Over on its back to toss a stick and catch it in its forepaws, or a full twirl on the move.
+     let roll=0;const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+     if(o.toy){const Y=o.toy,all_=.9+Y.n*1.7-.25;Y.k+=dt;const up=sm(Y.k/.9)*(1-sm((Y.k-all_)/.9));roll=Math.PI*Y.s*(Y.k<all_?up:2-up)
+       g.rotation.y+=.1*dt*up;g.rotation.x=o.pitch-.2*up;const c=(Y.k-.9)/1.7,n=Math.floor(c),f=(c-n)*1.7,fly=c>=0&&n<Y.n&&f>.75&&f<1.33?(f-.75)/.58:0,reach=c>=0&&n<Y.n?sm((f-.55)/.2)*(1-sm((f-1.36)/.25)):0,dip=c>=0&&n<Y.n?sm((f-.3)/.25)*(1-sm((f-.6)/.13)):0
+       u.legs.forEach((l,j)=>{const e=j%2?1:-1;if(j<2){l.rotation.x+=((-.38+.25*reach-.12*dip)-l.rotation.x)*up;l.rotation.z=-e*.42*up*(1-.2*reach);l.position.y=.115-.012*reach+.02*dip}else l.rotation.x+=((.95+.25*Math.sin(t*5+j*3))-l.rotation.x)*up})
+       u.head.rotation.x+=((.85+.1*reach)-u.head.rotation.x)*up;u.head.rotation.y*=1-up;u.tail.forEach((q,j)=>{q.rotation.y=.25*up*Math.sin(t*1.6-j*.7)})
+       Y.fly=fly;Y.up=up;Y.last=n===Y.n-1;if(Y.k>all_+.9){o.toy=null;o.hold=0;o.dive=2.2+Math.random()*1.5;o.vy=-.2;o.to=Y.land||null;roll=0}
+     }else if(o.twirl>0){o.twirl=Math.max(0,o.twirl-dt/1.15);const q=o.twirl%1;roll=o.tw*2*Math.PI*(q?sm(1-q):0)}
+     else if((o.spin-=dt)<=0&&swim&&!(o.dive>0)&&!(o.hold>0)&&o.v>.35&&!G&&play.kind!=='rest'&&Math.hypot((p.x-cx)/rx,(p.z-cz)/rz)<.8){o.twirl=Math.random()<.35?1.999:.999;o.tw=Math.random()<.5?-1:1;o.spin=9+Math.random()*14}
+     g.rotation.z=roll
+     if(roll){const h=.13,a=h*Math.sin(roll),b=h*(1-Math.cos(roll)),yaw=g.rotation.y;o.up=[a*Math.cos(yaw),b,-a*Math.sin(yaw)];p.x+=o.up[0];p.y+=o.up[1];p.z+=o.up[2]}
+     u.toy=o.toy;u.roll=roll;stick.visible=!!o.toy&&(o.toy.up>.45||!!o.toy.from)
+     if(stick.visible){const Y=o.toy,q=Y.fly;g.updateMatrixWorld(true);stick.position.set(0,.115-.103,.17+.047);g.localToWorld(stick.position);
+       // The last throw lands in the pool and sinks, and the otter goes down after it.
+       if(Y.last&&q>0&&!Y.from){const w=stick.position,d=Math.hypot(cx-w.x,cz-w.z)||1,far=Math.min(.75,d);Y.from=w.clone();Y.land=[w.x+(cx-w.x)/d*far,w.z+(cz-w.z)/d*far];Y.at=Y.k}
+       if(Y.from){const e=(Y.k-Y.at)/.66,w=stick.position;w.set(Y.from.x+(Y.land[0]-Y.from.x)*Math.min(1,e),Y.from.y+4*.45*e*(1-e),Y.from.z+(Y.land[1]-Y.from.z)*Math.min(1,e));if(!Y.wet&&w.y<top)Y.wet=Y.k;if(Y.wet)w.y=top-.05-.25*(Y.k-Y.wet);stick.visible=!Y.wet||Y.k-Y.wet<.5}
+       else stick.position.y+=4*.41*q*(1-q)
+       u.high=stick.position.y-top;g.worldToLocal(stick.position);stick.rotation.set(0,0,Y.s*2*Math.PI*q)}
+     if(o.toy&&o.toy.wet){o.plop=o.toy.wet?{x:o.toy.land[0],z:o.toy.land[1],k:o.toy.k-o.toy.wet}:null}else if(o.plop&&(o.plop.k+=dt)>1.6)o.plop=null
+     const s=u.ring;s.rotation.y=s.rotation.z=0
+     if(o.plop){const e=o.plop.k;s.visible=e<1.6;s.scale.setScalar(.15+.9*e);s.material.opacity=.75*Math.max(0,1-e/1.6);s.position.set(o.plop.x,top+.015,o.plop.z);g.updateMatrixWorld(true);g.worldToLocal(s.position);s.quaternion.copy(g.quaternion).invert().multiply(flat);return}
+     s.visible=!roll&&swim&&!(o.dive>.0)&&p.y>top-.24
      if(s.visible){waterRing(g,s,top-p.y+.015);const q=.75+.35*((t*1.1+i*.5)%1);s.scale.setScalar(q);s.material.opacity=.4*(1.1-q)*(.6+Math.min(1,o.v))}
    }
  })

@@ -26,6 +26,7 @@ function roster(){
  h('Chacoan peccary',()=>pigActor(0,0,0,'#6f675c','#d8cdb8',false))
  h('Visayan warty pig',()=>pigActor(0,0,0,'#2e2a27','#d8cdb8',true))
  h('Okapi',()=>okapiActor(0,0,0))
+ h('Greater one-horned rhino',()=>rhinoActor(0,0,0))
  h('Malayan tapir',()=>tapirActor(0,0,0))
  h('Klipspringer',()=>klipActor(0,0,0,0))
  h('Plains zebra',()=>hoofedActor(0,0,'zebra',0))

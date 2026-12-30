@@ -1658,7 +1658,7 @@ function elephantBrowse(){
  const x=-202.65,z=57.48,a=-2.42
  return {mom:[x,z,a,1],calf:[x+2.2*Math.cos(a)-1.2*Math.sin(a),z-2.2*Math.sin(a)-1.2*Math.cos(a),a,.5],
    adult:[-194.65,61.05,-1.96,1.05],
-   hay:[[x+2.21*Math.sin(a),z+2.21*Math.cos(a)],[-198.5,53.8],[-193.8,54.2],[-194.65,61.05],[-200,58.45]]}
+   hay:[[x+2.15*Math.sin(a),z+2.15*Math.cos(a)],[-198.5,53.8],[-193.8,54.2],[-194.65,61.05],[-200,58.45]]}
 }
 function elephantFeet(g,walking){
  mammalStep(g.userData.legs,walking,.32,.076)
@@ -9212,12 +9212,97 @@ function kangarooBox(g,t,dt,mode,a,herd){const u=g.userData,p=g.position;u.km=mo
  if(B.k>=B.dur){u.bx=null;u.boxing=0;if(o.userData.bx&&o.userData.bx.o===g){o.userData.bx=null;o.userData.boxing=0}}
  return true}
 AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08)<.2&&Math.abs(q[1][0][1]-66.11)<.2);if(!r)return
- const poly=[...r[1],r[1][0]],herd=[],xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const poly=[[37,47],[46.4,40.7],[46.8,35.2],[70,28.9],[71.7,31.3],[73.8,41.3],[70.5,45.2],[71.2,46.5],[57.6,53.4],[41.2,59.4],[37,47]],herd=[],xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  // The mob likes the open north-east corner, where the planting along the fence leaves a gap to see in, the mother most of all.
  const lawn=(like,s)=>()=>{for(let i=0;i<60;i++){const open=i<20&&Math.random()<like,an=Math.random()*6.283,d=4.2*Math.sqrt(Math.random()),x=open?61.5+Math.cos(an)*d:x0+Math.random()*(x1-x0),z=open?34.7+Math.sin(an)*d*.4:z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.3*s)&&trunkGap(x,z)>.8*s)return [x,z]}return null}
- for(const [x,z,a,s] of [[55,40,2.2,1.1],[50,44,1.4,.95],[40,48,-.6,1],[30,55,.5,.9],[62,38,3,.8]])if(insideBy(x,z,poly,1))
+ for(const [x,z,a,s] of [[55,40,2.2,1.1],[50,44,1.4,.95],[52,49,-.6,1],[59,45,.5,.9],[62,38,3,.8]])if(insideBy(x,z,poly,1))
    roam(()=>{const g=kangarooActor(x,z,a,s,s===.95);g.userData.yard=poly;g.userData.male=s>=1;herd.push(g);return g},poly,{speed:2.6,stride:1.25,swing:0,bob:0,graze:.6,pause:[8,25],turn:2.5,space:1.5,margin:1.1*s,spot:lawn(s===.95?.85:.3,s),
      extra:(g,t,dt,mode,a)=>{if(kangarooBox(g,t,dt,mode,a,herd))return;kangarooLife(g,t,dt,mode,a)},rise:g=>{const b=g.userData.bx;return b?(b.lead&&b.go>0?b.go:Math.max(.3,b.dur-b.k))+.3:g.userData.lounge>.2?1.6:0}})}])
+
+// The greater one-horned rhino in Urban Jungle's loop yard. He takes browse with his gripping upper lip, then soaks in the
+// pool. Sources and guesses: habitats/rhino.md.
+const RHINO_POOL=[28.6,57.6,4.2,3.2],RHINO_BROWSE=[21.4,53.6,2.214]
+const rhinoWet=(x,z)=>{const [a,b,c,d]=RHINO_POOL,r=Math.hypot((x-a)/c,(z-b)/d),q=Math.max(0,Math.min(1,(1-r)/.62));return q*q*(3-2*q)}
+function rhinoActor(x,z,a){
+ // The origin is on the ground under the middle of the body. Plate edges are steps in the profile, as the skin folds are.
+ const g=group(scene,x,H(x,z),z,a),u=g.userData,c='#857870',e='#6a5f59',l='#8e8177',HIP=.86
+ u.body=limb(g,0,0,0,b=>{stockProfile(b,c,[[-1.44,1.2,.05,.09],[-1.38,1.16,.3,.36],[-1.2,1.14,.5,.53],[-.95,1.13,.61,.61],[-.7,1.12,.655,.635,e],[-.68,1.11,.6,.59],[-.3,1.06,.65,.62],[.1,1.05,.655,.62],[.42,1.09,.61,.61],[.44,1.13,.655,.645,l],[.7,1.17,.62,.63,l],[.95,1.19,.52,.56,e],[.968,1.19,.45,.5],[1.1,1.2,.42,.47,e],[1.117,1.2,.37,.42],[1.3,1.2,.3,.35]])
+   for(const s of [-1,1]){B(b,l,s*.5,.98,.66,.17,.36,.27,round);B(b,l,s*.46,1,-1,.19,.4,.33,round);L(b,e,[s*.63,.92,-.72],[s*.5,.8,-1.3],.022);L(b,e,[s*.6,.72,.5],[s*.55,.66,.86],.022)
+     for(let i=0;i<26;i++){const q=i*2.4,r=Math.sqrt((i+.5)/26);B(b,'#a2958a',s*(.645-.09*r*r),1.02+.3*r*Math.sin(q),(i%2?.66:-1)+.22*r*Math.cos(q),.014,.017,.017)}}
+   for(const y of [.86,.74])B(b,e,0,y,1.03,.3,.05,.13,round)})
+ u.head=limb(g,0,1.24,1.2,h=>{const k=group(h);k.rotation.x=.5
+   stockProfile(k,c,[[-.1,0,.25,.3],[.08,.01,.265,.3],[.2,-.01,.24,.255,e],[.218,-.01,.225,.245],[.42,-.03,.18,.2],[.58,-.045,.155,.17],[.72,-.06,.145,.15],[.8,-.075,.115,.115],[.84,-.08,.03,.04]])
+   L(k,'#5b524b',[0,.06,.665],[0,.33,.635],.105,cone);B(k,'#665a50',0,.11,.665,.088,.075,.1,round);B(k,'#6b6058',0,.09,.67,.1,.04,.12,round)
+   for(const s of [-1,1]){B(k,e,s*.187,.065,.4,.028,.034,.045,round);B(k,'#17110e',s*.206,.068,.405,.016);B(k,'#3a312d',s*.115,-.03,.775,.022,.028,.03,round);B(k,c,s*.17,-.13,.1,.1,.15,.17,round)}
+   B(k,'#4a403b',0,-.155,.7,.1,.012,.1,round)})
+ const front=(p,build)=>{const k=group(u.head);k.rotation.x=.5;const j=limb(k,...p,build);u.head.add(k);return j}
+ u.lip=front([0,-.115,.79],p=>{B(p,'#7a6c65',0,-.005,.02,.085,.05,.05,round);L(p,'#6f625b',[0,-.01,.035],[0,-.055,.1],.042,cone);B(p,'#6f625b',0,-.045,.085,.024,.024,.03,round)});u.tip=limb(u.lip,0,-.075,.085,()=>{})
+ u.jaw=front([0,-.17,.42],p=>{B(p,c,0,-.035,.16,.105,.055,.22,round);B(p,'#7a6c65',0,-.03,.33,.075,.035,.06,round)})
+ u.ears=[-1,1].map(s=>front([s*.15,.24,.02],p=>{L(p,c,[0,-.03,0],[s*.03,.13,0],.05);B(p,c,s*.035,.15,0,.055,.09,.03,round);B(p,'#4b403b',s*.035,.15,.02,.036,.07,.02,round);for(let i=-1;i<2;i++)L(p,'#8a5a34',[s*.035+i*.018,.22,0],[s*.045+i*.028,.275,-.005],.009,cone)}))
+ u.tail=limb(g,0,1.32,-1.4,p=>{L(p,c,[0,0,0],[0,-.55,-.05],.032);L(p,'#2b2421',[0,-.5,-.045],[0,-.68,-.05],.028)})
+ u.legs=[[-.36,.72],[.36,.72],[-.36,-.98],[.36,-.98]].map(([lx,lz],i)=>{const m=limb(g,lx,HIP,lz,p=>{const hind=i>1,b=group(p);hoofHide(b,[[-.8,.02,.155,.17,e],[-.74,.015,.15,.165,c],[-.55,hind?-.03:.005,.125,.14,c],[-.4,hind?-.02:.02,.145,.16,c],[-.2,0,.185,.215,c],[.1,0,.21,.27,c]]);B(p,'#5f5550',0,-.815,.02,.165,.045,.185,round);for(const [t,w] of [[-.1,.05],[0,.065],[.1,.05]])B(p,'#d8cdbb',t,-.825,.17-Math.abs(t)*.35,w*.75,.032,.028,round)});m.userData.z=lz;return m})
+ u.species='Greater one-horned rhino';return g}
+function rhinoYard(){
+ const [px,pz,pa,pb]=RHINO_POOL,[bx,bz,ba]=RHINO_BROWSE,rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)};let wl=-1e9
+ for(let i=0;i<24;i++){const q=i*.2618;for(const f of [.4,.98])wl=Math.max(wl,H(px+pa*f*Math.cos(q),pz+pb*f*Math.sin(q))+.03)}
+ // Pool rim, the artificial rock behind it with a thin fall of water, a pulled root to lean on.
+ for(let i=0;i<34;i++){const q=i*.1848,x=px+(pa+.22)*Math.cos(q),z=pz+(pb+.22)*Math.sin(q);B(scene,i%3?'#cbbfa9':'#bfb29b',x,Math.max(wl-.09,H(x,z)-.02),z,.46,.11,.46,round)}
+ for(const [x,z,y,s] of [[px+3.3,pz+2.9,.5,1.1],[px+2.1,pz+3.8,.8,1.35],[px+.5,pz+4.3,.55,1.15],[px+4.4,pz+1.6,.25,.8]])B(scene,x>px+3?'#a48a6c':'#b39a7a',x,H(x,z)+y,z,s,s*.85,s*.85,round)
+ L(scene,'#e6eeea',[px+1.55,wl+1.35,pz+2.72],[px+1.35,wl,pz+2.35],.09);L(scene,'#d3dfdb',[px+1.75,wl+1.25,pz+2.78],[px+1.6,wl,pz+2.45],.06)
+ const pool=actor(()=>{const g=group(scene,px,wl,pz);B(g,'#66652f',0,-.03,0,pa,.03,pb,round);if(!cpu)rhinoWater(g,pa,pb);g.userData.species='water';return g},()=>()=>{});ACTORS.delete(pool)
+ // Cables on black posts close off the kangaroos' half.
+ {const P=[[35.6,46.3],[37.2,50.4],[38.9,54.8],[40.6,59.2]];P.forEach(([x,z],i)=>{const y=H(x,z);L(scene,'#26282a',[x,y-.1,z],[x,y+1.45,z],.1);if(i){const [u,v]=P[i-1],w=H(u,v);for(const h of [.4,.85,1.3])L(scene,'#8b8f90',[u,w+h,v],[x,y+h,z],.014)}})}
+ // The browse post: leafy branches hang from a bracket at mouth height.
+ const fx=bx+2.15*Math.sin(ba),fz=bz+2.15*Math.cos(ba),fy=H(fx,fz),sx=Math.cos(ba),cz=-Math.sin(ba),qx=fx+.4*Math.sin(ba),qz=fz+.4*Math.cos(ba);yardObstacle(qx,qz,.3);L(scene,'#26282a',[qx,H(qx,qz)-.1,qz],[qx,fy+1.75,qz],.075);L(scene,'#6b6f70',[qx,fy+1.62,qz],[fx-.13*Math.sin(ba),fy+1.62,fz-.13*Math.cos(ba)],.03);L(scene,'#6b6f70',[fx-.42*sx-.13*Math.sin(ba),fy+1.62,fz-.42*cz-.13*Math.cos(ba)],[fx+.42*sx-.13*Math.sin(ba),fy+1.62,fz+.42*cz-.13*Math.cos(ba)],.03)
+ const twigs=[];for(let i=0;i<8;i++){const o=(i-3.5)*.1,x=fx+o*sx-.13*Math.sin(ba),z=fz+o*cz-.13*Math.cos(ba),y=fy+1.6;twigs.push({at:new V(x,y,z),yaw:0,g:limb(scene,x,y,z,p=>{L(p,'#6a4f33',[0,0,0],[.02*(i%3-1),-.62,0],.011);for(let j=0;j<13;j++){const q=j*2.4;B(p,j%3?'#4c8a35':'#6ba548',.055*Math.cos(q),-.16-.036*j,.055*Math.sin(q),.03,.05,.008,round).rotation.set(.4*Math.sin(q),q,.7)}})})}
+ return [pool,actor(()=>rhinoActor(bx,bz,ba),g=>{const u=g.userData,p=g.position,tip=new V(),hang=new V(),out=[[25.6,56.4],[px,pz]],back=[[23.2,59],[17.7,56.6],[bx,bz]],home=[14.6,61.4]
+   let mode='browse',k=0,left=1.2,bites=0,tw=null,ry=ba,ph=0,spd=0,route=[],drop=0,want=0,lift=0,hx=0,hy=0,lip=0,jaw=0,chew=0,ring=null,step=0,pitch=0,rk=0,then='';const ears=[0,0],aim=[0,0];let ew=1
+   if(!cpu){ring=new T.Mesh(new T.RingGeometry(.93,1,40),new T.MeshBasicMaterial({color:'#e6e8c8',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;g.add(ring);u.rg=ring}
+   const night=()=>{const h=habitatClock().hour;return h<7||h>=18},go=(pts,next)=>{route=pts.map(q=>[...q]);then=next;mode='walk';k=0;want=0}
+   return (a,t,dt)=>{k+=dt;let HX=.02,HY=0,LI=0,JA=0,V0=0,W=0,f=2.4
+     if(mode==='walk'){
+       if(drop>.04)want=0;else{const [gx,gz]=route[0],dx=gx-p.x,dz=gz-p.z,d=Math.hypot(dx,dz);let o=wrapA(Math.atan2(dx,dz)-ry);const last=route.length===1;W=Math.max(-.55,Math.min(.55,o*1.6));V0=.85*Math.max(0,Math.cos(o))**3*(last?Math.min(1,.25+d*.7):1);if(Math.abs(o)>1.2)V0=0
+         if(d<(last?.07:.6)){route.shift();if(!route.length){mode='turn';k=0}}HX=.14+.03*Math.sin(ph*12.566)}}
+     else if(mode==='turn'){const to=then==='browse'?ba:then==='soak'?1.42:2.5,o=wrapA(to-ry);W=Math.max(-.5,Math.min(.5,o*1.6));if(Math.abs(o)<.012){mode=then;k=0;left=then==='soak'?rnd(30,50):then==='browse'?1:30;bites=0}}
+     else if(mode==='browse'){
+       // Reach, curl the lip round a twig, pull it free, then draw it in while chewing.
+       if(!tw){HX=.1;if(k>left){const n=twigs.filter(q=>q.g.visible);if(bites>=8||!n.length||night())go(night()?[home]:out,night()?'sleep':'soak');else{tw=n[Math.floor(Math.random()*n.length)];tw.st='reach';k=0}}}
+       else{hang.copy(tw.at);hang.y-=.5;const face=wrapA(Math.atan2(hang.x-p.x-1.2*Math.sin(ry),hang.z-p.z-1.2*Math.cos(ry))-ry);
+         if(tw.st==='reach'){HY=face;HX=-.63;LI=k>.7?-.55:0;if(k>1.6){tw.st='grip';k=0}}
+         else if(tw.st==='grip'){HY=face;HX=-.63;LI=.75*sm(k/.5);f=3;if(k>.8){tw.st='pull';k=0;tw.g.userData.free=true}}
+         else if(tw.st==='pull'){HX=.12;HY=(face>0?-1:1)*.22;LI=.75;f=4;if(k>.9){tw.st='chew';k=0;chew=rnd(5,7.5)}}
+         else{HX=.1+.03*Math.sin(t*5.6);const c=Math.sin(t*5.6);JA=.13+.12*c;LI=.35+.4*Math.sin(t*3.1);f=5;if(k>chew){tw.g.visible=false;tw.g.scale.setScalar(1);tw=null;bites++;k=0;left=rnd(.8,2.6)}}}}
+     else if(mode==='soak'){want=Math.max(.1,Math.min(.6,H(p.x,p.z)-wl+.45));HX=-.75+.05*Math.sin(t*.4);HY=.18*Math.tanh(3*Math.sin(t*.23));f=1.2;if(k>25)for(const q of twigs)if(!q.g.visible){q.g.visible=true;q.g.position.copy(q.at);q.g.rotation.set(0,0,0)}
+       if(k>left||night())go(night()?[[23.2,59],home]:back,night()?'sleep':'browse')}
+     else{want=.6;HX=.42;f=1;JA=0;if(!night())go([[17.7,56.6],[bx,bz]],'browse')}
+     // Walk: each foot is planted for most of the cycle and swings forward low.
+     spd+=(V0-spd)*Math.min(1,dt*3);step+=(W-step)*Math.min(1,dt*4);ry+=step*dt;p.x+=Math.sin(ry)*spd*dt;p.z+=Math.cos(ry)*spd*dt;const roll=spd+Math.abs(step)*.55,A=Math.min(.24,.06+roll*.3);ph=(ph+roll*dt/(A*2/.66))%1;const live=Math.min(1,roll*6)
+     u.legs.forEach((m,i)=>{const q=(ph+[.25,.75,0,.5][i])%1,s=q<.66?1-2*q/.66:-1+2*sm((q-.66)/.34),r=Math.asin(s*A*live/.86);m.rotation.x=-r;m.position.y=.86*Math.cos(r)+(q<.66?0:.07*live*Math.sin(Math.PI*(q-.66)/.34))})
+     drop+=Math.max(-.22*dt,Math.min(.22*dt,want-drop));const s=Math.sin(ry),c=Math.cos(ry),F=.7*rhinoWet(p.x+s*.8,p.z+c*.8),Bk=.7*rhinoWet(p.x-s*1,p.z-c*1),gy=H(p.x,p.z),down=.7*rhinoWet(p.x,p.z);pitch+=(Math.atan2(F-Bk,1.8)*.8-pitch)*Math.min(1,dt*5);p.y=gy-(F+Bk)/2-drop+.006*Math.sin(t*1.3)*(roll<.02?1:0);g.rotation.set(pitch,ry,0,'YXZ')
+     const E=Math.min(1,dt*f);hx+=(HX-pitch*.8-hx)*E;hy+=(HY-hy)*E;lip+=(LI-lip)*Math.min(1,dt*6);jaw+=(JA-jaw)*Math.min(1,dt*12);u.head.rotation.set(hx,hy,0,'YXZ');u.lip.rotation.x=lip;u.jaw.rotation.x=jaw
+     if((ew-=dt)<=0){ew=rnd(.5,2.6);aim[Math.random()<.5?0:1]=rnd(-.9,.7)}for(const i of [0,1]){ears[i]+=(aim[i]-ears[i])*Math.min(1,dt*9);u.ears[i].rotation.set(-.25,(i?1:-1)*.2+ears[i],(i?-1:1)*.12)}
+     u.tail.rotation.set(.08,0,.22*Math.sin(t*1.7)*Math.max(0,Math.sin(t*.31)))
+     // The twig follows the lip once it is free, and shortens as he draws it in.
+     if(tw&&tw.g.userData.free){if(tw.st==='pull'||tw.st==='chew'){g.updateMatrixWorld(true);u.tip.getWorldPosition(tip);const q=tw.st==='chew'?Math.min(1,k/chew):0,z=1-.93*q;tw.g.scale.setScalar(z);const w=tw.st==='pull'?sm(k/.25):1;hang.copy(tip);hang.y+=.5*z;tw.g.position.lerpVectors(tw.at,hang,w);tw.g.rotation.z=.12*Math.sin(t*5.6)*w}}
+     for(const q of twigs)if(!q.g.visible)q.g.userData.free=false
+     if(ring){rk+=dt*(.18+spd*.7);const q=rk%1,wet=sm(down/.4);ring.position.set(0,(wl+.012-p.y),0);ring.rotation.x=-Math.PI/2-pitch;ring.scale.set(.75+1.1*q,1.55+1.1*q,1);ring.material.opacity=.34*wet*(1-q)*Math.min(1,q*6)}
+     u.mode=mode;u.st=tw?tw.st:'';u.wet=down;u.drop=drop;u.bites=bites;u.twig=tw;u.spd=spd}})]
+}
+function rhinoWater(g,pa,pb){
+ // Murky green water with small moving ripples, the sky on it at low angles and the sun's glint.
+ const m=new T.MeshLambertMaterial({color:'#77743a'}),o=new T.Mesh(new T.CircleGeometry(1,48),m);m.customProgramCacheKey=()=>'rhino-pool-1'
+ m.onBeforeCompile=s=>{s.uniforms.poolT=shadeClock;s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;')
+   s.fragmentShader='uniform float poolT;varying vec3 wp;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ vec3 ey=normalize(cameraPosition-wp);vec2 w=wp.xz;float a=sin(w.x*5.1+w.y*2.3+poolT*1.5)+sin(w.x*-2.7+w.y*6.3-poolT*1.2)+.7*sin(w.x*11.+w.y*9.+poolT*2.6);float b=cos(w.x*3.3-w.y*4.9+poolT*1.1)+.7*cos(w.x*8.-w.y*12.+poolT*2.2);
+ vec3 n=normalize(vec3(a*.022,1.,b*.022));float fr=.03+.75*pow(1.-max(0.,dot(ey,n)),4.);float lit=clamp(dot(outgoingLight,vec3(4.)),.05,1.);
+ outgoingLight=mix(outgoingLight*(1.+.07*a),vec3(.42,.52,.58)*lit,clamp(fr*.6,0.,.42));
+ #if NUM_DIR_LIGHTS > 0
+ {vec3 sd=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);outgoingLight+=vec3(1.,.95,.8)*pow(max(0.,dot(reflect(-ey,n),sd)),240.)*step(.5,lit);}
+ #endif
+ #include <opaque_fragment>`)}
+ o.rotation.x=-Math.PI/2;o.scale.set(pa+.05,pb+.05,1);o.position.y=.006;o.receiveShadow=true;g.add(o)
+}
+AREA_HOOKS.push([24,55,rhinoYard])
 
 // Red-cheeked gibbons (OpenStreetMap node "Red-cheeked Gibbon" at -66.9,174.7, in the stand of tall trees north of the
 // side path; no enclosure outline in OSM): ropes strung between six of the trees about four metres up, with a small

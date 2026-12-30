@@ -114,6 +114,20 @@
     ]
   },
   {
+    "habitat": "Urban Jungle · Loop yard, west half",
+    "species": "Greater one-horned rhinoceros",
+    "variants": [
+      "Greater one-horned rhino"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/12/29/close-and-personally-inspiring",
+    "date": "2026-12-29",
+    "notes": "The Zoo places Maza in Urban Jungle. The half of the loop yard, the browse post and the pool shape are estimates from aerial imagery.",
+    "tests": [
+      "zoo-rhino.cjs"
+    ]
+  },
+  {
     "habitat": "Africa Rocks · Kopje with rock hyraxes",
     "species": "Klipspringer",
     "variants": [

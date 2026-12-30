@@ -246,6 +246,20 @@
   },
   {
     "habitat": "Outback · Bird enclosure",
+    "species": "Gouldian finch, courting",
+    "variants": [
+      "Courting Gouldian finch"
+    ],
+    "status": "documented",
+    "source": "https://animals.sandiegozoo.org/animals/gouldian-finch",
+    "date": "undated",
+    "notes": "The Zoo page describes the three head colours and the courtship. The Zoo listed the species in the Outback on 17 Nov 2026. The twig, the number of birds and the timing are estimates.",
+    "tests": [
+      "zoo-gouldian.cjs"
+    ]
+  },
+  {
+    "habitat": "Outback · Bird enclosure",
     "species": "Wompoo fruit-dove",
     "variants": [
       "Wompoo fruit-dove perched",

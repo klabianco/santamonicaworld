@@ -8039,6 +8039,53 @@ function radyBather(){
      u.mode=next?'fly':mode;u.fl=fl;u.shake=shake;u.part=mode==='preen'?part:-1;g.visible=mode!=='away'||!!next}})
 }
 AREA_HOOKS.push([-106,12,radyBather])
+// Gouldian finches at the front of the Outback bird enclosure: a red, a black and a yellow head on one twig, and a male
+// who courts. Sources and guesses: habitats/gouldian-finch.md. The origin is at the feet; the bird faces +z.
+function gouldFinch(x,y,z,a,face,male){
+ const g=group(scene,x,y,z,a),u=g.userData,gr='#5f9a41',wg='#4f7d45',ye=male?'#f0b81e':'#ecc64a',pu=male?'#6d3a9c':'#a08bb5',tq=male?'#49b6cf':'#86bcc0',leg='#d99a80'
+ for(const s of [-1,1]){L(g,leg,[s*.0065,.015,-.001],[s*.0065,.001,0],.0011);for(const j of [-1,0,1])L(g,leg,[s*.0065,.0012,0],[s*.0065+j*.0022,-.0012,.0062],.0008);L(g,leg,[s*.0065,.0012,0],[s*.0065,-.0012,-.005],.0008)}
+ u.body=limb(g,0,.013,0,p=>{B(p,'#efe7cf',0,.007,-.019,.0115,.0105,.02,round);B(p,ye,0,.0085,.001,.0162,.0152,.0235,round);B(p,gr,0,.0165,-.004,.0138,.0105,.0265,round);B(p,tq,0,.0165,-.027,.0075,.0055,.011,round)})
+ u.chest=limb(u.body,0,.011,.012,p=>{B(p,pu,0,.001,.0025,.0152,.0135,.0135,round);B(p,gr,0,.0085,-.003,.0118,.0085,.013,round)})
+ u.head=limb(u.body,0,.0225,.0215,h=>{B(h,tq,0,.0015,.0008,.0113,.0112,.0108,round);B(h,'#78b23f',0,.0008,-.0045,.0104,.0098,.0082,round);B(h,'#17161a',0,.0008,.0042,.0103,.0105,.0094,round)
+   if(face!=='#17161a')B(h,face,0,.0024,.0052,.0099,.0094,.0089,round)
+   L(h,'#ece3dc',[0,.0004,.0115],[0,-.0022,.0232],.0053,cone);B(h,face==='#dfa02a'?'#d9a23c':'#c4452f',0,-.0019,.0216,.0011)
+   for(const s of [-1,1]){B(h,'#d9d4cc',s*.0091,.0034,.0072,.0017,.0023,.0023,round);B(h,'#0d0c0c',s*.0098,.0034,.0074,.0016);B(h,'#fff',s*.0111,.0041,.0079,.0005)}})
+ u.tail=limb(u.body,0,.0125,-.031,p=>{for(const s of [-1,1]){B(p,'#22252a',s*.0035,0,-.0125,.0035,.0014,.0165,round);L(p,'#1c1e22',[s*.0012,.0004,-.02],[s*.002,-.0006,-.051],.0011,cone)}B(p,'#efe7cf',0,-.0028,-.006,.0058,.002,.011,round)})
+ for(const s of [-1,1])limb(u.body,s*.0128,.0145,.004,p=>{B(p,wg,s*.001,0,-.013,.0034,.0088,.0205,round).rotation.x=.12;for(let i=0;i<4;i++)L(p,i%2?'#3a4a3b':'#57683f',[s*(.0032-.0004*i),.0035-.0028*i,-.012],[s*(-.0035-.0006*i),.0015-.0016*i,-.041-.0016*(3-i)],.0015)})
+ u.species='Gouldian finch';return g}
+const GOULD_PERCH=[168.98,1.42,78.55]
+function gouldTwig(){
+ const [X,h,Z]=GOULD_PERCH,y=H(X,Z)+h,w='#73553d',rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)}
+ // The twig is fixed to the mesh post beside it. The middle runs level.
+ L(scene,'#654835',[169.37,y-.3,77],[169.12,y-.06,77.55],.017);L(scene,w,[169.12,y-.06,77.55],[X,y-.0065,Z-.42],.0105);L(scene,w,[X,y-.0065,Z-.43],[X,y-.0065,Z+.4],.0065);L(scene,w,[X,y-.0065,Z+.39],[168.8,y+.13,Z+.62],.0055);L(scene,w,[169.02,y-.03,77.85],[168.86,y+.16,78.02],.006)
+ const day=()=>{const h=habitatClock().hour;return h>=7&&h<17.5},st={k:0,ph:'rest',left:rnd(3,8),wipe:0}
+ const bird=(face,male,z,yaw,role)=>actor(()=>gouldFinch(X,y,Z+z,yaw,face,male),g=>{
+   const u=g.userData,o={p:-.62,hx:.55,hy:0,hz:0,t:.08,c:0,by:0},c={...o};let k=rnd(0,5),look=0,next=rnd(1,3),preen=0,at=z,from=z,to=z,hop=1,wk=9
+   u.role=role;u.st=st
+   return (a,t,dt)=>{const on=day();k+=dt;wk+=dt;o.p=-.62;o.hx=.55;o.hz=0;o.t=.08;o.c=0;o.by=0;let f=9
+     if(!on){o.hx=.75;o.hy=0;o.c=.5;f=2}
+     else{if(k>next){k=0;next=rnd(.7,2.6);look=rnd(-.9,.9);preen=role==='watch'&&preen<=0&&Math.random()<.22?rnd(1.6,3):preen}o.hy=look}
+     if(role==='male'){
+       st.k+=dt
+       if(st.ph==='rest'){if(on&&st.k>st.left){st.ph='near';st.k=0;to=.088}}
+       else if(st.ph==='near'){o.hy=1;if(hop>=1&&Math.abs(at-to)<1e-4){st.ph='wipe';st.k=0}}
+       // Beak wiping, then ruffled head bobs, then body and tail held up with the chest out.
+       else if(st.ph==='wipe'){wk=st.k%1.1;if(st.k>2.2){st.ph='bob';st.k=0}}
+       else if(st.ph==='bob'){const v=Math.sin(st.k*13);o.p=-.72;o.hx=.6+.42*v;o.hy=.8;o.c=.6;o.by=.0022*Math.max(0,v);f=22;if(st.k>3.6){st.ph='show';st.k=0}}
+       else if(st.ph==='show'){const v=Math.sin(st.k*9);o.p=-1.12;o.hx=.95+.1*v;o.hy=.75;o.t=.62;o.c=1;o.by=.003+.003*Math.abs(Math.sin(st.k*4.5));f=8;if(st.k>1.4&&st.reply!==st.n&&Math.random()<dt*.13){st.reply=st.n;st.wipe=1}if(st.k>6.5){st.ph='back';st.k=0;to=.2;st.n=(st.n||0)+1}}
+       else if(hop>=1&&Math.abs(at-to)<1e-4){st.ph='rest';st.k=0;st.left=rnd(9,18)}
+     }else if(role==='female'){if(st.ph==='bob'||st.ph==='show')o.hy=-.75;if(st.wipe){st.wipe=0;wk=0}}
+     // Small sideways hops along the twig.
+     if(role==='male'){if(hop>=1&&Math.abs(to-at)>1e-4&&(k>.32||hop===9)){from=at;hop=0;k=0}
+       if(hop<1){hop=Math.min(1,hop+dt/.16);const go=Math.sign(to-from)*Math.min(.038,Math.abs(to-from));at=from+go*sm(hop)}}
+     if(wk<1.05){const q=sm(wk/.2)*sm((1.05-wk)/.2),s=Math.sin(wk*17);o.p=-.62+1.05*q;o.hx=.55+.78*q;o.hy=.12*s*q;o.hz=.75*s*q;f=16;o.t=.08+.1*q}
+     else if(role==='watch'&&preen>0&&on){preen-=dt;o.hx=1.25+.12*Math.sin(t*21);o.hy=.55*(a.seed%1>.5?1:-1);o.c=.5;f=7}
+     const e=Math.min(1,dt*f);for(const n in o)c[n]+=(o[n]-c[n])*e
+     g.position.z=Z+at;g.position.y=y+(hop<1?.016*Math.sin(Math.PI*hop):0)
+     u.body.position.y=.013+c.by;u.body.rotation.x=c.p;u.head.rotation.set(c.hx,c.hy,c.hz,'YXZ');u.tail.rotation.x=c.t;const r=1+.1*c.c+(c.c>.55?.012*Math.sin(t*31):0);u.chest.scale.set(r,r,1+.16*c.c);u.head.scale.setScalar(1+.07*c.c);u.wk=wk<1.05}})
+ bird('#c52a22',false,0,pi/2,'female');bird('#17161a',true,.2,pi/2,'male');bird('#dfa02a',true,-.2,pi/2+.12,'watch')
+}
+AREA_HOOKS.push([169,78,gouldTwig])
 // A wild black phoebe at Flamingo Lagoon. San Diego County Bird Atlas (Unitt 2004): "a common year-round resident" of
 // urban parks and ponds, "almost uniformly distributed over San Diego County's coastal slope". Audubon field guide: "perched
 // low over the water", upright posture, "often dips tail down and then up while perched", "forages by watching from a

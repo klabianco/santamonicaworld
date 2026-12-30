@@ -24,6 +24,6 @@ snow-white baby: every half minute or more another adult comes to sit beside the
 - Troop size here (five adults and the baby), the beams, ropes and leaf bundles, the net's height and the monkeys' sizes.
 - How often the baby is passed (every 30-70 seconds of holding), that it happens on one beam facing the walkway, and all poses and timings.
 
-Not built yet: the black-crested mangabeys that share the habitat.
+The black-crested mangabeys that share the habitat are in mangabey.md.
 
 Test: tests/zoo-colobus.cjs

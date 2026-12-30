@@ -271,6 +271,20 @@
     ]
   },
   {
+    "habitat": "Monkey Trail colobus habitat",
+    "species": "Northern black-crested mangabey",
+    "variants": [
+      "Northern black-crested mangabey"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/monkey",
+    "date": "undated (read 2026-12-29)",
+    "notes": "The Zoo's Monkey page says colobus monkeys and northern black-crested mangabeys share a habitat on Monkey Trails. The Mangabey page describes them tearing bark off with teeth and hands to find bugs, and filling their cheek pouches. The log, the number of animals and the timing are estimates.",
+    "tests": [
+      "zoo-mangabey.cjs"
+    ]
+  },
+  {
     "habitat": "Northern Frontier maned wolves",
     "species": "Maned wolf",
     "variants": [

@@ -10920,6 +10920,111 @@ function colobusBaby(C){
      g.rotation.set(0,yaw+.35,0);const m=Math.sin(Math.PI*s);u.body.rotation.x=-1.05+.04*Math.sin(t*1.7);u.head.rotation.x=.95;u.head.rotation.y+=(look-u.head.rotation.y)*e(4)
      fl.rotation.x=.1-.5*m-.35*Math.max(0,Math.sin(t*.8));fr.rotation.x=.15-.5*m-.3*Math.max(0,Math.sin(t*.57+2));fl.rotation.z=-.25;fr.rotation.z=.25;bl.rotation.x=-1.1+.9*m;br.rotation.x=-1.2+.9*m;u.tail.rotation.x=1;u.tip.rotation.x=-1.4
      u.k=C.k}})}
+// Two northern black-crested mangabeys share the colobus habitat. They work along a fallen log on the ground: take hold of a
+// plate of bark, lean back until it tears off, pick out what lives underneath, and fill their cheek pouches.
+// Sources and guesses are in habitats/mangabey.md.
+const MANGABEY_LOG=[17,295.55,300.35,.2],MANGABEY_SPOTS=[0,1,2,3,4,5,6,7].map(i=>295.95+.572*i)
+function mangabeyActor(x,y,z,a,size=.95){
+ const g=group(scene,x,y,z,a),u=g.userData,k='#262325',shade='#37312f',grey='#5d5249',skin='#2a2524';g.scale.setScalar(size)
+ u.body=limb(g,0,.34,-.13,b=>{B(b,k,0,.015,.13,.092,.108,.26,round);B(b,k,0,.035,.31,.086,.088,.105,round)
+   // Longer, browner hair over the shoulders.
+   for(const s of [-1,1])for(let i=0;i<7;i++){const f=i/6;L(b,i%2?shade:'#3a322d',[s*.055,.075,.36-.17*f],[s*(.1+.012*(i%2)),-.055-.02*Math.sin(Math.PI*f),.3-.19*f],.024,cone)}})
+ u.head=limb(u.body,0,.12,.415,h=>{
+   B(h,k,0,.025,-.012,.068,.072,.076,round);B(h,skin,0,-.006,.05,.043,.05,.04,round);B(h,skin,0,-.032,.09,.029,.025,.036,round);B(h,'#3a3231',0,.02,.066,.04,.0095,.024,round)
+   B(h,'#0d0b0b',-.009,-.02,.122,.006,.005,.004,round);B(h,'#0d0b0b',.009,-.02,.122,.006,.005,.004,round)
+   // The tall pointed crest, and long grey-brown whiskers that nearly cover the ears.
+   for(let i=0;i<11;i++){const r=i?.026:0,q=i*2.4;L(h,i%3?k:shade,[r*Math.cos(q),.066,-.008+r*Math.sin(q)*1.7],[r*Math.cos(q)*.55,.15-.014*(i%4),-.04+r*Math.sin(q)*1.1],.0165,cone)}
+   for(const s of [-1,1]){B(h,skin,s*.068,.012,-.012,.012,.024,.018,round);for(let i=0;i<8;i++){const f=i/7;L(h,i%2?grey:'#7a6c5f',[s*.04,.018-.06*f,.038],[s*(.1-.016*f+.006*(i%2)),.012-.095*f,-.035+.012*f],.0145,cone)}
+     B(h,'#8a5a30',s*.0195,.006,.084,.0085);B(h,'#0b0a0a',s*.0195,.006,.0895,.006)}})
+ u.cheeks=[-1,1].map(s=>limb(u.head,s*.03,-.038,.045,p=>B(p,'#3a312d',0,0,0,.026,.028,.03,round)))
+ const front=[-1,1].map(s=>limb(u.body,s*.064,-.005,.31,p=>monkeyLeg(p,k,.32,true,skin,skin))),back=[-1,1].map(s=>limb(g,s*.064,.34,-.13,p=>monkeyLeg(p,k,.34,false,skin,skin)))
+ u.legs=[...front,...back]
+ // A tail longer than the body, carried up in an arc.
+ const piece=(p,z,len,r0,r1)=>limb(p,0,0,z,q=>{for(let i=0;i<3;i++)L(q,k,[0,0,-len*i/3],[0,0,-len*(i+1)/3-.004],r0+(r1-r0)*i/3)})
+ u.tail=limb(u.body,0,.045,-.11,q=>{for(let i=0;i<3;i++)L(q,k,[0,0,-.065*i],[0,0,-.065*(i+1)-.004],.02)});const mid=piece(u.tail,-.195,.21,.0185,.017),far=piece(mid,-.21,.21,.0165,.0145),tip=piece(far,-.21,.16,.014,.009);u.curl=[mid,far,tip]
+ ;[u.tail,mid,far,tip].forEach((q,i)=>q.rotation.x=[1.05,.35,.45,.6][i])
+ u.species='northern black-crested mangabey';return g}
+// A curved piece of bark: an arc round the log from angle a0 to a1 (0 faces the monkeys, a quarter turn is the top).
+function barkShell(p,color,r,a0,a1,z0,z1,x=0,y=0,seed=1){
+ const n=7,m=5,pos=[],idx=[],d=.014;for(const o of [d,0])for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const e=(j===0?-1:j===m?1:0)*.022*Math.sin(i*2.7+seed*1.9),w=(i===0||i===n?.03:0)*Math.sin(j*2.3+seed),a=a0+(a1-a0)*i/n+w,R=r+o+(o?.004*Math.sin(i*4.1+j*2.9+seed):0);pos.push(-R*Math.cos(a)-x,R*Math.sin(a)-y,z0+(z1-z0)*j/m+e)}
+ const at=(k,i,j)=>k*(n+1)*(m+1)+i*(m+1)+j,quad=(a,b,c,e)=>idx.push(a,b,c,a,c,e,a,c,b,a,e,c)
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){quad(at(0,i,j),at(0,i,j+1),at(0,i+1,j+1),at(0,i+1,j));quad(at(1,i,j),at(1,i,j+1),at(1,i+1,j+1),at(1,i+1,j))}
+ for(let i=0;i<n;i++)for(const j of [0,m])quad(at(0,i,j),at(0,i+1,j),at(1,i+1,j),at(1,i,j));for(let j=0;j<m;j++)for(const i of [0,n])quad(at(0,i,j),at(0,i,j+1),at(1,i,j+1),at(1,i,j))
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);const flat=g.toNonIndexed();flat.computeVertexNormals();const N=flat.attributes.position.count,uv=[];for(let i=0;i<N;i++)uv.push(flat.attributes.position.getZ(i),.5);flat.setAttribute('uv',new T.Float32BufferAttribute(uv,2));flat.setIndex([...Array(N).keys()]);return add(p,flat,color,0,0,0,1,1,1)}
+function mangabeyLog(M){
+ const [X,z0,z1,R0]=MANGABEY_LOG,y0=H(X,z0)+.15,y1=H(X,z1)+.15,len=Math.hypot(z1-z0,y1-y0),pitch=-Math.atan2(y1-y0,z1-z0),bark=['#4f4135','#5d4d3e','#463a30']
+ return actor(()=>{const g=group(scene,X,(y0+y1)/2,(z0+z1)/2,0);g.rotation.x=pitch
+   limb(g,0,0,0,p=>{const c=add(p,new T.CylinderGeometry(R0*.985,R0*.985,len,28),'#b48a5e',0,0,0,1,1,1);c.rotation.x=Math.PI/2
+     // Bark that stays: the underside, the far side and both ends.
+     for(let j=0;j<8;j++){const l=len/8;barkShell(p,bark[j%3],R0,1.86,4.1+.2*(j%2),-len/2+l*j,-len/2+l*(j+1)+.01,0,0,j);barkShell(p,bark[(j+1)%3],R0+.002,4.05,6.42,-len/2+l*j-.03,-len/2+l*(j+1)-.02,0,0,j+9)}
+     const lo=(MANGABEY_SPOTS[0]-(z0+z1)/2)/Math.cos(pitch),hi=(MANGABEY_SPOTS[7]-(z0+z1)/2)/Math.cos(pitch);barkShell(p,bark[1],R0,.1,1.9,-len/2,lo-.27,0,0,3);barkShell(p,bark[2],R0,.1,1.9,hi+.27,len/2,0,0,5)
+     for(let i=0;i<9;i++)B(p,'#8d6842',-(R0-.002)*Math.cos(.3+.13*i),(R0-.002)*Math.sin(.3+.13*i),-len/2+.35+i*.48,.012,.005,.15,round).rotation.z=Math.PI/2-.3-.13*i})
+   // One loose plate per place, hinged low on the side where the monkeys sit.
+   M.strips=MANGABEY_SPOTS.map((z,n)=>{const c0=.09,hx=-(R0+.012)*Math.cos(c0),hy=(R0+.012)*Math.sin(c0),lz=(z-(z0+z1)/2)/Math.cos(pitch)
+     const s=limb(g,hx,hy,lz,p=>{barkShell(p,bark[n%3],R0,c0,1.88,-.275,.275,hx,hy,n+20)})
+     return {limb:s,x:hx,y:hy,z:lz,on:true,k:0,fall:-1}})
+   M.log=g;return g},()=>(A,t,dt)=>{})}
+function mangabey(M,i){
+ const rnd=(a,b)=>a+Math.random()*(b-a),size=[1.02,.9][i],X=MANGABEY_LOG[0]-.43*size,start=[1,5][i]
+ return actor(()=>mangabeyActor(X,H(X,MANGABEY_SPOTS[start]),MANGABEY_SPOTS[start],Math.PI/2,size),g=>{
+   const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,me={g,at:start,next:start,i};M.all[i]=me
+   let mode='look',left=rnd(1,4),sit=1,ph=0,v=0,k=0,pull=0,food=.2,bites=0,bt=0,gaze=0,look=0,up=0,uk=0,lean=0,tw=0,gy=p.y,arm=[0,0],hit=new V(),tail=[1.05,.35,.45,.6],strip=null,since=0
+   const logTop=()=>M.log.localToWorld(hit.set(0,MANGABEY_LOG[3]+.012,M.strips[me.at].z)).y
+   const free=j=>{const o=M.all[1-i];return j>=0&&j<8&&(i?j-1>Math.max(o?o.at:0,o?o.next:0):j+1<Math.min(o?o.at:7,o?o.next:7))}
+   // Aim an arm (from the shoulder) at a point in the world.
+   const aim=(l,j,q,w,dt)=>{const s=j?1:-1,b=u.body.rotation.x;hit.copy(q);g.worldToLocal(hit);const sy=.34+u.body.position.y-.34-.005*Math.cos(b)-.31*Math.sin(b),sz=-.13+.31*Math.cos(b)+.005*Math.sin(b),dy=hit.y-sy,dz=hit.z-sz,D=Math.hypot(dy,dz)
+     const a=-Math.atan2(dz,-dy)-b,e=Math.min(1,dt*11);const turn=(a*w+(-b-.35)*(1-w)-l.rotation.x)*e;l.rotation.x+=Math.max(-8.5*dt,Math.min(8.5*dt,turn));l.rotation.z+=(Math.atan2(hit.x-s*.064,D)*w-l.rotation.z)*e;l.scale.y+=(1+(Math.max(.62,Math.min(1.22,D/.33))-1)*w-l.scale.y)*e}
+   const grip=new V(),rest=new V(),mouth=new V()
+   return (A,t,dt)=>{const e=q=>Math.min(1,dt*q);left-=dt;since+=dt
+     const c=lifeCam&&lifeCam.position,dist=c?Math.hypot(c.x-p.x,c.z-p.z):99,S0=M.strips[me.at];let seated=1,yaw=Math.PI/2,wantLean=0,h0=0,h1=0
+     // Keepers bring fresh wood when nobody is there to see it.
+     if(!i&&dist>45)for(const s of M.strips)if(!s.on&&s.age>240&&s!==strip){s.on=true;s.k=0;s.fall=-1;s.limb.position.set(s.x,s.y,s.z);s.limb.rotation.set(0,0,0)}
+     if(!i)for(const s of M.strips)if(!s.on)s.age=(s.age||0)+dt
+     if(mode==='look'){if(left<=0){
+         if(S0.on){mode='grip';left=rnd(.7,1.2)}
+         else if(food>.75&&Math.random()<.6){mode='up';k=0}
+         else{const list=[0,1,2,3,4,5,6,7].filter(j=>j!==me.at&&free(j)),good=list.filter(j=>M.strips[j].on),from=good.length?good:list,j=from[Math.floor(Math.random()*from.length)];if(j===undefined||!good.length&&Math.random()<.5){mode='pick';bites=2+Math.floor(Math.random()*4);bt=0}else{me.next=j;mode='go'}}}}
+     else if(mode==='grip'){h0=h1=1;wantLean=.25;if(left<=0){mode='pull';pull=0;strip=S0;since=0}}
+     else if(mode==='pull'){h0=h1=1;pull+=dt/2.7;
+       // Three heaves; the plate gives a little more each time.
+       const n=Math.min(2,Math.floor(pull*3)),f=pull*3-n,heave=Math.sin(Math.PI*Math.min(1,f));wantLean=.15-.42*heave;const goal=.16*(n+Math.min(1,f*1.6))+.12*heave+(pull>.86?(pull-.86)*3.6:0);S0.k+=(goal-S0.k)*e(10);S0.limb.rotation.z=S0.k
+       if(pull>=1){mode='drop';S0.on=false;S0.age=0;S0.fall=0}}
+     else if(mode==='drop'){S0.fall=Math.min(1,S0.fall+dt/.75);const f=S0.fall,q=f*f*(3-2*f);h0=h1=1-Math.min(1,f*3.5);const wx=X-.42,wz=MANGABEY_SPOTS[me.at]+.3;rest.set(wx,H(wx,wz)+.105,wz);M.log.worldToLocal(rest)
+       S0.limb.position.set(S0.x+(rest.x-S0.x)*q,S0.y+(rest.y-S0.y)*q+.16*Math.sin(Math.PI*f),S0.z+(rest.z-S0.z)*Math.sqrt(Math.min(1,f*1.6)));S0.limb.rotation.set(0,0,S0.k+(Math.PI-.585-Math.atan2(H(wx-.3,wz)-H(wx,wz),.3)-S0.k)*q)
+       if(f>=1){mode='pick';bites=4+Math.floor(Math.random()*4);bt=0;strip=null}}
+     else if(mode==='pick'){bt+=dt/1.25;wantLean=.22;if(bt>=1){bt=0;food=Math.min(1,food+.11);if(--bites<=0){mode='look';left=rnd(1.5,4)}}}
+     else if(mode==='go'){seated=0;const dz=MANGABEY_SPOTS[me.next]-p.z;yaw=dz>0?0:Math.PI;if(Math.abs(dz)<.012){v=0;p.z=MANGABEY_SPOTS[me.next];me.at=me.next;mode='look';left=rnd(.8,2.5)}}
+     else if(mode==='up'||mode==='down'){seated=mode==='up'&&k>.7||mode==='down'&&k<.15?1:.35;k=Math.min(1,k+dt/.55);if(k>=1){if(mode==='up'){mode='top';left=rnd(14,34)}else{mode='look';left=rnd(1,3)}}}
+     else if(mode==='top'){if(left<=0){mode='down';k=0}}
+     // Turn, then walk along the log.
+     const d=wrapA(yaw-g.rotation.y),rate=Math.max(-4*dt,Math.min(4*dt,d*e(10)));g.rotation.y+=rate
+     if(mode==='go'){const dz=MANGABEY_SPOTS[me.next]-p.z,go=Math.abs(d)<.15&&sit<.15?Math.min(.75,.12+Math.abs(dz)*1.9):0;v+=(go-v)*e(6);p.z+=Math.sign(dz)*Math.min(Math.abs(dz),v*dt)}else v=0
+     uk=mode==='top'?1:mode==='up'?k:mode==='down'?1-k:0;const ks=uk*uk*(3-2*uk),hop=mode==='up'||mode==='down'?Math.sin(Math.PI*k)*.2:0
+     p.x=X+(MANGABEY_LOG[0]-X)*ks;gy+=(H(X,p.z)-gy)*e(12);sit+=Math.max(-dt/.35,Math.min(dt/.5,seated-sit));const K=sit*sit*(3-2*sit)
+     p.y=gy+(ks>0?(logTop()-gy)*ks+hop:0);u.body.position.y=.34-.245*K
+     for(const l of [bl,br])l.position.y=u.body.position.y
+     lean+=(wantLean-lean)*e(9);u.body.rotation.x+=(((mode==='go'?.04:.1)*(1-K)+(-1+lean)*K)-u.body.rotation.x)*e(12)
+     ph+=v*dt*2*Math.PI/.62
+     const st=Math.min(1,v/.3)
+     ;[bl,br].forEach((l,j)=>{const a=-1.36*K+(1-K)*.46*st*Math.sin(ph+(j?0:Math.PI));l.rotation.x+=(a-l.rotation.x)*e(14)})
+     g.updateMatrixWorld(true)
+     // Hands: on the plate, picking at the bare wood and going to the mouth, or resting.
+     const sL=S0.limb;if(h0>0){sL.localToWorld(grip.set(.2,.155,0))}
+     const f=mode==='pick'?bt:0,to=f<.45?0:f<.62?(f-.45)/.17:f<.85?1:1-(f-.85)/.15
+     if(mode==='pick'){M.log.localToWorld(grip.set(-MANGABEY_LOG[3]*.72,MANGABEY_LOG[3]*.72,S0.z+.07*Math.sin(bites*2.1)+.012*Math.sin(t*17)*(1-to)));u.head.localToWorld(mouth.set(0,-.05,.12));grip.lerp(mouth,to)}
+     ;[fl,fr].forEach((l,j)=>{const busy=mode==='pick'?(bites%2===j?1:.0):h0
+       if(busy>.01)aim(l,j,grip,busy,dt)
+       else{const b=u.body.rotation.x,a=K>.4?-b-.42:.46*st*Math.sin(ph+(j?Math.PI:0))-b;l.rotation.x+=Math.max(-8.5*dt,Math.min(8.5*dt,(a-l.rotation.x)*e(11)));l.rotation.z+=(0-l.rotation.z)*e(9);l.scale.y+=(1-l.scale.y)*e(9)}})
+     food=Math.max(.05,food-dt*(mode==='top'?.022:.002));const chew=mode==='top'&&food>.15||mode==='look'&&food>.3||mode==='pick'&&to<.2?Math.sin(t*10+i):0
+     u.cheeks.forEach((q,j)=>{const w=.75+.85*food+.05*chew;q.scale.setScalar(w);q.position.x=(j?1:-1)*(.028+.012*food)})
+     if((gaze-=dt)<=0){gaze=rnd(1.2,4);look=dist<13&&Math.random()<.4?Math.max(-1,Math.min(1,wrapA(Math.atan2(c.x-p.x,c.z-p.z)-g.rotation.y))):rnd(-.8,.8)}
+     const down=mode==='grip'||mode==='pull'||mode==='pick',hx=(down?1.35-lean+(mode==='pull'?-.2:0):.92)*K+.02*chew,hy=down?0:mode==='go'?look*.3:look
+     u.head.rotation.x+=(hx-u.head.rotation.x)*e(6);u.head.rotation.y+=(hy-u.head.rotation.y)*e(4)
+     // The tail is carried high, and hangs behind when the monkey sits up on the log.
+     const b=u.body.rotation.x,T1=ks>.5?[-.15-b,-1.1,-.15,.5]:K>.5?[.72-b,.4,.5,.6]:[1.05-b,.35+.08*Math.sin(ph),.45,.6];T1.forEach((a,n)=>tail[n]+=(a+.04*Math.sin(t*1.2+n+i)-tail[n])*e(5));u.tail.rotation.x=tail[0];u.curl.forEach((q,n)=>q.rotation.x=tail[n+1])
+     u.mode=mode;u.at=me.at;u.food=food;u.sit=K;u.on=ks;u.v=v
+   }})}
+function mangabeys(){const M={all:[],strips:[],log:null};mangabeyLog(M);mangabey(M,0);mangabey(M,1)}
 function colobusYard(){
  const Y=COLOBUS_YARD,first=!colobusYard.built,TOP=98.8,net=[],post='#30352f'
  for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],a=H(x,z)-.3,b=H(u,v)-.3;net.push(x,a,z,u,b,v,u,TOP,v,x,a,z,u,TOP,v,x,TOP,z);L(scene,post,[x,a,z],[x,TOP,z],.075);L(scene,post,[x,TOP,z],[u,TOP,v],.03);L(scene,post,[x,a+.45,z],[u,b+.45,v],.03);if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),TOP)}
@@ -10935,6 +11040,7 @@ function colobusYard(){
  for(const [b,x,z,leafy] of COLOBUS_SEATS)if(leafy){const y=COLOBUS_BEAMS[b][4],e=b===2?[.35,-.2]:b===3?[0,.55]:[0,-.5],X=x+e[0],Z=z+e[1];L(scene,bark,[X,y,Z],[X+e[0]*.5,y+.62,Z+e[1]*.5],.014)
    for(let i=0;i<26;i++){const a=i*2.4,f=.25+.75*(i%9)/9,r=.07+.17*((i*7%13)/13),q=B(scene,['#5d8f3a','#78a848','#4c7c33'][i%3],X+e[0]*.5*f+r*Math.cos(a),y+.62*f+.08*Math.sin(i),Z+e[1]*.5*f+r*Math.sin(a),.032,.008,.066,round);q.rotation.set(.7*Math.sin(i*3),a,.5*Math.cos(i*5))}}
  const C=colobusShare();for(let i=0;i<5;i++)colobus(C,i);colobusBaby(C)
+ mangabeys()
 }
 AREA_HOOKS.push([14,300,colobusYard])
 // The two maned wolves on Upper Park Way in Northern Frontier. One dozes in the brush while the other goes through the tall

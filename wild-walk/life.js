@@ -10789,6 +10789,107 @@ function dwarfCrocodileSwamp(){
  dwarfCrocodile()
 }
 AREA_HOOKS.push([-29,-31,dwarfCrocodileSwamp])
+// Red-headed agamas on a small pile of boulders where two Africa Rocks paths part. The male comes out from under a slab dull
+// brown, climbs to the top and, as he warms, his head turns red and his body and tail bright blue. Then he bobs up and down on
+// his front legs. A brown female keeps to the lower rock. Sources and guesses are in habitats/agama.md.
+const AGAMA_ROCK=[-42.45,-33.45],AGAMA_STONES=[[-.1,0,.56,.42,.9,'#94897a'],[.5,.07,.35,.33,.56,'#a1937f'],[-.65,.23,.28,.27,.37,'#867c6e']]
+function agamaBase(){return H(...AGAMA_ROCK)}
+function agamaStone(k,u,v){const [a,b,ru,rv,h]=AGAMA_STONES[k],q=((u-a)/ru)**2+((v-b)/rv)**2;return q>=1?-9:h*(1-q**1.6)**.45*(1+.02*Math.sin(u*13+k)*Math.sin(v*15+2*k)+.012*Math.sin(u*31+v*17+k))}
+function agamaTop(u,v){return Math.max(0,agamaStone(0,u,v),agamaStone(1,u,v),agamaStone(2,u,v))}
+// Sizes in centimetres, scaled down at the end. Colours come in pairs, cool then warm.
+function agamaActor(x,y,z,a,male){
+ const build=hot=>{const g=group(scene,x,y,z,a),u=g.userData,c=(cool,warm)=>hot?warm:cool,down=new T.CylinderGeometry(1,1,1,7)
+   const back=male?c('#6a5b49','#2c4c86'):'#75674f',flank=male?c('#7b6b55','#2f6fc0'):'#8a7a5d',belly=male?c('#a39478','#4a86c4'):'#b5a684',skull=male?c('#75624a','#d8481b'):'#7d6f52',throat=male?c('#94815f','#ea6420'):'#a99a74',limbC=male?c('#6f604c','#2f5fa6'):'#76684f'
+   u.body=limb(g,0,1.5,-4.2,b=>{const rows=[[-1.2,0,.85,.7],[0,.05,1.3,1.05],[2.5,.05,1.75,1.25],[5.5,.15,1.75,1.3],[8,.4,1.3,1.2],[9.8,.8,.85,.95]]
+     stockProfile(b,back,rows);stockProfile(b,flank,rows.map(([z,y,w,d])=>[z,y-.16,w*1.015,d*.88]));stockProfile(b,belly,rows.map(([z,y,w,d])=>[z,y-.3,w*.94,d*.82]))
+     for(let i=0;i<30;i++){const Z=.2+8.4*((i*7%30)/30),f=-1.1+2.2*((i*11%30)/30),W=1.3+.4*Math.sin(Math.min(1,Z/5)*1.5);B(b,male?c('#9b8b6e','#a9c4e2'):i%3?'#5a4d3a':'#8f9a55',W*Math.sin(f),.08+(W*.75)*Math.cos(f)-.02,Z,.1,.05,.12,round)}
+     for(let i=0;i<7;i++)L(b,skull,[0,1.35+.05*i,7.4+.42*i],[0,1.85+.05*i,7.2+.42*i],.1,cone)})
+   u.head=limb(u.body,0,.85,9.4,h=>{
+     stockProfile(h,skull,[[-.9,-.1,.85,.95],[.2,.15,1,1],[1.2,.35,1.2,.95],[2.2,.3,1,.74],[3.1,.15,.68,.48],[3.6,.02,.36,.28],[3.75,0,.06,.05]])
+     stockProfile(h,throat,[[-.9,-.32,.82,.85],[.2,-.12,.98,.92],[1.2,.05,1.17,.8],[2.2,.05,.97,.6],[3.1,0,.67,.4],[3.62,-.05,.34,.2]])
+     B(h,throat,0,-.75,.5,.5,.55,.8,round)
+     for(const q of [-1,1]){B(h,skull,q*.82,.78,1.7,.34,.3,.5,round);B(h,'#d9c9a0',q*.98,.6,1.75,.24,.24,.3,round);B(h,'#15110d',q*1.14,.6,1.78,.13,.17,.17,round);B(h,'#2a211a',q*1.08,.12,.35,.14,.3,.24,round);L(h,'#4a3226',[q*.98,-.05,1.5],[q*.42,-.12,3.4],.045)}})
+   let par=u.body,at=[0,0,-1];u.tail=[];const w=[.85,.62,.42,.24,.06],len=[5,5,5,4.5]
+   for(let k=0;k<4;k++){const seg=limb(par,...at,p=>{const n=5,row=q=>[-len[k]*q,0,w[k]+(w[k+1]-w[k])*q,(w[k]+(w[k+1]-w[k])*q)*.9]
+       for(let i=0;i<n;i++)stockProfile(p,male?(i%2?c('#6d5e4a','#2a57a8'):c('#83735a','#5fa6e0')):i%2?'#6e6049':'#8b7b5c',[row(Math.min(1,(i+1.05)/n)),row(i/n)])})
+     u.tail.push(seg);par=seg;at=[0,0,-len[k]]}
+   // Each leg is two bones and a foot, solved every frame from where the foot stands.
+   u.legs=[];u.bones=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([q,d])=>({q,d,root:[q*(d>0?1.15:.95),d>0?.25:.1,d>0?7.9:.5],foot:[q*(d>0?3.1:3),.12,d>0?4.7:-3],l:d>0?2.9:2.75,
+     a:limb(g,0,0,0,p=>{add(p,down,limbC,0,-(d>0?2.9:2.75)/2,0,d>0?.42:.55,d>0?2.9:2.75,d>0?.42:.58);B(p,limbC,0,0,0,.5)}),
+     b:limb(g,0,0,0,p=>{const l=d>0?2.9:2.75;add(p,down,limbC,0,-l/2,0,.32,l,.32);B(p,limbC,0,0,0,.38)}),
+     f:limb(g,0,0,0,p=>{B(p,limbC,0,0,0,.36,.2,.42,round);for(let i=0;i<5;i++){const A=q*(-.5+.42*i),r=i===3?1.35:1;L(p,limbC,[0,0,0],[Math.sin(A)*r,-.06,Math.cos(A)*r],.09,cone)}})}))
+   g.scale.setScalar(.01);return g}
+ let warmed=null;if(male){const h=build(true);warmed=[];h.traverse(m=>{if(m.isMesh)warmed.push(m.geometry.attributes.color.array)});h.removeFromParent();h.traverse(m=>{if(m.isMesh)m.geometry.dispose()})}
+ const g=build(false),u=g.userData,meshes=[];g.traverse(m=>{if(m.isMesh)meshes.push(m)});const cool=male?meshes.map(m=>m.geometry.attributes.color.array.slice()):null
+ // How warm he looks, 0 to 1.
+ u.tint=0;u.warm=k=>{if(!male||Math.abs(k-u.tint)<.012&&k>0&&k<1||k===u.tint)return;u.tint=k;meshes.forEach((m,i)=>{const q=m.geometry.attributes.color,a=q.array,A=cool[i],Z=warmed[i];for(let j=0;j<a.length;j++)a[j]=A[j]+(Z[j]-A[j])*k;q.needsUpdate=true})}
+ const S=new V(),F=new V(),E=new V(),D=new V(),pole=new V(),dn=new V(0,-1,0),bone=(m,A,Z)=>{m.position.copy(A);D.copy(Z).sub(A).normalize();m.quaternion.setFromUnitVectors(dn,D)}
+ // up: chest raised on straight front legs, in radians; stride: walking phase; go: 0 standing to 1 running.
+ u.pose=(up,stride,go)=>{const b=u.body;b.position.y=1.45+.5*go;b.rotation.x=-up;b.rotation.y=.16*go*Math.sin(stride);b.updateMatrix()
+   u.bones.forEach((q,i)=>{S.set(...q.root).applyMatrix4(b.matrix);const ph=stride+(i===0||i===3?0:Math.PI),sw=Math.sin(ph);F.set(q.foot[0],q.foot[1]+(q.lift||0)+go*.9*Math.max(0,Math.cos(ph)),q.foot[2]+go*1.5*sw)
+     D.copy(F).sub(S);const d=Math.min(D.length(),q.l*1.998);D.setLength(d);F.copy(S).add(D)
+     const h=Math.sqrt(Math.max(0,q.l*q.l-d*d/4));D.normalize();pole.set(q.q*1,.75,q.d>0?-.8:.5);pole.addScaledVector(D,-pole.dot(D)).normalize();E.copy(S).add(F).multiplyScalar(.5).addScaledVector(pole,h)
+     bone(q.a,S,E);bone(q.b,E,F);q.f.position.copy(F)})}
+ u.pose(.12,0,0);u.species=male?'Red-headed agama, male':'Red-headed agama, female';return g}
+// A way over the rocks: evenly spaced by the distance walked over the stone.
+function agamaWay(pts){const raw=[];for(let i=1;i<pts.length;i++)for(let k=0;k<160;k++){const f=k/160;raw.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f])}raw.push(pts[pts.length-1])
+ const at=[0],y=raw.map(q=>agamaTop(...q));for(let i=1;i<raw.length;i++)at.push(at[i-1]+Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1],y[i]-y[i-1]))
+ return {len:at[at.length-1],spot(s){s=Math.max(0,Math.min(at[at.length-1],s));let a=0,b=at.length-1;while(b-a>1){const m=(a+b)>>1;at[m]>s?b=m:a=m}const f=(s-at[a])/Math.max(1e-9,at[b]-at[a]);return [raw[a][0]+(raw[b][0]-raw[a][0])*f,raw[a][1]+(raw[b][1]-raw[a][1])*f,y[a]+(y[b]-y[a])*f]}}}
+function agama(male){
+ const [ox,oz]=AGAMA_ROCK,oy=agamaBase(),rnd=(a,b)=>a+Math.random()*(b-a),W=agamaWay(male?[[.56,.07],[.36,.05],[.16,-.02],[0,-.03]]:[[-.72,.25],[-.5,.17],[-.31,.09]])
+ let s=male?W.len:rnd(0,.03);const p0=W.spot(s)
+ return actor(()=>agamaActor(ox+p0[0],oy+p0[2],oz+p0[1],-Math.PI/2,male),g=>{const u=g.userData,p=g.position,N=new V(0,1,0),n1=new V(),fw=new V(),rt=new V(),m4=new T.Matrix4(),q4=new T.Quaternion(),pt=new V(),inv=new T.Matrix4(),dir=new V()
+   let out=male,goal=null,left=rnd(150,280),wait=0,run=0,v=0,phase=0,yaw=-Math.PI/2+rnd(-.4,.4),aim=yaw,turnT=rnd(4,12),heat=male?.15:0,bob=0,bobT=rnd(5,12),up=.14,look=0,lt=0,ln=2,nod=0,sway=0,placed=false,tick=0,was=-9
+   const normal=(a,b,o)=>{o.set(0,0,0);for(const [i,j] of [[0,0],[.018,0],[-.018,0],[0,.018],[0,-.018]]){const e=.012,A=a+i,Z=b+j,gx=(agamaTop(A+e,Z)-agamaTop(A-e,Z))/(2*e),gz=(agamaTop(A,Z+e)-agamaTop(A,Z-e))/(2*e),l=Math.hypot(gx,1,gz);o.x-=gx/l;o.y+=1/l;o.z-=gz/l}return o.normalize()}
+   return (A,t,dt)=>{const c=habitatClock(),sp=c.sun,sun=sp&&isFinite(sp.alt)?sp.alt>.14:c.hour>=8&&c.hour<16.5,e=k=>Math.min(1,dt*k);left-=dt
+     if(male){if(goal===null&&(left<=0||out&&!sun)){if(out){out=false;goal=0}else if(sun){out=true;goal=W.len}else left=20}}
+     else if(goal===null&&left<=0){goal=s<W.len/2?W.len-rnd(0,.02):rnd(0,.03)}
+     // Short quick runs with stops between them.
+     if(goal!==null){const d=goal-s,to=W.spot(s+Math.sign(d)*.02),fr=W.spot(s-Math.sign(d)*.02);aim=Math.atan2(to[0]-fr[0],to[1]-fr[1]);const off=Math.abs(wrapA(aim-yaw))
+       if(wait>0)wait-=dt;else if((run-=dt)<=0){wait=rnd(.5,2.2);run=rnd(.25,.6)}
+       v+=((wait>0||off>.35?0:Math.min(.32,.02+Math.abs(d)*3))-v)*e(12);const st=Math.min(Math.abs(d),v*dt);s+=Math.sign(d)*st;phase+=st*100/6*2*Math.PI
+       if(Math.abs(goal-s)<.002){goal=null;v=0;left=male?(out?rnd(200,340):rnd(45,90)):rnd(25,80);turnT=rnd(1,3);bobT=rnd(6,14)}}
+     else{v+=-v*e(12);if((turnT-=dt)<=0){turnT=rnd(8,26);aim=male?(out?-Math.PI/2+rnd(-1,1):Math.PI/2+rnd(-.3,.3)):rnd(-2.6,-.4)}}
+     const dy=wrapA(aim-yaw),ty=Math.max(-3.2*dt,Math.min(3.2*dt,dy*e(7)));yaw+=ty;phase+=Math.abs(ty)*5
+     const go=Math.min(1,v/.12+Math.min(.5,Math.abs(ty)/Math.max(dt,1e-6)*.25))
+     // The sun on the open rock warms him; a tree's shade holds him half way.
+     const top=male&&out&&goal===null&&sun?treeShade(ox,oz)>.5?.5:1:0
+     if(male){heat+=Math.max(-dt/55,Math.min(dt/75,top-heat));const k=Math.max(0,Math.min(1,(heat-.1)/.8));u.warm(k*k*(3-2*k))}
+     // Bobbing: a run of quick press-ups on the front legs.
+     if(goal===null&&go<.1&&bob<=0&&(bobT-=dt)<=0&&(male?heat>.8:Math.random()<.4)){bob=(male?Math.floor(rnd(4,8)):2)/2.1;bobT=male?rnd(9,22):rnd(25,60)}else if(bobT<=0)bobT=male?3:25
+     let press=0;if(bob>0){bob=Math.max(0,bob-dt);press=Math.sin(Math.PI*((bob*2.1)%1))**2;if(goal!==null)bob=0}
+     nod+=(press-nod)*e(24);const rest=goal===null?(male?(out?.14+.11*heat:.02):.16):.06;up+=(rest-up)*e(3);u.pose(up+.15*nod,phase,go)
+     const [a,b,h]=W.spot(s);if(s!==was){normal(a,b,n1);was=s}if(placed)N.lerp(n1,Math.min(e(8),5*dt/Math.max(1e-6,N.angleTo(n1)))).normalize();else{N.copy(n1);placed=true}
+     dir.set(Math.sin(yaw),0,Math.cos(yaw));fw.copy(dir).addScaledVector(N,-dir.dot(N)).normalize();rt.crossVectors(N,fw);m4.makeBasis(rt,N,fw);g.quaternion.setFromRotationMatrix(m4);p.set(ox+a,oy+h,oz+b)
+     // Each foot finds the stone, and the tail lies along it.
+     g.updateMatrixWorld(true);const fresh=go>.01||tick<30||tick%5===0;tick++;if(fresh&&N.y>.6)for(const q of u.bones){g.localToWorld(pt.set(...q.foot));const d=Math.max(-1.6,Math.min(1.2,(oy+agamaTop(pt.x-ox,pt.z-oz)+.001-pt.y)*N.y*100));q.lift=(q.lift||0)+(d*(1-go)-(q.lift||0))*Math.min(1,dt*(go>.01||tick<30?8:40))}
+     let par=u.body,H0=a,V0=b;sway+=((goal===null?(male?.35:.15)*Math.sin(t*.11+A.seed):0)-sway)*e(1.5)
+     pt.set(0,0,-1).applyMatrix4(u.body.matrixWorld);H0=pt.x-ox;V0=pt.z-oz;let y0=pt.y-oy
+     u.tail.forEach((l,k)=>{if(fresh){const L1=[.05,.05,.05,.045][k],w=[.62,.42,.24,.06][k]*.01,ya=yaw+sway*(k+.4)*.55+.25*go*Math.sin(phase-k*.9)*(k+1)/4,sx=-Math.sin(ya),sz=-Math.cos(ya);
+       // Swing the section down from above until its tip meets the stone.
+       const clear=q=>y0+L1*Math.sin(q)-w-agamaTop(H0+sx*L1*Math.cos(q),V0+sz*L1*Math.cos(q));let hi=1.45,lo=-1.35;for(let q=1.25;q>-1.36;q-=.2)if(clear(q)<=0){lo=q;break}else hi=q
+       if(clear(lo)<=0)for(let i=0;i<6;i++){const q=(hi+lo)/2;clear(q)<=0?lo=q:hi=q}
+       const U=H0+sx*L1*Math.cos(hi),Z=V0+sz*L1*Math.cos(hi),Y=y0+L1*Math.sin(hi)
+       pt.set(ox+U,oy+Y,oz+Z).applyMatrix4(inv.copy(par.matrixWorld).invert()).sub(l.position).normalize();(l.want||=new T.Quaternion()).setFromUnitVectors(fw.set(0,0,-1),pt)}
+       q4.copy(l.want);{const far=l.quaternion.angleTo(q4);l.quaternion.rotateTowards(q4,l.set?Math.min(far*e(12),5*dt):far)};l.set=1;l.updateMatrixWorld(true)
+       pt.set(0,0,[-5,-5,-5,-4.5][k]).applyMatrix4(l.matrixWorld);H0=pt.x-ox;V0=pt.z-oz;y0=pt.y-oy;par=l})
+     // Quick, jerky looks about.
+     if((ln-=dt)<=0){ln=rnd(1.2,6);lt=goal===null?rnd(-.7,.7):0}look+=Math.max(-7*dt,Math.min(7*dt,(lt-look)*e(11)));u.head.rotation.order='YXZ';u.head.rotation.y=look;u.head.rotation.x=up*.55-.1+.12*nod
+     u.heat=heat;u.out=out;u.goal=goal;u.v=v;u.bob=bob;u.s=s;u.up=up+.15*nod}})}
+function agamaRocks(){
+ const [ox,oz]=AGAMA_ROCK,oy=agamaBase(),first=!agamaRocks.built,stone=new T.IcosahedronGeometry(1,1)
+ AGAMA_STONES.forEach(([a,b,ru,rv,h,col],k)=>{const P=[],ix=[],n=40,R=[0,.18,.34,.5,.64,.76,.85,.915,.96,.985,.998];for(let i=0;i<n;i++)for(let j=0;j<=R.length;j++){const t=i/n*2*Math.PI,q=j<R.length?R[j]:1,u=a+ru*q*Math.cos(t),v=b+rv*q*Math.sin(t);P.push(u,j<R.length?agamaStone(k,u,v):-.3,v);if(j<R.length){const A=i*(R.length+1)+j,Z=(i+1)%n*(R.length+1)+j;ix.push(A,Z,A+1,Z,Z+1,A+1)}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap((q,i)=>i%3?[]:[q*2,P[i+2]*2+P[i+1]]),2));g.setIndex(ix);g.computeVertexNormals();add(scene,g,col,ox,oy,oz,1,1,1)
+   // Pale lichen and dark streaks break up the stone.
+   for(let i=0;i<9;i++){const t=i*2.4+k,q=.25+.6*((i*4%9)/9),u=a+ru*q*Math.cos(t),v=b+rv*q*Math.sin(t),y=agamaStone(k,u,v);if(y<agamaTop(u,v)-.001||q>.7)continue;const m=B(scene,i%3?'#b3aa92':'#6f675b',ox+u,oy+y-.002,oz+v,.03+.012*(i%3),.005,.022,round);m.rotation.y=i;m.rotation.z=(agamaTop(u+.02,v)-agamaTop(u-.02,v))/.04}
+   if(first)EarthMotion.addPackSolid(trailSolids,ox+a,oz+b,Math.min(ru,rv)*.95,oy-.3,oy+h)})
+ // The slab he shelters under, propped on two small stones.
+ const sy=oy+agamaTop(.56,.07);B(scene,'#8b7f6e',ox+.6,sy+.08,oz+.07,.19,.028,.16,stone).rotation.set(.06,.4,.05);for(const [u,v] of [[.71,-.05],[.7,.17],[.52,.2],[.49,-.07]])B(scene,'#7a7062',ox+u,oy+agamaTop(u,v)+.025,oz+v,.045,Math.max(.03,(sy-oy+.062-agamaTop(u,v))/2+.02),.03,stone)
+ for(const [u,v,r] of [[-.72,-.2,.09],[.2,.5,.08],[.78,-.28,.07],[-.3,-.47,.06]])B(scene,'#8d8272',ox+u,H(ox+u,oz+v)+r*.3,oz+v,r*1.2,r*.8,r,stone).rotation.y=u*9
+ agamaRocks.built=true
+ for(const male of [true,false]){const a=agama(male);a.far=22}
+}
+AREA_HOOKS.push([-42,-33,agamaRocks])
 // The African crested porcupine by the Animals in Action court. It snuffles about a small pen and gnaws a corn cob. Now and
 // then, more readily with a visitor close by, it stops and puts up its crest, back quills and "skirt", stamps, and rattles its tail.
 // Sources and guesses are in habitats/crested-porcupine.md.

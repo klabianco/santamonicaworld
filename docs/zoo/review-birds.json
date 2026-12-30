@@ -803,6 +803,21 @@
     ]
   },
   {
+    "habitat": "Africa Rocks · West African Forest",
+    "species": "Red-headed agama",
+    "variants": [
+      "Red-headed agama, male",
+      "Red-headed agama, female"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/soaking-up-the-sun",
+    "date": "2019-06-25",
+    "notes": "The Zoo's Africa Rocks page, read 2026-12-29, lists the red-headed agama in the West African Forest. The 2019 story describes the male's colour change in the sun. The boulders, their place and the number of animals are estimates.",
+    "tests": [
+      "zoo-agama.cjs"
+    ]
+  },
+  {
     "habitat": "Reptile Walk · Mixed-species pool",
     "species": "Narrow-headed softshell turtle",
     "variants": [

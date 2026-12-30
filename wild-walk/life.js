@@ -5952,15 +5952,24 @@ function koalaActor(x,y,z,a,withJoey=false,male=false){
  const grip=(side,front)=>limb(body,side*(front?.18:.15),front?.3:.02,front?.08:.05,l=>{
    const joint=[side*.023,-.104,.09],paw=[-side*.081,front?-.12:-.10,.22]
    B(l,fur,0,-.047,.041,.074,.087,.085)
+   if(!front)return
    L(l,fur,joint,paw,.052)
    B(l,'#635e58',...paw,.055,.052,.058)
    for(const k of [-1,0,1])L(l,nose,[paw[0],paw[1]+k*.021,.258],[paw[0]-side*.04,paw[1]+k*.021,.29],.011,cone)
    // Two opposing digits on each hand and a single gripping toe on each foot.
    B(l,'#655f59',paw[0]-side*.038,paw[1]-.022,.21,.028)
-   if(front)B(l,'#655f59',paw[0]-side*.044,paw[1]+.017,.21,.026)
+   B(l,'#655f59',paw[0]-side*.044,paw[1]+.017,.21,.026)
+ })
+ // The lower hind leg bends at the knee. Its second and third toes are joined, with two claws side by side: the comb.
+ const shin=(l,side)=>limb(l,side*.023,-.104,.09,q=>{
+   const paw=[-side*.104,.004,.13]
+   B(q,fur,0,0,0,.053);L(q,fur,[0,0,0],paw,.052);B(q,'#635e58',...paw,.055,.052,.058)
+   for(const k of [-1,.45,1])L(q,nose,[paw[0],paw[1]+k*.021,.168],[paw[0]-side*.04,paw[1]+k*.021,.2],k<0?.011:.008,cone)
+   B(q,'#655f59',paw[0]-side*.038,paw[1]-.022,.12,.028)
  })
  g.userData.arms=[-1,1].map(s=>grip(s,true))
  g.userData.feet=[-1,1].map(s=>grip(s,false))
+ g.userData.shins=g.userData.feet.map((l,i)=>shin(l,i?1:-1))
  const browse=g.userData.browse=limb(g.userData.arms[0],.081,-.12,.22,b=>{
    L(b,'#7e7956',[-.06,0,0],[.15,.05,.029],.008)
    for(let i=0;i<5;i++)B(b,i%2?'#69945f':'#7a9f6a',.044+i*.023,.056,.012+i*.018,.017,.018,.078).rotation.y=i*.32-.6
@@ -6016,6 +6025,31 @@ function joeyBob(g,k,t,dt){
  sp.visible=arm.rotation.x<-.7;sp.scale.setScalar(1);sp.scale.x=1-.22*f((k-7.2)/3.6)
  sp.quaternion.copy(arm.quaternion).invert().multiply(sprigTurn(.95+m.a+.3*near,.3+.05*chew*near-.12*Math.abs(m.a)))
 }
+// Grooming: a koala combs its fur with the two joined toes of a hind foot, not with its tongue. It bends the knee, combs
+// its side, then tips its head down to the foot and combs behind the ear, eyes half shut. Sources and guesses are in
+// habitats/koala.md.
+const KOALA_GROOM=11
+function koalaGroom(g,k,dt){
+ const u=g.userData,m=u.groom,i=m.i,s=i?1:-1,leg=u.feet[i],shin=u.shins[i],head=u.head,f=(a,b)=>{const x=Math.max(0,Math.min(1,(k-a)/(b-a)));return x*x*(3-2*x)}
+ if(!m.q){m.q=leg.quaternion.clone();m.home=new V(s*.15,.02,.05);m.id=new T.Quaternion();m.a=new T.Quaternion();m.b=new T.Quaternion();for(const n of ['hip','at','ear','knee','d','pole','v'])m[n]=new V();m.rest=new V(s*.023,-.104,.09);m.paw=new V(-s*.104,.004,.13);m.h=[head.rotation.x,head.rotation.y]}
+ const w=f(0,1)*(1-f(9.2,10.5)),up=f(3.3,4.3),on=f(1,1.25)*(1-f(3,3.2))+f(4.4,4.65)*(1-f(6.3,6.5))+f(7,7.25)*(1-f(8.9,9.1)),beat=on*Math.sin(k*4.2*2*Math.PI)
+ const tip=w*(.12+.42*up),hold=1-Math.min(1,k/.8)
+ head.rotation.set(m.h[0]*hold+w*(.1+.06*up),m.h[1]*hold+s*.22*w*(1-up),-s*tip-s*.015*beat*up);u.body.rotation.z=-s*.07*w*up
+ // Where the foot goes: along the ribs, or behind the ear as the tipped head brings it down.
+ m.at.set(s*.243,.185+.026*beat,.05+.012*beat)
+ m.ear.set(s*.247,.055+.026*beat,.005-.012*beat).applyQuaternion(head.quaternion).add(head.position)
+ m.at.lerp(m.ear,up);m.at.x+=s*.05*Math.sin(Math.PI*up)
+ m.hip.copy(m.home).lerp(m.v.set(s*(.16+.015*up),.05+.09*up,.055),w);leg.position.copy(m.hip)
+ // Knee between hip and foot, pushed outward and forward.
+ const A=m.rest.length(),D=m.paw.length();m.d.copy(m.at).sub(m.hip);const n=Math.max(.04,Math.min(A+D-.004,m.d.length()));m.d.normalize()
+ const c=(A*A+n*n-D*D)/(2*n);m.pole.set(s*(1-.25*up),-.6+.35*up,.3+.5*up);m.pole.addScaledVector(m.d,-m.pole.dot(m.d)).normalize()
+ m.knee.copy(m.d).multiplyScalar(c).addScaledVector(m.pole,Math.sqrt(Math.max(0,A*A-c*c)))
+ m.a.setFromUnitVectors(m.v.copy(m.rest).normalize(),m.at.copy(m.knee).normalize())
+ m.b.setFromUnitVectors(m.v.copy(m.paw).normalize(),m.pole.copy(m.d).multiplyScalar(n).sub(m.knee).normalize())
+ shin.quaternion.copy(m.id).slerp(m.b.premultiply(m.id.copy(m.a).invert()),w);m.id.identity()
+ leg.quaternion.copy(m.q).slerp(m.id,Math.min(1,k/.8)).slerp(m.a,w)
+ u.shut=w*(.25+.4*up)
+}
 const sprigQ={q:null}
 function sprigTurn(y,z){const Z=sprigQ;if(!Z.q){Z.q=new T.Quaternion();Z.e=new T.Euler()}return Z.q.setFromEuler(Z.e.set(0,y,z,'YXZ'))}
 // Now and then an awake koala changes trees, as they do mostly at dusk: it backs down the trunk rump-first, crosses the
@@ -6055,7 +6089,7 @@ function koalaLife(g,tree,trees){
  return (a,t,dt)=>{
    left-=dt
    g.userData.browse.visible=false;if(g.userData.sprig){g.userData.sprig.visible=false;fed-=dt}
-   g.userData.eyes.scale.y+=((state==='sleep'?.08:1)-g.userData.eyes.scale.y)*Math.min(1,dt*5)
+   g.userData.eyes.scale.y+=((state==='sleep'?.08:1-(g.userData.shut||0))-g.userData.eyes.scale.y)*Math.min(1,dt*5)
    if(mv){const p=g.position;mv.k+=dt
      if(mv.ph==='down'){
        const f=Math.max(0,Math.min(1,(mv.k-1)/4)),k=Math.min(1,mv.k)
@@ -6101,14 +6135,16 @@ function koalaLife(g,tree,trees){
    for(const l of [al,ar,fl,fr])l.rotation.z*=1-Math.min(1,dt*2)
    body.scale.set(1,1,1);actLeft-=dt
    if(actLeft<=0&&u===0&&Math.random()<.04){const o=trees.filter(q=>!q.busy&&q!==tree&&Math.hypot(q.x-tree.x,q.z-tree.z)<14);if(o.length){const n=o[Math.floor(Math.random()*o.length)];n.busy=true;mv={ph:'down',k:0,to:n,gy:H(fork[0],fork[2])};return}}
-   if(actLeft<=0){const r=Math.random();act=r<.35?'eat':r<.55?'scratch':r<.7&&u===0?'climb':r<.7?'down':'look';actLeft=act==='scratch'?2+Math.random():4+Math.random()*6
+   if(actLeft<=0){const r=Math.random();act=r<.35?'eat':r<.55?'scratch':r<.7&&u===0?'climb':r<.7?'down':'look';actLeft=4+Math.random()*6
+     if(act==='scratch'){actLeft=KOALA_GROOM;let i=0;if(!g.userData.joey){const n=nearest(g.position.x,g.position.z),y=g.rotation.y;i=n?+((n.X-g.position.x)*C(y)-(n.Z-g.position.z)*S(y)>0):+(Math.random()<.5)}g.userData.groom={i}}
      g.userData.share=act==='eat'&&!!g.userData.sprig&&fed<=0;if(g.userData.share){actLeft=JOEY_MEAL;fed=60+Math.random()*60;g.userData.meal=null}
      if(act==='climb'){dir=1;return}if(act==='down'){dir=-1;return}}
    if(act==='look'){head.rotation.x+=(-.05-head.rotation.x)*Math.min(1,dt*2);head.rotation.y=.7*Math.sin(t*.35+a.seed)}
    if(act==='eat'){head.rotation.x=-.35+.05*Math.sin(t*9);al.rotation.x+=(-1.24-al.rotation.x)*Math.min(1,dt*4);head.rotation.y*=.8;g.userData.browse.visible=al.rotation.x<-.92}else al.rotation.x*=.95
    if(g.userData.share){joeyBob(g,JOEY_MEAL-actLeft,t,dt);if(actLeft<=dt)g.userData.share=false}else{ar.rotation.x*=.95;ar.rotation.y*=.95}
-   if(act==='scratch'){fr.rotation.x=-1.2+.45*Math.sin(t*16);head.rotation.x=.2}else fr.rotation.x*=.9
-   if(left<=0&&u===0&&!g.userData.share){state='sleep';left=40+Math.random()*90}
+   if(g.userData.groom){koalaGroom(g,Math.min(KOALA_GROOM,KOALA_GROOM-actLeft),dt);if(actLeft<=dt)g.userData.groom=null}else fr.rotation.x*=.9
+   if(!g.userData.groom||g.userData.groom.i)fl.rotation.x*=1-Math.min(1,dt*2)
+   if(left<=0&&u===0&&!g.userData.share&&!g.userData.groom){state='sleep';left=40+Math.random()*90}
  }
 }
 

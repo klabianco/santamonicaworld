@@ -9,6 +9,8 @@ Behaviour notes for the koalas in `wild-walk/life.js` (Koala Center section). Qu
 | K2 | Same fact sheet, Behavior & Ecology: "Males also use sternal gland on chest to leave chemical signals, mostly at the base of trees" (Tobey et al. 2009); "males at least 4 years old"; "most frequent during breeding season". Adults spend "about 19-20 hours/day sitting, sleeping". Posture: "Hot day - limbs extended, dangle on either side of tree"; "Cold, wet windy day - arms folded against chest, legs drawn against belly". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/koala/behavior |
 | K3 | Same fact sheet, Behavior & Ecology: "Posture changes help with body temperature regulations (Lee & Martin 1988) Hot day - limbs extended, dangle on either side of tree; Cold, wet windy day - arms folded against chest, legs drawn against belly". | read 2026-12-18 | https://ielc.libguides.com/sdzg/factsheets/koala/behavior |
 | K4 | San Diego Zoo page: "Koala joeys learn to eat eucalypt leaves on their own gradually. At first the joey goes after leaves with its mouth. Its early attempts look like a game of bobbing for apples, with its nose getting in the way and pushing the leaves out of reach! Fortunately, joeys keep trying until they are successful." Also: "the joey climbs onto its mother's back and holds on with strong hands and feet". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/koala |
+| K5 | "Who Are You Calling 'Bear'?": the feet have "a double toe: one with a claw for grooming and one with no claw, for gripping". | 2018-01-12, read 2026-12-30 | https://sandiegozoowildlifealliance.org/story-hub/2018/01/12/who-are-you-calling-bear |
+| K6 | K4's page, Fun Facts: "Koalas keep their coat clean by using a grooming claw rather than licking the coat." Fact sheet, Behavior & Ecology: koalas at the San Diego Zoo spent 1 to 4 hours a day feeding, with the "remainder of active time grooming, moving between trees, social activities" (Jackson 2007). | undated / 2026-01-14, read 2026-12-30 | https://animals.sandiegozoo.org/animals/koala |
 
 ## Changelog
 ### 2026-12-16: the male scent-marks at the foot of a tree
@@ -43,3 +45,12 @@ Behaviour notes for the koalas in `wild-walk/life.js` (Koala Center section). Qu
   - She sometimes changes trees, and is then farther off (6.6 m).
   - 60 fps, no page errors. `tests/zoo-hoof-primates.cjs` checks three misses, that the leaves stay at its mouth while it chews, and that it settles back.
 - Estimates: that she holds the sprig for it (K4 doesn't say how the leaves are reached), three misses, all timings, how often.
+
+### 2026-12-30: combing with the grooming claw
+- Source: K1, K5, K6. About koalas in general, except K6's note on how the zoo's koalas spend their day.
+- Before: a stiff hind leg waggled in the air in front of the belly for 2-3 s and touched nothing.
+- Change (`koalaGroom`): the hind legs now bend at the knee, and two claws sit side by side on the joined toes. The koala lifts one hind foot and combs its side, then tips its head down to the foot and combs behind the ear in two bouts, eyes half shut. 11 s in all. It uses the foot nearer the path; the mother always uses the side away from her joey.
+- Also fixed: a koala's left foot kept its sleeping position after it woke.
+- Where to stand: the Koala Center veranda rail at about (84.8, -24.9), 4.3 m from the mother and joey.
+- Check: `tests/zoo-koala-groom.cjs`, six seeds, four koalas for 40 minutes: claws at the fur in both places, no jumps, foot back in its seat afterwards.
+- Estimates: which spots it combs, the order, the head tilt and half-shut eyes, the stroke rate (about 4 a second), how long and how often.

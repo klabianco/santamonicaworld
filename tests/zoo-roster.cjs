@@ -41,6 +41,7 @@ function roster(){
  for(const [n,k,s] of [['Tiger','tiger',1.35],['Lion','male',1.3],['Lioness','female',1.1],['Lion cub','female',.42],
   ['Jaguar','jaguar',1],['Leopard','leopard',.85],['Snow leopard','snow',.85],['Cougar','cougar',.85],
   ['Fishing cat','fishing',.45],['Cheetah','cheetah',.85]])m(n,()=>catActor(0,0,0,k,s))
+ m('Maned wolf',()=>manedWolfActor(0,0,0,0))
  m('Polar bear',()=>bearActor(0,0,0,false,false,true))
  m('Polar bear swimming',()=>polarSwimmer(0,0,0))
  m('Grizzly bear',()=>bearActor(0,0,0))

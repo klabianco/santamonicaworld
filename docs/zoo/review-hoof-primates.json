@@ -271,6 +271,20 @@
     ]
   },
   {
+    "habitat": "Northern Frontier maned wolves",
+    "species": "Maned wolf",
+    "variants": [
+      "Maned wolf"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/the-maned-event",
+    "date": "undated (read 2026-12-29)",
+    "notes": "The article places maned wolves in a shared Northern Frontier habitat and describes them stalking and pouncing with their large ears alert. OpenStreetMap marks the spot. The Zoo's visitor site has no page for them now, so whether they are still on show is an estimate.",
+    "tests": [
+      "zoo-maned-wolf.cjs"
+    ]
+  },
+  {
     "habitat": "Monkey Trail colobus habitat",
     "species": "Angolan colobus",
     "variants": [

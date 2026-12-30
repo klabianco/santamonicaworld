@@ -9515,7 +9515,7 @@ function squirrelPose(u,t,up,mode,flick){
 }
 function squirrels(ax,az){
  // They stay out of the gharials' yard, which is mostly under water.
- const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)&&!inside(x,z,PYGMY_YARD)}
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)&&!inside(x,z,PYGMY_YARD)&&!inside(x,z,MANED_YARD)}
  const dry=p=>{for(let k=0;k<=24;k++)if(typeof GHARIAL_YARD!=='undefined'&&inside(p.x+(burrow[0]-p.x)*k/24,p.z+(burrow[1]-p.z)*k/24,GHARIAL_YARD))return false;return true}
  const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
  const burrow=pick();if(!burrow)return
@@ -10937,3 +10937,119 @@ function colobusYard(){
  const C=colobusShare();for(let i=0;i<5;i++)colobus(C,i);colobusBaby(C)
 }
 AREA_HOOKS.push([14,300,colobusYard])
+// The two maned wolves on Upper Park Way in Northern Frontier. One dozes in the brush while the other goes through the tall
+// grass on its long black legs, stops, turns its big ears one at a time towards a rustle, creeps up, and pounces.
+// Sources and guesses are in habitats/maned-wolf.md.
+const MANED_YARD=[[-235.6,254.6],[-235.4,252.3],[-231,250.3],[-226,248.3],[-221,246.5],[-214,244.9],[-215,251.5],[-216.2,256.7],[-222,256.9],[-228.4,256.4],[-235.6,254.6]]
+const MANED_BASIN=[-228.9,252.4,.85],MANED_BEDS=[[-217.8,254.2],[-225.2,254.5]]
+function manedWolfActor(x,y,z,a,size=1){
+ const g=group(scene,x,y,z,a),u=g.userData,c='#c0703a',lite='#d08d55',dark='#1f1a18',white='#efe6d8';g.scale.setScalar(size)
+ u.body=limb(g,0,.74,0,b=>{
+   stockProfile(b,c,[[-.47,.02,.02,.03],[-.43,.015,.075,.1],[-.32,.005,.1,.135],[-.15,-.005,.098,.135],[.02,-.015,.104,.15],[.18,-.015,.108,.165],[.3,.01,.1,.155],[.39,.04,.07,.11],[.43,.05,.02,.04]])
+   B(b,lite,0,-.1,.02,.07,.07,.3,round)})
+ // The mane: long dark hair from the nape over the shoulders.
+ u.mane=limb(u.body,0,.12,.12,p=>{B(p,dark,0,.002,.07,.04,.03,.19,round).rotation.x=-.12;for(let i=0;i<34;i++){const f=i/33,s=(i%5-2)*.013;L(p,dark,[s,-.012+.035*f,-.12+.34*f],[s*1.7,.028+.03*Math.sin(Math.PI*(.2+.7*f))+.008*(i%3),-.225+.34*f],.014,cone)}})
+ u.neck=limb(u.body,0,.07,.33,n=>{L(n,c,[0,-.03,-.02],[0,.22,.15],.078);B(n,c,0,.02,.02,.085,.11,.1,round);B(n,white,0,.115,.125,.045,.075,.035,round).rotation.x=.6;B(n,dark,0,.13,.018,.03,.12,.022,round).rotation.x=.62;for(let i=0;i<18;i++){const f=i/17,s=(i%5-2)*.011;L(n,dark,[s,.03+.18*f,-.045+.12*f],[s*1.6,.055+.18*f+.008*(i%3),-.125+.12*f],.013,cone)}})
+ u.head=limb(u.neck,0,.24,.16,h=>{
+   stockProfile(h,c,[[-.085,.005,.02,.03],[-.06,.01,.055,.06],[0,.012,.066,.066],[.05,.002,.052,.054],[.1,-.012,.034,.038],[.17,-.022,.026,.028],[.225,-.027,.021,.022],[.24,-.027,.008,.01]])
+   stockProfile(h,dark,[[.13,-.017,.03,.031],[.18,-.021,.027,.0275],[.226,-.026,.022,.0225],[.243,-.027,.009,.011]])
+   B(h,white,0,-.034,.02,.042,.026,.06,round);B(h,'#0d0b0b',0,-.014,.241,.013,.011,.011,round)
+   for(const s of [-1,1]){B(h,'#7a4a1f',s*.043,.026,.062,.0125,.0115,.012,round);B(h,'#0c0a09',s*.0475,.027,.067,.0085);B(h,lite,s*.038,-.012,.02,.024,.032,.045,round)}})
+ u.ears=[-1,1].map(s=>limb(u.head,s*.045,.055,-.012,q=>{B(q,c,s*.012,.075,-.006,.036,.085,.013,round);B(q,white,s*.012,.07,.006,.024,.066,.0085,round);L(q,c,[s*.013,.12,-.003],[s*.016,.172,-.004],.018,cone)}))
+ u.jaw=limb(u.head,0,-.04,.055,j=>{L(j,dark,[0,0,0],[0,.004,.155],.016)})
+ u.tail=limb(u.body,0,.045,-.44,p=>{for(let k=0;k<18;k++){const f=k/17;B(p,k>13?white:c,0,-.32*f*f*.55-.15*f,-.02-.2*f+.05*f*f,.03+.02*Math.sin(Math.PI*Math.min(1,f*1.05)),.045,.031+.018*Math.sin(Math.PI*f),round).rotation.x=.9-.7*f}})
+ // Each leg: an upper part to the wrist or hock's hinge, and a lower part. Black "stockings" reach well up.
+ u.stilts=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>{const f=d>0,l1=f?.215:.42,l2=f?.5:.3
+   const up=limb(g,s*.062,.72,f?.27:-.33,p=>{
+     if(f){B(p,c,0,-.02,0,.047,.12,.075,round);L(p,c,[0,-.06,0],[0,-l1,0],.041)}
+     else{B(p,c,0,-.05,.03,.052,.13,.095,round);L(p,c,[0,-.1,.05],[0,-.22,.045],.043);L(p,dark,[0,-.21,.047],[0,-l1,0],.026)}
+     B(p,f?c:dark,0,-l1,0,f?.038:.027,f?.038:.027,f?.038:.027,round)})
+   const toes=(p,y)=>{B(p,dark,0,y+.018,.025,.028,.02,.045,round);for(const i of [-1,0,1])B(p,'#2b2421',i*.016,y+.012,.06-.006*Math.abs(i),.011,.012,.018,round)}
+   const low=limb(up,0,-l1,0,p=>{if(f){L(p,c,[0,0,0],[0,-.07,0],.034);L(p,dark,[0,-.06,0],[0,-.27,0],.025);B(p,dark,0,-.27,0,.026,.026,.026,round)}else{L(p,dark,[0,0,0],[0,-l2+.03,0],.022);toes(p,-l2)}})
+   const hand=f?limb(low,0,-.27,0,p=>{L(p,dark,[0,0,0],[0,-.2,0],.022);toes(p,-.23)}):null
+   return {up,low,hand,l1,l2,x:s*.062,z:f?.27:-.33}})
+ // Reach a point given from the hip: dz ahead and dy below. The hinge always points backwards.
+ u.reach=(l,dz,dy)=>{const D=Math.max(Math.abs(l.l1-l.l2)+.02,Math.min(l.l1+l.l2-.004,Math.hypot(dz,dy))),t=Math.atan2(dz,dy),A=Math.acos((l.l1**2+D*D-l.l2**2)/(2*l.l1*D)),K=Math.acos((l.l1**2+l.l2**2-D*D)/(2*l.l1*l.l2));return [-(t-A),-(Math.PI-K)]}
+ u.stand=()=>u.stilts.forEach(l=>{const [a,b]=u.reach(l,0,.7);l.up.rotation.x=a;l.low.rotation.x=b});u.stand()
+ u.species='maned wolf';return g}
+function manedWolf(P,i){
+ const rnd=(a,b)=>a+Math.random()*(b-a),[bx,bz]=MANED_BEDS[i]
+ return actor(()=>manedWolfActor(...(i?[bx,H(bx,bz),bz]:[-223,H(-223,251),251]),i?1.4:-.6,i?.97:1.03),g=>{
+   const u=g.userData,p=g.position,sz=g.scale.x,me={p,i,awake:!i,to:null};P.push(me)
+   let mode=i?'doze':'listen',left=i?rnd(60,120):3,hunts=0,goal=null,prey=[p.x,p.z],v=0,ph=0,lie=i?1:0,crouch=0,low=0,k=0,from=new V(),to=new V(),up=0,ear=[0,0],et=[0,0],en=[1,2],look=0,lt=0,ln=2,flare=0,dig=0,chew=0,gy=H(p.x,p.z),tilt=0,ty=0,hd=0,nk=i?1:0
+   const other=()=>P.find(q=>q!==me),ok=(x,z,m=1.15)=>insideBy(x,z,MANED_YARD,m)&&Math.hypot(x-MANED_BASIN[0],z-MANED_BASIN[1])>1.75
+   const clear=(x,z,m)=>{for(let j=1;j<=10;j++)if(!ok(p.x+(x-p.x)*j/10,p.z+(z-p.z)*j/10,m))return false;const o=other();if(!o)return true;const [u0,v0]=o.to||[o.p.x,o.p.z];for(let a=0;a<=8;a++)for(let b=0;b<=8;b++)if(Math.hypot(p.x+(x-p.x)*a/8-o.p.x-(u0-o.p.x)*b/8,p.z+(z-p.z)*a/8-o.p.z-(v0-o.p.z)*b/8)<2)return false;return true}
+   const pick=(a,b)=>{for(let j=0;j<70;j++){const d=rnd(a,b),t=Math.random()*tau,x=p.x+d*Math.sin(t),z=p.z+d*Math.cos(t);if(clear(x,z,1.9))return [x,z]}return null}
+   const home=()=>{if(clear(bx,bz,.9))return [bx,bz];let best=null,D=99;for(let j=0;j<90;j++){const x=rnd(-234,-215),z=rnd(246,256);if(ok(x,z,1.9)&&clear(x,z,1.15)){let good=true;for(let q=1;q<=10;q++)if(!ok(x+(bx-x)*q/10,z+(bz-z)*q/10,.9))good=false;const d=Math.hypot(x-p.x,z-p.z)+Math.hypot(x-bx,z-bz);if(good&&d<D&&Math.hypot(x-p.x,z-p.z)>.6){D=d;best=[x,z]}}}return best}
+   return (A,t,dt)=>{const e=q=>Math.min(1,dt*q),h=habitatClock().hour,dusk=h<8||h>=16.5,c=lifeCam&&lifeCam.position,near=c?Math.hypot(c.x-p.x,c.z-p.z):99;left-=dt*(mode==='doze'&&(near<16||dusk)?1.8:1)
+     let speed=0,wantLow=0,wantCrouch=0,wantLie=0,air=0,steer=null
+     if(mode==='doze'){wantLie=1;if(left<=0){mode='rise';left=2.5;hunts=dusk?6:4}}
+     else if(mode==='rise'){if(left<=0){mode='listen';left=rnd(2,4)}}
+     else if(mode==='walk'){steer=goal;speed=.95;if(Math.hypot(goal[0]-p.x,goal[1]-p.z)<.25){if(goal[0]===bx&&goal[1]===bz){mode='settle';left=1.5}else if(hunts<=0){goal=home();if(!goal){hunts=1;mode='listen';left=1}}else{mode='listen';left=rnd(3,6.5)}}}
+     else if(mode==='settle'){if(left<=0){mode='doze';left=rnd(70,150)}}
+     else if(mode==='listen'){
+       if(left<=0){if(hunts<=0){goal=home();if(goal)mode='walk';else{hunts=1;left=.5}}
+         else if(Math.random()<.72){const q=pick(2.6,4.2);if(q){prey=q;mode='stalk';left=14}else{goal=pick(3,9);if(goal)mode='walk';else left=.8}}
+         else{goal=pick(4,10)||pick(1.6,4);if(goal)mode='walk';else left=.8}}}
+     else if(mode==='stalk'){steer=prey;speed=.32;wantLow=1;wantCrouch=.55;const d=Math.hypot(prey[0]-p.x,prey[1]-p.z);if(d<1.75){speed=0;if(v<.05&&Math.abs(wrapA(Math.atan2(prey[0]-p.x,prey[1]-p.z)-g.rotation.y))<.08){mode='crouch';left=rnd(1,1.8)}}else if(left<=0){mode='listen';left=1}}
+     else if(mode==='crouch'){steer=prey;wantLow=.75;wantCrouch=1;if(left<=0){mode='pounce';k=0;from.copy(p);const a=g.rotation.y,D=Math.hypot(prey[0]-p.x,prey[1]-p.z)-.5*sz;to.set(p.x+Math.sin(a)*D,0,p.z+Math.cos(a)*D);hunts--}}
+     else if(mode==='pounce'){k=Math.min(1,k+dt/.62);p.x=from.x+(to.x-from.x)*k;p.z=from.z+(to.z-from.z)*k;air=4*k*(1-k)*.62;if(k>=1){mode='dig';left=rnd(1.8,2.8)}}
+     else if(mode==='dig'){wantLow=1.5;wantCrouch=.5;if(left<=0){mode='eat';left=rnd(2.2,3.6)}}
+     else if(mode==='eat'){if(left<=0){mode='listen';left=rnd(3,6)}}
+     // Walking: turn towards the goal and go where the nose points.
+     if(steer){const off=wrapA(Math.atan2(steer[0]-p.x,steer[1]-p.z)-g.rotation.y),r=mode==='walk'?1.5:1;ty+=(Math.max(-r,Math.min(r,off*2.4))-ty)*e(6);speed*=Math.max(0,Math.cos(off))**2;if(mode==='walk'){const d=Math.hypot(steer[0]-p.x,steer[1]-p.z);speed=Math.min(speed,.25+d*.9,.6*d/Math.max(.05,Math.abs(Math.sin(off))))}}else ty+=-ty*e(8)
+     g.rotation.y+=ty*dt;v+=(speed-v)*e(3);if(mode!=='pounce'){p.x+=Math.sin(g.rotation.y)*v*dt;p.z+=Math.cos(g.rotation.y)*v*dt}
+     me.awake=mode!=='doze';me.to=mode==='walk'?goal:mode==='stalk'||mode==='crouch'||mode==='pounce'?prey:null
+     lie+=Math.max(-dt/1.5,Math.min(dt/1.9,wantLie-lie));crouch+=(wantCrouch-crouch)*e(4);low+=(wantLow-low)*e(mode==='dig'?9:3);const Lq=lie*lie*(3-2*lie)
+     gy+=(H(p.x,p.z)-gy)*e(12);p.y=gy
+     const drop=.565*Lq+.17*crouch*(1-Lq),rise=air/sz,step=Math.max(Math.min(1,v/.3),Math.min(1,Math.abs(ty)*1.2)),cyc=(.55+.42*Math.min(1,v/.9))*sz
+     ph+=Math.max(v*dt/cyc,Math.abs(ty)*dt*.45)
+     u.body.position.y=.74-drop+rise+.012*Math.sin(ph*4*Math.PI)*step*Math.min(1,v);tilt+=((mode==='pounce'?-.42+.95*k:.05*crouch+(mode==='dig'?.16:0)+.8*Math.atan2(H(p.x-Math.sin(g.rotation.y)*.35,p.z-Math.cos(g.rotation.y)*.35)-H(p.x+Math.sin(g.rotation.y)*.35,p.z+Math.cos(g.rotation.y)*.35),.7))-tilt)*e(mode==='pounce'?10:5);u.body.rotation.x=tilt
+     const cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y)
+     u.stilts.forEach((l,j)=>{const front=l.z>0,q=((ph+[.12,.62,0,.5][j])%1+1)%1,air0=q>.62,s0=(q-.62)/.38,A0=.31*Math.min(cyc/sz,.95)*Math.min(1,v/.3),hy=.72-drop+rise-l.z*tilt
+       let dz=air0?-A0*Math.cos(Math.PI*s0):A0*(1-2*q/.62),lift=air0?Math.sin(Math.PI*s0)*(.05+.09*Math.min(1,v))*step:0
+       if(!front&&mode==='crouch')dz+=.1*crouch
+       const X=p.x+(cs*l.x+sn*(l.z+dz))*sz,Z=p.z+(-sn*l.x+cs*(l.z+dz))*sz,fy=(H(X,Z)-p.y)/sz
+       let [a,b]=u.reach(l,dz,hy-fy-lift)
+       // In the air: hind legs trail, forelegs reach. On its belly: folded.
+       if(rise>0||mode==='pounce'){const w=Math.min(1,Math.sin(Math.PI*k)*1.15),fa=front?-.55-.35*k:.75-1.3*k,fb=front?-.9*(1-k)-.12:-.25-.35*k;a+=(fa-a)*w;b+=(fb-b)*w}
+       l.fold=(air0?Math.sin(Math.PI*s0)*.95*step:0)*(1-Lq)+(mode==='pounce'?.9*(1-k):0)
+       if(Lq>0){const fa=front?1:-1.25,fb=front?-2.5:2.82;a+=(fa-a)*Lq;b+=(fb-b)*Lq}
+       l.up.position.y=hy;const cap=q=>Math.max(-18*dt,Math.min(18*dt,q*e(34)));l.up.rotation.x+=cap(a-l.up.rotation.x);l.low.rotation.x+=cap(b-l.low.rotation.x)})
+     for(const l of u.stilts)if(l.hand)l.hand.rotation.x+=((l.fold||0)-l.hand.rotation.x)*e(22)
+     // Head and ears. Listening, each ear turns by itself; on the hunt both point ahead.
+     if((ln-=dt)<=0){ln=rnd(1.4,4);lt=mode==='listen'?rnd(-.9,.9):mode==='walk'?rnd(-.3,.3):0;if(mode==='listen'&&near<11&&Math.random()<.35)lt=Math.max(-1.1,Math.min(1.1,wrapA(Math.atan2(c.x-p.x,c.z-p.z)-g.rotation.y)))}
+     if(mode==='listen'&&left<1.4)lt*=1-e(3);look+=((mode==='listen'||mode==='walk'||mode==='rise'?lt:0)-look)*e(3)
+     chew+=((mode==='eat'?1:0)-chew)*e(4);dig+=((mode==='dig'?1:0)-dig)*e(5)
+     const sleep=Lq>.9&&mode==='doze'
+     hd+=((sleep?-.35:-.35*Math.min(1,low)+.5*dig+(mode==='pounce'?.5:0))-hd)*e(6);nk+=((sleep?1:0)-nk)*e(1.6)
+     u.neck.rotation.set(.12+.62*low+.95*nk*Lq-tilt*.6+.05*Math.sin(ph*4*Math.PI)*step*Math.min(1,v),look*.55,0)
+     u.head.rotation.set(.1+hd+.12*dig*Math.sin(t*13)-.12*chew,look*.6,mode==='listen'?.16*Math.sin(t*.9+i):0);u.jaw.rotation.x=chew*(.14+.13*Math.sin(t*11))
+     for(const j of [0,1]){if((en[j]-=dt)<=0){en[j]=rnd(.5,2.4);et[j]=mode==='listen'||mode==='doze'?rnd(-.35,1.25):0}ear[j]+=(et[j]*(mode==='stalk'||mode==='crouch'||mode==='pounce'?0:1)-ear[j])*e(9);u.ears[j].rotation.set(mode==='dig'?-.5:0,(j?1:-1)*ear[j],-(j?1:-1)*.2)}
+     // The mane stands up when the other wolf comes close.
+     const o=other(),tense=o&&o.awake&&me.awake&&Math.hypot(o.p.x-p.x,o.p.z-p.z)<4.5?1:0;flare+=(tense-flare)*e(3);u.mane.scale.y=1+.7*flare
+     u.tail.rotation.set(.1*Math.sin(t*1.3)+(mode==='pounce'?-.7:0)-.5*Lq,0,.12*Math.sin(ph*2*Math.PI)*step)
+     u.mode=mode;u.v=v;u.k=k;u.lie=Lq;u.low=low}
+   })}
+function manedYard(){
+ const Y=MANED_YARD,first=!manedYard.built,pane=[],net=[],[cx,cz,cr]=MANED_BASIN,wood='#6e5a43'
+ for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],len=Math.hypot(u-x,v-z),a=H(x,z),b=H(u,v),lo=Math.min(a,b)-.3,glass=j>=2&&j<=5
+   if(glass){const n=Math.ceil(len/1.8);for(let k=0;k<n;k++){const f0=k/n,f1=(k+1)/n,X0=x+(u-x)*f0,Z0=z+(v-z)*f0,X1=x+(u-x)*f1,Z1=z+(v-z)*f1,y=Math.max(H(X0,Z0),H(X1,Z1))+.32;Q(scene,k%2?'#a08f74':'#96866c',(X0+X1)/2,(lo+y)/2,(Z0+Z1)/2,.28,y-lo,len/n+.03).rotation.y=Math.atan2(u-x,v-z)
+       pane.push(X0,y,Z0,X1,y,Z1,X1,y+1.5,Z1,X0,y,Z0,X1,y+1.5,Z1,X0,y+1.5,Z0);L(scene,'#3c423d',[X0,y,Z0],[X0,y+1.5,Z0],.014);L(scene,'#59615b',[X0,y+1.5,Z0],[X1,y+1.5,Z1],.016)}}
+   else{const n=Math.ceil(len/2.4);for(let k=0;k<n;k++){const f0=k/n,f1=(k+1)/n,X0=x+(u-x)*f0,Z0=z+(v-z)*f0,X1=x+(u-x)*f1,Z1=z+(v-z)*f1,p=H(X0,Z0),q=H(X1,Z1);L(scene,'#30352f',[X0,p-.3,Z0],[X0,p+2.2,Z0],.04);L(scene,'#30352f',[X0,p+2.2,Z0],[X1,q+2.2,Z1],.022);net.push(X0,p-.1,Z0,X1,q-.1,Z1,X1,q+2.2,Z1,X0,p-.1,Z0,X1,q+2.2,Z1,X0,p+2.2,Z0)}}
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,lo,Math.max(a,b)+2.2)}
+ northNet(Y,net,true)
+ if(first&&!cpu){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pane,3));scene.add(new T.Mesh(q,new T.MeshBasicMaterial({color:'#bededc',transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide})))}
+ manedYard.built=true
+ // The round basin that shows in the satellite view.
+ {const y=Math.max(...[0,1,2,3].map(k=>H(cx+cr*Math.cos(k*1.57),cz+cr*Math.sin(k*1.57))))+.1;for(let k=0;k<18;k++){const a=k/18*tau;B(scene,k%3?'#9b9080':'#8a8071',cx+cr*Math.cos(a),y-.03,cz+cr*Math.sin(a),.19,.13,.15,round).rotation.y=-a}add(scene,new T.CylinderGeometry(1,1,1,28),'#5d7a78',cx,y-.09,cz,cr-.06,.12,cr-.06)}
+ // Tall grass in clumps, thickest away from the glass; low shrubs over the two beds.
+ const h1=(a,b)=>Math.abs(Math.sin(a*12.9898+b*78.233)*43758.5453)%1
+ for(let i=0,n=0;i<900&&n<120;i++){const x=-235.5+21.5*h1(i,1.7),z=245+12*h1(i,5.3);if(!insideBy(x,z,Y,.35)||Math.hypot(x-cx,z-cz)<cr+.35||MANED_BEDS.some(([a,b])=>Math.hypot(x-a,z-b)<.75))continue
+   const m=h1(Math.floor(x/2.6),Math.floor(z/2.2));if(m<.3)continue;n++;const y=H(x,z),tall=(.34+.3*h1(i,9.1))*(.7+.5*m)
+   for(let k=0;k<9;k++){const a=k*2.4+i,r=.05+.17*((k*5%9)/9);L(scene,['#b9a45c','#8f9a4a','#cdb873','#7c8f45'][(k+i)%4],[x+.05*Math.cos(a),y-.03,z+.05*Math.sin(a)],[x+r*Math.cos(a),y+tall*(.7+.35*((k*7%9)/9)),z+r*Math.sin(a)],.0125,cone)}}
+ for(const [bx,bz] of MANED_BEDS){const s=bz>254?1:.2;for(let k=0;k<7;k++){const a=k*.62-.4,X=bx+1.15*Math.cos(a),Z=bz+.95*Math.sin(a)*(s>0?1:-1);if(!insideBy(X,Z,Y,.3))continue;const y=H(X,Z);L(scene,wood,[X,y-.1,Z],[X+.1,y+.5,Z],.022);for(let q=0;q<34;q++){const w=q*2.4+k,R0=.12+.3*((q*7%26)/26),Y0=y+.2+.7*((q*11%26)/26),cx0=X+R0*Math.cos(w),cz0=Z+R0*Math.sin(w);L(scene,['#54753a','#6b8a45','#496a34'][(k+q)%3],[cx0,Y0,cz0],[cx0+.13*Math.cos(w),Y0+.05-.1*(q%3)/2,cz0+.13*Math.sin(w)],.03,cone);if(q%2)L(scene,wood,[X+.05,y+.12+.5*(Y0-y-.2),Z],[cx0,Y0,cz0],.007)}}}
+ L(scene,'#84725a',[-223.6,H(-223.6,254.6)+.12,254.6],[-221.2,H(-221.2,255.2)+.14,255.2],.15)
+ const P=[];manedWolf(P,0);manedWolf(P,1)
+}
+AREA_HOOKS.push([-225,251,manedYard])

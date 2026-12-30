@@ -19,7 +19,7 @@ const {H,inside,ACTORS}=vm.runInNewContext([
  section(life,'function waterRing(','function polarSwimmer('),
  section(life,'function mammalContour(','function elephantActor('),
  section(areas,'function capeFynbosDepth(','const penguinShore'),
- section(life,'function hippoActor(','// Gorilla Tropics:'),
+ section(life,'const HIPPO_BARREL=','// Gorilla Tropics:'),
  ';hippoPoolDepth();AREA_HOOKS[0][2]();({H,ACTORS,inside})'
 ].join('\n'),{Math:random,T,V:T.Vector3,data,heights,scene:new T.Scene(),cpu:false,gameHost:null,
  nearest:(x,z)=>({d:Math.hypot(x+105.5,z-410.9)}),
@@ -38,25 +38,25 @@ for(const [name,width,,line] of data.paths)if(name==='Hippo Trail'){
 const school=[...ACTORS].find(a=>a.g.userData.fish),tigers=[...ACTORS].find(a=>a.g.userData.tigers),hippos=[...ACTORS].filter(a=>a!==school&&a!==tigers)
 assert.equal(hippos.length,3)
 const bed=lvl-2.25
-for(const a of hippos){
- const g=a.g,p=g.position,s=g.scale.x,head=g.userData.head,start=p.clone()
+// The herd lives together: Funani and Amahle wait for each other, so all three move at once.
+const life3=hippos.map(a=>{const p=a.g.position
  assert(Math.abs(H(p.x,p.z)-bed)<.001)
- assert(head.localToWorld(new T.Vector3(.21,.315,1.168)).y>lvl,'breathing at the surface')
- let grounded=false,moved=false
- for(let i=0;i<4200;i++){
-   a.brain(a,i*.1,.1)
-   if(i%5)continue
-   const gap=p.y-.88*s-bed
-   if(gap<.004)grounded=true
-   if(Math.hypot(p.x-start.x,p.z-start.z)>.5)moved=true
+ assert(a.g.userData.head.localToWorld(new T.Vector3(.21,.315,1.168)).y>lvl,'breathing at the surface')
+ return {a,g:a.g,p,s:a.g.scale.x,start:p.clone(),grounded:false,moved:false}})
+for(let i=0;i<9000;i++){
+ for(const h of life3)h.a.brain(h.a,i*.1,.1)
+ if(i%5)continue
+ for(const h of life3){const {g,p,s,start}=h
+   if(p.y-.88*s-bed<.004)h.grounded=true
+   if(Math.hypot(p.x-start.x,p.z-start.z)>.5)h.moved=true
    assert(inside(p.x,p.z,pool))
    for(const leg of g.userData.legs){
      const foot=leg.localToWorld(new T.Vector3(0,-.59,0))
      assert(foot.y>=H(foot.x,foot.z)-.002,'foot through bed')
    }
  }
- assert(grounded&&moved,'bottom contact and travel')
 }
+for(const h of life3)assert(h.grounded&&h.moved,'bottom contact and travel')
 // The cichlids keep with the hippos, peck at them from outside the skin, and stay in the water.
 {const F=school.g.userData.fish,last=F.map(f=>f.p.clone()),l=new T.Vector3()
  let pecks=0,near=0,n=0,step=0,deep=0,in_=0,spin=0;const yaw=F.map(f=>f.yaw)
@@ -79,4 +79,4 @@ for(const a of hippos){
    F.forEach((f,j)=>{for(const a of hippos){l.copy(f.p);a.g.worldToLocal(l);if(Math.abs(l.z)<1&&Math.hypot(l.x,l.y)<.62)r.inside++}F.forEach((o,k)=>{if(k>j){const d=f.p.distanceTo(o.p);r.gap=Math.min(r.gap,d);if(d<.14)r.close++}})})}
  r.spread/=n;r.inside/=n*7;r.close/=n*21;console.log('Tigerfish:',JSON.stringify(r))
  assert(r.to-r.from>8,'patrol the glass');assert(r.spread<3,'stay in a group');assert(r.step<.03&&r.turn<.03&&r.jerk<.06,'swim smoothly');assert(r.inside<.004&&r.close<.004,'keep clear');assert(r.still<8,'never stuck')}
-console.log('Hippo pool, unchanged trail heights, nostril clearance and seven simulated minutes per animal passed')
+console.log('Hippo pool, unchanged trail heights, nostril clearance and fifteen simulated minutes together passed')

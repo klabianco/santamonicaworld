@@ -4143,17 +4143,39 @@ function perchFlier(g,perches,busy,at,face,kind){
 // nostrils above water, drifting slowly and flicking their ears. Every minute or so one sinks out of sight and walks the
 // pool bottom (hippos can't swim; they bounce along the floor), then comes up somewhere else with a snort of spray and a
 // ripple, ears flicking water off. Rarely one gives the famous wide-open yawn, showing its tusks. Guesses: how long they stay under (real adults up to ~5 min; shortened), how often they yawn.
+const HIPPO_BARREL=[[-1.58,.01,0,0],[-1.52,0,.327,.342],[-1.327,-.027,.57,.552],[-.992,-.023,.704,.661],
+   [-.632,-.018,.777,.722],[-.217,-.021,.792,.731],[.232,-.012,.748,.702],[.53,-.009,.695,.682],
+   [.791,.035,.607,.562],[1.042,.112,.473,.364],[1.239,.142,0,0]]
+// How high the back is at x, z on a hippo, in its own space. Off the side of it there is none.
+function hippoBack(x,z){const R=HIPPO_BARREL;let i=1;while(i<R.length-1&&R[i][0]<z)i++;const a=R[i-1],b=R[i],f=Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0]))),m=j=>a[j]+(b[j]-a[j])*f,w=m(2);return Math.abs(x)<w?m(1)+m(3)*Math.sqrt(1-(x/w)**2):-9}
+// Amahle rests her chin on her mother's rump: the two lie side by side, head to tail, near the visitors. NAP has where she
+// lies beside Funani (x out, z along), how far she angles in, and how far she turns her head. habitats/hippo.md has the photo.
+const HIPPO_NAP={x:1.66,z:.02,lean:.34,turn:.78}
+function hippoBeside(p,yaw,side,back=0){const N=HIPPO_NAP,a=yaw+Math.PI+side*N.lean,x=side*N.x,z=N.z;return {yaw:a,x:p[0]+x*Math.cos(yaw)+z*Math.sin(yaw)-back*Math.sin(a),z:p[1]-x*Math.sin(yaw)+z*Math.cos(yaw)-back*Math.cos(a)}}
+// A place for both, with a clear way in for each, close to the path and with Amahle on the visitors' side if there is room.
+function hippoNapSpot(herd,free){
+ const [F,A,O]=['Funani','Amahle','Lupe'].map(n=>herd.list[herd.names.indexOf(n)]);if(!F||!A)return null
+ const far=(x,z,o,d)=>!o||Math.hypot(o.position.x-x,o.position.z-z)>d,way=(g,x,z)=>{const p=g.position,o=g===F?A:F;for(let e=.1;e<=1;e+=.1){const X=p.x+(x-p.x)*e,Z=p.z+(z-p.z)*e;if(!g.userData.clear(X,Z)||!far(X,Z,O,2.8)||g===F&&!far(X,Z,o,2.8))return false}return true}
+ let best=null,bs=1e9
+ for(let i=0;i<300;i++){const q=i<20?[F.position.x,F.position.z]:free();if(!q||!way(F,...q))continue
+   const n=nearest(...q),yaw=Math.random()*2*Math.PI,side=Math.random()<.5?-1:1,e=hippoBeside(q,yaw,side),c=hippoBeside(q,yaw,side,2.4);let ok=far(e.x,e.z,O,3.4)
+   for(const b of [0,.8,1.6,2.4]){const m=hippoBeside(q,yaw,side,b);ok=ok&&A.userData.clear(m.x,m.z)}
+   if(!ok||!way(A,c.x,c.z))continue
+   // Her way to the start must not run through her mother.
+   const p=A.position,L=Math.hypot(c.x-p.x,c.z-p.z)||1,k=Math.max(0,Math.min(1,((q[0]-p.x)*(c.x-p.x)+(q[1]-p.z)*(c.z-p.z))/L/L));if(Math.hypot(p.x+(c.x-p.x)*k-q[0],p.z+(c.z-p.z)*k-q[1])<2.8)continue
+   const front=n?.X!=null&&n.d?((e.x-q[0])*(n.X-q[0])+(e.z-q[1])*(n.Z-q[1]))/n.d:0,view=n?.X!=null&&n.d?Math.abs((n.X-q[0])*Math.sin(yaw)+(n.Z-q[1])*Math.cos(yaw))/n.d:0,sc=(n?.d??0)-1.2*front+3*view+.12*Math.hypot(q[0]-F.position.x,q[1]-F.position.z)+.1*L
+   if(sc<bs){bs=sc;best={at:q,yaw,side}}}
+ return best}
 function hippoActor(x,z,a,s){
  const g=group(scene,x,0,z,a),c='#7a6a68',pink='#c98f88';g.scale.setScalar(s)
  // The waterline is relative to the middle of the barrel. Feet are .88 m below the origin.
- mammalContour(g,c,[[-1.58,.01,0,0],[-1.52,0,.327,.342],[-1.327,-.027,.57,.552],[-.992,-.023,.704,.661],
-   [-.632,-.018,.777,.722],[-.217,-.021,.792,.731],[.232,-.012,.748,.702],[.53,-.009,.695,.682],
-   [.791,.035,.607,.562],[1.042,.112,.473,.364],[1.239,.142,0,0]],true)
+ mammalContour(g,c,HIPPO_BARREL,true)
  g.userData.legs=[[-.39,.49],[.39,.49],[-.39,-.97],[.39,-.97]].map(([lx,lz])=>limb(g,lx,-.29,lz,p=>{
    B(p,c,0,-.14,0,.25,.39,.27,round);B(p,c,0,-.46,.035,.2,.13,.23,round)
    for(const i of [-1.5,-.5,.5,1.5])B(p,'#61524f',i*.083,-.536,.226-.03*Math.abs(i),.046,.048,.07)}))
  g.userData.tail=limb(g,0,.15,-1.49,p=>L(p,c,[0,0,0],[0,-.33,-.13],.045))
  const head=g.userData.head=limb(g,0,.27,.92,h=>{
+   h.rotation.order='YXZ'
    B(h,c,0,0,.28,.55,.46,.59,round)
    mammalContour(h,c,[[.353,.032,.382,.267],[.61,.027,.467,.243],[.815,.016,.539,.241],[1.053,0,.532,.228],[1.238,-.015,.433,.187],[1.317,-.02,.28,.145],[1.35,-.027,0,0]],true)
    for(const side of [-1,1])for(let i=0;i<5;i++)B(h,'#524441',side*(.212+i*.049),-.046+.037*(i%2),1.327-.017*i,.011)
@@ -4216,6 +4238,8 @@ function hippoLife(g,poly,lvl,lure,herd){
    return true
  }
  const free=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(clear(x,z))return [x,z]}return null}
+ g.userData.clear=clear
+ const mum=herd&&herd.names[herd.list.length]==='Funani',kid=herd&&herd.names[herd.list.length]==='Amahle',chin=new V();let prop=0,rest=0,tilt=-.6,sag=0
  const spot=()=>herd?hippoSpot(g,herd,free):free()
  const top=-.49*s,low=floor-lvl+.88*s
  g.position.y=lvl+top;head.rotation.x=-.10
@@ -4223,12 +4247,24 @@ function hippoLife(g,poly,lvl,lure,herd){
  return (a,t,dt)=>{
    const p=g.position
    const M=lure&&lure.melon&&lure.melon.g===g?lure.melon:null
-   const want=!M&&lure&&lure.on&&!lure.eaten&&(!lure.by||lure.by===a)
+   const lying=!!(herd&&herd.nap&&(mum||kid)) // They leave the keeper's greens to Lupe.
+   const want=!M&&!lying&&lure&&lure.on&&!lure.eaten&&(!lure.by||lure.by===a)
    if(want){lure.by=a;under=0;goal=[lure.x,lure.z];const d=Math.hypot(lure.x-g.position.x,lure.z-g.position.z)
      if(d<2.2*s&&yawn<=0&&depth>top-.12){yawn=4;lure.chomp=2.2}}
    if(lure&&lure.by===a&&lure.chomp>0){lure.chomp-=dt;if(lure.chomp<=0){lure.eaten=true;lure.by=null;splash=.6}}
    if(lure&&lure.by===a&&!lure.on)lure.by=null
    if(want)doze=0
+   g.userData.eats=!!want
+   // The two of them lying together. Food, or too long on the way, ends it.
+   if(herd&&mum){if(!herd.nap){if((herd.napIn=(herd.napIn??40+Math.random()*50)-dt)<=0){const A=herd.list[herd.names.indexOf('Amahle')];herd.napIn=8
+         // Three minutes of waiting is enough. Then both go back to what they were doing for a while.
+         if((herd.waits=(herd.waits||0)+1)>22){herd.waits=0;herd.napIn=45}
+         if(A&&!lure?.melon&&!(lure?.on&&(lure.by===a||A.userData.eats))&&g.userData.free&&A.userData.free){const q=hippoNapSpot(herd,free);if(q)herd.waits=0,herd.nap={...q,ph:'go',k:0,long:110+Math.random()*90}}}}
+     else if(lure?.melon||herd.nap.ph==='go'&&herd.nap.k>100)herd.nap.over=true}
+   const N=herd&&(mum||kid)?herd.nap:null
+   // When it is time, whichever is at the surface waits there for the other.
+   if(herd&&(mum||kid)&&!N&&herd.napIn<=8&&g.userData.free)up=Math.max(up,12)
+   if(N&&!M&&!want){doze=breath=0;up=Math.max(up,25);nextYawn=Math.max(nextYawn,20)}
    if(M){
      // Watermelon. She comes up, swims to an open place near the visitors' side, where they see her in profile, turns to the keeper and holds her mouth wide.
      doze=breath=0;if(under>0){under=0;surfacing=true}up=Math.max(up,40);nextYawn=Math.max(nextYawn,40);M.k=(M.k||0)+dt
@@ -4240,7 +4276,23 @@ function hippoLife(g,poly,lvl,lure,herd){
      if(M.k>40)goal=null
      if(!goal){const off=wrapA(Math.atan2(M.from[0]-p.x,M.from[1]-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.45*dt,Math.min(.45*dt,off));if(Math.abs(off)<.06&&depth>top-.06&&yawn<=0)M.ready=true}
      if(M.ph==='bite'){M.b+=dt;if(M.b>7.5){M.ph='wait';M.ate=(M.ate||0)+1}}}
-   else if(want);else if(doze>0){doze-=dt;nextB-=dt;goal=null;if(nextB<=0&&breath<=0&&doze>5){breath=4;nextB=50+Math.random()*50}
+   else if(want);else if(N){
+     if(mum){N.k+=dt
+       if(N.over&&(N.ph==='go'||N.ph==='in'&&N.d>1.7)){herd.nap=null;herd.napIn=15;goal=null}
+       else if(!N.here){if(Math.hypot(N.at[0]-p.x,N.at[1]-p.z)<.85){goal=null;const off=wrapA(N.yaw-g.rotation.y);N.w=(N.w||0)+(Math.max(-.3,Math.min(.3,off*1.2))-(N.w||0))*Math.min(1,dt*2);g.rotation.y+=N.w*dt;if(Math.abs(off)<.02){N.here=[p.x,p.z];N.yaw=g.rotation.y
+           for(const b of [0,1.2,2.4]){const q=hippoBeside(N.here,N.yaw,N.side,b);if(!herd.list[herd.names.indexOf('Amahle')].userData.clear(q.x,q.z))N.over=true}}}else goal=N.at}}
+     else{
+       const e=N.here&&hippoBeside(N.here,N.yaw,N.side,0)
+       if(N.ph==='go'){if(N.here){const c=hippoBeside(N.here,N.yaw,N.side,2.4);if(Math.hypot(c.x-p.x,c.z-p.z)<.85){N.ph='in';N.v=0;goal=null}else goal=[c.x,c.z]}}
+       else{goal=null
+         // Turn in line, glide in beside her, and lie still. Leaving, she lifts her head and backs away.
+         const out=N.ph==='out',c=out?hippoBeside(N.here,N.yaw,N.side,2.6):e,off=wrapA(e.yaw-g.rotation.y),d=N.d=Math.hypot(c.x-p.x,c.z-p.z)
+         rest+=(Math.max(-.35,Math.min(.35,off*1.2))-rest)*Math.min(1,dt*2);g.rotation.y+=rest*dt
+         const go=out?(prop<.05?.24:0):Math.abs(off)<.25?.3:0;N.v+=(Math.min(go,d*.6)-N.v)*Math.min(1,dt*1.5);if(d>.004){p.x+=(c.x-p.x)/d*Math.min(d,N.v*dt);p.z+=(c.z-p.z)/d*Math.min(d,N.v*dt)}
+         if(N.ph==='in'&&d<.05&&Math.abs(off)<.03){N.ph='rest';N.r=0}
+         if(N.ph==='rest'){N.r+=dt;if(N.r>N.long||N.over)N.ph='out'}
+         if(out&&d<.3){herd.nap=null;herd.napIn=(N.r||0)<60?30:200+Math.random()*200}}}}
+   else if(doze>0){doze-=dt;nextB-=dt;goal=null;if(nextB<=0&&breath<=0&&doze>5){breath=4;nextB=50+Math.random()*50}
      if(breath>0){breath-=dt;if(breath<2.4&&breath+dt>=2.4){splash=.6;flick=.8}}
      if(doze<=0){up=45+Math.random()*60;breath=0}}
    else if(under>0){under-=dt;if(!goal)goal=spot()
@@ -4249,7 +4301,7 @@ function hippoLife(g,poly,lvl,lure,herd){
      if(up<=0&&yawn<=0){if(Math.random()<.4){doze=120+Math.random()*120;nextB=40+Math.random()*30;goal=null}else{under=15+Math.random()*20;goal=spot()}}
      if(nextYawn<=0&&yawn<=0&&under<=0&&doze<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150;stir(g.position.x,g.position.z,4)}
      if(Math.random()<dt/6)flick=.5}
-   const spd=under>0||want?.6:.12
+   const spd=under>0||want?.6:N?.36:.12
    if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z
      if(Math.hypot(dx,dz)<(want?1.6*s:.8))goal=null
      else{const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,off))
@@ -4257,7 +4309,7 @@ function hippoLife(g,poly,lvl,lure,herd){
        const near=herd&&herd.list.some(o=>{if(o===g)return false;const d=Math.hypot(o.position.x-nx,o.position.z-nz);return d<2.5&&d<Math.hypot(o.position.x-p.x,o.position.z-p.z)})
        // Another hippo ahead: turn on the spot toward the goal, and give it up only if the way there is still blocked.
        if(near){if(Math.abs(off)<.3)goal=null}else if(clear(nx,nz)){p.x=nx;p.z=nz}else goal=null}}
-   else if(M);else if(under<=0&&doze<=0&&!want&&Math.random()<dt/25)goal=spot()
+   else if(M||N);else if(under<=0&&doze<=0&&!want&&Math.random()<dt/25)goal=spot()
    else if(herd&&herd.watch===g&&under<=0&&doze<=0&&!want&&yawn<=0){const o=herd.list.filter(q=>q!==g);if(o.length===2){const mx=(o[0].position.x+o[1].position.x)/2,mz=(o[0].position.z+o[1].position.z)/2,off=wrapA(Math.atan2(mx-p.x,mz-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.15*dt,Math.min(.15*dt,off))}}
    const dz=doze>0&&!want,want2=under>0?low:dz?(breath>0?top-.24*s:low):top
    depth+=(want2-depth)*Math.min(1,dt*(under>0?.6:dz?(breath>0?1.6:.8):.9));g.userData.doze=dz?(breath>0?2:1):0
@@ -4266,12 +4318,15 @@ function hippoLife(g,poly,lvl,lure,herd){
    const stride=goal?.24*Math.sin(t*3):0
    g.userData.legs.forEach((leg,i)=>leg.rotation.x=stride*(i===1||i===2?1:-1))
    const foot=Math.max(.59,.246*Math.abs(Math.sin(stride))+.536*Math.cos(stride)+.048)
-   p.y=lvl+Math.max(low+(foot-.59)*s,depth+.03*Math.sin(t*.7+a.seed)*Math.min(1,(depth-low)*3))
+   sag+=((N&&mum&&N.here?.1*s:0)-sag)*Math.min(1,dt*.5)
+   p.y=lvl-sag+Math.max(low+sag+(foot-.59)*s,depth+.03*Math.sin(t*.7+a.seed)*Math.min(1,(depth-low)*3))
    // Gaping, it heaves its chest up so that the lower jaw lies level just above the water and the upper jaw tips far back.
    const held=M&&M.ready&&(M.ph==='wait'&&!M.last||M.ph==='bite'&&M.b<.65),bite=M&&M.ph==='bite'?M.b:0
    if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*Math.min(1,(4-yawn)/4));gape=k*k*(3-2*k)}
    else gape+=Math.max(-dt/(bite?.3:.9),Math.min(dt/1.3,(held?1:0)-gape))
-   const lift=gape*gape*(3-2*gape);heave+=(lift-heave)*Math.min(1,dt*3.2);g.rotation.x=-.17*heave;p.y+=.17*s*heave
+   const lift=gape*gape*(3-2*gape);heave+=(lift-heave)*Math.min(1,dt*3.2);
+   const laid=kid&&N&&N.ph==='rest';prop+=Math.max(-dt/2.6,Math.min(dt/2.6,(laid?1:0)-prop));const pk=prop*prop*(3-2*prop)
+   g.rotation.x=-.17*heave-.1*pk;p.y+=(.17*heave+.06*pk)*s
    if(M){M.wide=held&&gape>.98;jaw.updateWorldMatrix(true,false);M.mouth=jaw.localToWorld((M.mouth||new T.Vector3()).set(0,.2,.4));M.shut=bite>.65&&gape<.45
      if(bite>.95&&!M.last&&!drops){drops=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:'#e0332e',size:.05,transparent:true,depthWrite:false}));drops.geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(66),3));drops.frustumCulled=false;g.add(drops)}}
    if(drops){const k=bite-.85,A=drops.geometry.attributes.position;drops.visible=k>0&&k<1.1
@@ -4280,7 +4335,15 @@ function hippoLife(g,poly,lvl,lure,herd){
    let hw=-.10,hr=3,jw=0;if(bite>1){ // Crunching, head a little up, jaws working.
      const e=Math.min(1,(bite-1)*3,(7.5-bite)*2);hw=-.24-.04*Math.sin(bite*7);hr=5;jw=e*.2*Math.max(0,Math.sin((bite-1)*7));if(Math.random()<dt)flick=.5}
    else if(dz&&breath>0){hw=-.35;hr=2}
-   hx+=(hw-hx)*Math.min(1,dt*hr);jx+=(jw-jx)*Math.min(1,dt*14);head.rotation.x=hx-.72*lift;jaw.rotation.x=jx+1.12*lift
+   hx+=(hw-hx)*Math.min(1,dt*hr);jx+=(jw-jx)*Math.min(1,dt*14);if(kid){
+     // Head up and round, then down until the chin meets her mother's back, and it rides there as they both bob.
+     const e=Math.min(1,dt*3);head.rotation.y=(N?N.side:g.userData.turned||0)*HIPPO_NAP.turn*pk;if(N)g.userData.turned=N.side;g.userData.gap=null
+     if(prop>0){head.rotation.x=hx*(1-pk)+tilt*pk;head.updateWorldMatrix(true,false);const m=herd.watch;m.updateWorldMatrix(true,false);m.worldToLocal(head.localToWorld(chin.set(0,-.4,1.12)));const over=chin.y-hippoBack(chin.x,chin.z);g.userData.gap=over*m.scale.x
+       const w=laid&&prop>=1?Math.max(-.16,Math.min(.5,over*2)):-.4;tilt=Math.max(-.62,Math.min(.1,tilt+w*dt));if(!laid&&prop>=1)prop=.999}
+     else tilt=-.62
+     if(pk)hx=-.1}
+   head.rotation.x=(hx-.72*lift)*(kid?1-pk:1)+(kid?tilt*pk:0);jaw.rotation.x=jx+1.12*lift
+   g.userData.free=under<=0&&doze<=0&&yawn<=0&&!M&&!want&&!surfacing&&depth>top-.1
    if(flick>0){flick-=dt;const f=.7*Math.sin(t*30);el.rotation.z=f;er.rotation.z=-f}else{el.rotation.z*=.8;er.rotation.z*=.8}
    if(surfacing&&p.y+.68*s>lvl){surfacing=false;splash=1;flick=1.2}
    splash=Math.max(0,splash-dt*.5);ring.visible=depth>top-.6;waterRing(g,ring,(lvl-p.y)/s+.03)
@@ -4393,14 +4456,16 @@ function tigerfish(poly,lvl,herd){
        for(const o of F){if(o===f)continue;const ex=p.x-o.p.x,ez=p.z-o.p.z,ey=(p.y-o.p.y)*1.6,e=Math.hypot(ex,ey,ez);if(e<.8&&e>.001){const k=(.8-e)*5;x+=ex/e*k;z+=ez/e*k;rise+=(p.y>=o.p.y?1:-1)*(.8-e)*.5}}
        // Give the hippos a wide berth: pick the roomier side and keep to it until past.
        let block=null;for(const o of herd.list){const ex=p.x-o.position.x,ez=p.z-o.position.z,sn=Math.sin(o.rotation.y),cs=Math.cos(o.rotation.y),al=Math.max(-1.5,Math.min(2.1,ex*sn+ez*cs)),bx=ex-sn*al,bz=ez-cs*al,e=Math.hypot(bx,bz)||.01;if(e<1.9&&(!block||e<block.e))block={o,e,nx:bx/e,nz:bz/e}}
+       // Two lying side by side count as one: head out from the middle of the pair, never into the gap between them.
+       const nap=herd.nap;if(block&&nap&&nap.here&&nap.ph!=='go'){const A=herd.list[herd.names.indexOf('Amahle')].position,B=herd.watch.position,ex=p.x-(A.x+B.x)/2,ez=p.z-(A.z+B.z)/2,e=Math.hypot(ex,ez)||.01;if(e<2.9&&block.o!==herd.list[herd.names.indexOf('Lupe')]){block.nx=ex/e;block.nz=ez/e;block.e=Math.min(block.e,Math.max(.2,e-1.2))}}
        if(block){const {o,e,nx,nz}=block,to=x*nx+z*nz;if(f.by!==o){f.by=o;const room=c=>{let r=0;for(let k=.5;k<3;k+=.5)if(wet(p.x+c*nz*k,p.z-c*nx*k))r++;return r},m=room(1)-room(-1);f.hand=m?Math.sign(m):(x*nz-z*nx<0?-1:1)}
          if(to<0){x-=nx*to;z-=nz*to;x+=nz*f.hand*-to;z-=nx*f.hand*-to}
-         if(e<1.4){const k=(1.4-e)*4;x+=nx*k;z+=nz*k;flee=1.4-e}}else f.by=null
+         if(e<1.4){const k=(1.4-e)*6;x+=nx*k;z+=nz*k;flee=1.4-e}}else f.by=null
        // Feel ahead for the glass and the banks, and turn toward the open side.
        const feel=c=>{const h=f.yaw+c;for(let k=.3;k<=1.2;k+=.3)if(!wet(p.x+k*Math.sin(h),p.z+k*Math.cos(h)))return k;return 1.5},A=feel(0),L_=feel(.7),R_=feel(-.7)
        let off=wrapA(Math.atan2(x,z)-f.yaw);if(A>=1.5){if(f.side){f.side=0;f.free=.6+Math.random()*1.2}if((f.free-=dt)>0)off=0}else{if(!f.side)f.side=L_===R_?(off<0?-1:1):L_>R_?1:-1;off=f.side*(1.8-A)}
        const w=Math.max(-1.5,Math.min(1.5,off*1.5));f.w+=Math.max(-3.2*dt,Math.min(3.2*dt,w-f.w));f.yaw+=f.w*dt
-       const glide=.5+.5*Math.sin(t*.37+i*2.1),v=(.2+.16*glide)*f.pace+late+Math.min(.45,flee*.7)-(A<.7?.14:0);f.v+=(v-f.v)*Math.min(1,dt*1.8)
+       const glide=.5+.5*Math.sin(t*.37+i*2.1),v=(.2+.16*glide)*f.pace+late+Math.min(.75,flee*1.1)-(A<.7?.14:0);f.v+=(v-f.v)*Math.min(1,dt*1.8)
        const X=p.x+Math.sin(f.yaw)*f.v*dt,Z=p.z+Math.cos(f.yaw)*f.v*dt;if(wet(X,Z)){p.x=X;p.z=Z}else f.v*=1-Math.min(1,dt*6)
        const lo=Math.max(H(p.x,p.z),lvl-2.25)+.22,hi=lvl-.2,Y=Math.max(lo,Math.min(hi,goal.y+f.off[1]+Math.max(-.3,Math.min(.3,rise))+.12*Math.sin(t*.21+i)));f.vy+=(Math.max(-.14,Math.min(.14,(Y-p.y)*.6))-f.vy)*Math.min(1,dt*1.5);p.y=Math.max(lo,Math.min(hi,p.y+f.vy*dt))
        f.pit+=(-Math.atan2(f.vy,f.v+.12)*.7-f.pit)*Math.min(1,dt*3);f.amp+=((.1+.42*f.v+.07*Math.abs(f.w))-f.amp)*Math.min(1,dt*2);f.ph+=dt*(3.2+11*f.v)
@@ -4409,7 +4474,7 @@ function tigerfish(poly,lvl,herd){
 }
 AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
  const lure={on:false},herd={list:[],names:[]}
- for(const [x,z,a,s,n] of [[-101.65,400.4,-.96,1,'Funani'],[-97,405,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);herd.names.push(n);if(n==='Funani')herd.watch=A.g}
+ for(const [x,z,a,s,n] of [[-101.65,400.4,-.96,1,'Funani'],[-97,405,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){herd.names.push(n);const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);if(n==='Funani')herd.watch=A.g}
  if(herd.list.length){cichlids(poly,lvl,herd);tigerfish(poly,lvl,herd)}
  keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2,melon:()=>herd.watch,stand:[-101.6,392.2],door:[-95.5,388.5]})}])
 

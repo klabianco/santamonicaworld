@@ -15,7 +15,8 @@ let seedValue=2718
 const stableMath=Object.create(Math)
 stableMath.random=()=>((seedValue=seedValue*16807%2147483647)/2147483647)
 const TRUNK_CURL=life.match(/const TRUNK_CURL=\[(.*)\]/)[1].split(',').map(Number)
-const ctx={TRUNK_CURL,Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
+const HIPPO_BARREL=JSON.parse(life.match(/const HIPPO_BARREL=(\[\[[\s\S]*?\]\])/)[1].replace(/([\[,-])\./g,'$10.'))
+const ctx={HIPPO_BARREL,TRUNK_CURL,Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
  actor:build=>fox=build(),fennecAwake:()=>true,wrapA:a=>a,inside:()=>true,insideBy:()=>true,stir:()=>{}}
 vm.runInNewContext([walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal(')),
  'const pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos,CALF_ROLL=17,MUD_BATH=27;let dustMat=null;const BEAR_NEST={see:[62,159],high:3.3,busy:null},NEST_MOUNT=2,NEST_OVER=2.6,nestClimb=()=>(BEAR_NEST.high+.15)/.36,nestUp=()=>NEST_MOUNT+nestClimb()+NEST_OVER',...names.map(fn)].join('\n'),ctx)

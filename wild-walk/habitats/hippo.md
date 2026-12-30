@@ -8,7 +8,7 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
 | H1 | SDZWA story "Every Day's a Pool Party" (Ellie McMillan): the herd is "Funani, Amahle, and Lupe". "Funani and Amahle are a mother-daughter duo, and they live with adult hippo Guadelupe, or 'Lupe'"; Funani is "the group's matriarch"; Amahle was "born in 2020" and "is the youngest"; Lupe is "in her 20s". "Funani can often be found where she can keep an eye on both Amahle and Lupe." "Funani and Lupe often keep their distance from each other, but Amahle has the best of both worlds with them." 110 ft of underwater glass; hippos keep cool in the water by day. | 2026-07-01 | https://sandiegozoowildlifealliance.org/story-hub/2026/every-days-pool-party |
 | H2 | Axios San Diego: Hippo Trail reopened after renovation, with underwater viewing. | 2024-03-13 | https://www.axios.com/local/san-diego/2024/03/13/san-diego-zoo-hippo-habitat-reopen |
 | H3 | San Diego Zoo Animals & Plants "Hippo": "they can hold their breath for five minutes or longer when submerged. Hippos can even sleep underwater, using a reflex that allows them to bob up, take a breath, and sink back down without waking up." | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/hippo |
-| H4 | Photos in H1. T2026_0289_068, captioned "Funani enjoys watermelon on a sunny summer day": at the surface, chest up, lower jaw lying level at the water, upper jaw tipped far back, a chunk of watermelon with red flesh and seeds between the tusks. T2026_0289_085: Amahle gaping the same way. T2026_0290_005: visitors on the deck above the pool. | 2026-07-01 | same page |
+| H4 | Photos in H1. T2026_0289_068, captioned "Funani enjoys watermelon on a sunny summer day": at the surface, chest up, lower jaw lying level at the water, upper jaw tipped far back, a chunk of watermelon with red flesh and seeds between the tusks. T2026_0289_085: Amahle gaping the same way. T2026_0290_005: two hippos at the surface in front of the visitors' deck, side by side and head to tail, one with its head raised out of the water and its chin on the other's rump. The page doesn't say which two they are. | 2026-07-01 | same page |
 
 ## Changelog
 ### 2026-12-16: three hippos, sized and spaced as the zoo describes them
@@ -84,3 +84,19 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
 - Verified: Funani eats watermelon at the surface with her mouth wide open, and how her mouth and teeth look.
 - Estimates: that a keeper throws it from the bank, where they stand, how often, three wedges, the wedge's size, the chewing and the juice, and that it happens all year (the photo is from summer).
 - Known faults: the throw is 7-10 m, which is long; the pool's level floor starts well away from the bank.
+
+### 2026-12-30: Amahle rests her chin on her mother
+- Source: the photo T2026_0290_005 in H4. H1 says Funani and Amahle are mother and daughter, and that Funani and Lupe "often keep their distance from each other", so the pair here is Funani and Amahle.
+- Before: the hippos always stayed at least 2.5 m apart, and never touched.
+- Change (`hippoNapSpot`, `hippoBeside`, `hippoBack`, in `hippoLife`):
+  - Two or three times in half an hour, Funani floats to an open place, toward the visitors' side when there is room, and lies still with her back just awash. Amahle swims round, turns the other way and glides in beside her. She lifts her head out of the water, turns it, and lowers her chin onto her mother's rump.
+  - They lie like that for one to three minutes. Her chin rides on the skin as they bob. Then she lifts her head and backs away.
+  - They leave the keeper's greens to Lupe. Watermelon for Funani ends the rest.
+- Check:
+  - Best from the glass on Hippo Trail, between about (-107, 403) and (-105.5, 411), 6-13 m away.
+  - `tests/zoo-hippo-nap.cjs`, half an hour each with six random sequences: the chin stays within 3 cm of the skin, Amahle's eyes stay clear of the water, their bodies don't cross, Lupe keeps away, and nothing jumps.
+  - About 60 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: two of the zoo's hippos lying this way, in summer 2026.
+- Estimates: that they are Funani and Amahle, how often, how long, the way in and out, and that they skip a snack for it.
+- The tigerfish treat the resting pair as one obstacle, and hurry more when a hippo comes close.
+- Not shown: closed eyes.

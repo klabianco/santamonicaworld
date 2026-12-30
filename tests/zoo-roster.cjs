@@ -36,6 +36,7 @@ function roster(){
  h('Plains gazelle',()=>hoofedActor(0,0,'gazelle',0))
  h('Soemmerring’s gazelle',()=>hoofedActor(0,0,'soemmerring',0))
  h('Hippopotamus',()=>hippoActor(0,0,0,1))
+ m('Naked mole-rat',()=>moleRatActor(0,0,0,0))
  m('Elephant',()=>elephantActor(0,0,0,1))
  m('Elephant calf',()=>elephantActor(0,0,0,.5))
  for(const [n,k,s] of [['Tiger','tiger',1.35],['Lion','male',1.3],['Lioness','female',1.1],['Lion cub','female',.42],

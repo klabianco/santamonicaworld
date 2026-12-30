@@ -486,5 +486,19 @@
     "tests": [
       "zoo-mammals.cjs"
     ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Spineless Marvels",
+    "species": "Naked mole-rat",
+    "variants": [
+      "Naked mole-rat"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/e-pluribus-unum",
+    "date": "2023-04-21",
+    "notes": "The story puts the colony in the McKinney Family Spineless Marvels building. Its spot on the upper corridor wall and the tunnel layout are estimates.",
+    "tests": [
+      "zoo-mole-rats.cjs"
+    ]
   }
 ]

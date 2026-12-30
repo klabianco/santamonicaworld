@@ -3026,6 +3026,117 @@ function toucanPair(x,y,z){
    return p})
  return birds
 }
+// The naked mole-rat colony in Spineless Marvels, in a cutaway of earth tunnels on the corridor wall. Workers scurry
+// forwards and backwards, the big queen patrols over the top of them, and the rest squirm in a warm pile.
+// Sources and guesses: habitats/naked-mole-rat.md. Sizes in metres; the origin of each part is the middle of the body.
+function moleRatParts(){
+ const skin='#dfa495',fold='#d29384',rose='#e8b3a6'
+ const make=f=>{const keep=parts.splice(0),g=new T.Group();f(g);bake(g);parts.push(...keep);const m=g.children.find(c=>c.isMesh);return m.geometry}
+ const rear=make(g=>{mammalContour(g,skin,[[-.0455,-.001,0,0],[-.0445,-.001,.0042,.0042],[-.0425,-.0008,.0073,.0075],[-.0385,-.0004,.0106,.0108],[-.033,.0001,.0128,.0132],[-.025,.0005,.0143,.0148],[-.012,.001,.0146,.0152],[.002,.001,.0138,.0145],[.01,.001,.011,.012]],true)
+   L(g,rose,[0,.001,-.041],[0,-.006,-.06],.0032);L(g,rose,[0,-.006,-.06],[.002,-.013,-.079],.0024,cone)
+   for(const z of [-.029,-.0245,-.0205,-.016,-.0125,-.008,-.004,.0005]){const q=(z+.012)**2*9,k=.0003*Math.sin(z*2900);mammalContour(g,fold,[[z-.0007,.0008+k,.01425-q,.0147-q],[z,.0008+k,.0148-q,.01535-q],[z+.0007,.0008+k,.01425-q,.0147-q]],true)}})
+ const front=make(g=>{mammalContour(g,skin,[[-.012,.001,.0125,.0132],[0,.001,.0138,.0145],[.012,.0005,.0132,.0137],[.02,.0003,.0117,.012],[.027,.0012,.0122,.0118],[.034,.001,.0105,.0098],[.04,-.0005,.0076,.0068],[.0425,-.0008,.0056,.005],[.0438,-.001,.0036,.0032],[.0445,-.001,0,0]],true)
+   for(const [z,q] of [[.0035,0],[.0075,.0002],[.0115,.0006],[.015,.0012],[.0178,.0019],[.0205,.0023]])mammalContour(g,fold,[[z-.0007,.0005,.0136-q,.0142-q],[z,.0005,.0142-q,.0148-q],[z+.0007,.0005,.0136-q,.0142-q]],true)
+   B(g,'#d8806f',0,.0005,.0442,.0042,.003,.002,round)
+   for(const q of [-1,1]){B(g,'#2b1c1c',q*.0093,.0055,.0318,.0011,.0012,.0012);B(g,fold,q*.0108,.0045,.023,.0014,.002,.002)
+     Q(g,'#f3e6c0',q*.0015,-.0055,.0437,.0023,.0072,.0014);Q(g,'#f3e6c0',q*.0013,-.0095,.0418,.0021,.005,.0014)
+     for(let j=0;j<4;j++)L(g,'#f0dcd2',[q*.006,-.001-.001*j,.0385],[q*(.015+.002*(j%2)),.003-.004*j,.043-.002*j],.00022)}})
+ const leg=make(g=>{L(g,skin,[0,.003,0],[0,-.009,.001],.0043);L(g,rose,[0,-.009,.001],[0,-.0145,-.0005],.0026);B(g,rose,0,-.0155,.0022,.0034,.0013,.0052,round);for(const q of [-1,0,1])L(g,rose,[q*.002,-.0157,.005],[q*.0034,-.0163,.0088],.0009,cone)})
+ return {rear,front,leg}
+}
+const MOLE_HIPS=[[0,.0095,.018],[0,-.0095,.018],[1,.0098,-.027],[1,-.0098,-.027]]
+// One standing mole-rat, for the model roster.
+function moleRatActor(x,y,z,a){const g=group(scene,x,y,z,a),q=moleRatParts(),m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),put=(geo,X,Y,Z)=>{const o=new T.Mesh(geo,m);o.position.set(X,Y,Z);g.add(o)}
+ put(q.rear,0,.0165,0);put(q.front,0,.0165,0);for(const [,X,Z] of MOLE_HIPS)put(q.leg,X,.0165,Z);g.userData.species='Naked mole-rat';return g}
+// The tunnels, seen face on: across and up from the middle of the case. Lines run down the middle of each tunnel.
+const MOLE_R=.039,MOLE_NODES={a:[-1.02,.23],b:[-.56,.31],c:[-.1,.21],d:[.3,.32],e:[.72,.27],f:[1.02,.04],g:[.6,-.05],h:[.2,-.09],j:[-.8,-.01],k:[-1.04,-.24],nl:[-.57,-.19],n:[-.34,-.178],nr:[-.1,-.19],m:[.12,-.31],p:[.58,-.3],s:[1.0,-.24]}
+const MOLE_EDGES=[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g'],['g','h'],['h','c'],['a','j'],['j','k'],['j','nl'],['nl','n'],['n','nr'],['nr','h'],['nr','m'],['m','p'],['p','s']]
+const MOLE_ROOMS=[[-.34,-.185,.215,.088],[.58,-.295,.12,.062],[-.56,.315,.085,.052]]
+// Distance to the nearest tunnel wall: negative inside a tunnel, positive in the earth.
+function moleEarth(u,v){let d=9;for(const [a,b] of MOLE_EDGES){const [x,y]=MOLE_NODES[a],[X,Y]=MOLE_NODES[b],k=Math.max(0,Math.min(1,((u-x)*(X-x)+(v-y)*(Y-y))/((X-x)**2+(Y-y)**2)));d=Math.min(d,Math.hypot(u-x-(X-x)*k,v-y-(Y-y)*k)-MOLE_R)}
+ for(const [x,y,p,q] of MOLE_ROOMS)d=Math.min(d,(Math.hypot((u-x)/p,(v-y)/q)-1)*q);return d}
+function moleCase(g){
+ const W=2.36,V2=.9,D=.15,st=.0125,nx=Math.round(W/st),ny=Math.round(V2/st),val=[],P=[],N=[],I=[],P2=[],N2=[],I2=[]
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=-W/2+i*st,v=-V2/2+j*st;val.push(moleEarth(u,v)+.0025*Math.sin(u*61+v*23)*Math.sin(v*71-u*19)+.0015)}
+ const face=q=>{const s=P.length/3;for(const [u,v] of q){P.push(u,v,D);N.push(0,0,1)}for(let j=2;j<q.length;j++)I.push(s,s+j-1,s+j)}
+ for(let j=0;j<ny;j++)for(let i=0,run=-1;i<=nx;i++){const u=-W/2+i*st,v=-V2/2+j*st,c=i<nx?[val[j*(nx+1)+i],val[j*(nx+1)+i+1],val[(j+1)*(nx+1)+i+1],val[(j+1)*(nx+1)+i]]:null,full=c&&c.every(q=>q>0)
+   if(full){if(run<0)run=i;continue}if(run>=0){const r0=-W/2+run*st;face([[r0,v],[u,v],[u,v+st],[r0,v+st]]);run=-1}
+   if(!c||c.every(q=>q<=0))continue
+   const at=[[u,v],[u+st,v],[u+st,v+st],[u,v+st]],poly=[],cut=[];for(let k=0;k<4;k++){const a=c[k],b=c[(k+1)%4];if(a>0)poly.push(at[k]);if(a>0!==b>0){const t=a/(a-b),q=[at[k][0]+(at[(k+1)%4][0]-at[k][0])*t,at[k][1]+(at[(k+1)%4][1]-at[k][1])*t];poly.push(q);cut.push(q)}}
+   face(poly);if(cut.length===2){let [a,b]=cut;const e=.004,gx=moleEarth(a[0]+e,a[1])-moleEarth(a[0]-e,a[1]),gy=moleEarth(a[0],a[1]+e)-moleEarth(a[0],a[1]-e),l=Math.hypot(gx,gy)||1,s=P2.length/3;if((b[1]-a[1])*gx-(b[0]-a[0])*gy<0)[a,b]=[b,a];for(const [q,z] of [[a,D],[b,D],[b,.012],[a,.012]]){P2.push(q[0],q[1],z);N2.push(-gx/l,-gy/l,.25)}I2.push(s,s+1,s+2,s,s+2,s+3)}}
+ const geo=(p,n,i)=>{const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setAttribute('normal',new T.Float32BufferAttribute(n,3));o.setAttribute('uv',new T.Float32BufferAttribute(new Array(p.length/3*2).fill(0),2));o.setIndex(i);return o}
+ add(g,geo(P,N,I),'#b98058',0,0,0,1,1,1);add(g,geo(P2,N2,I2),'#a06a48',0,0,0,1,1,1);Q(g,'#7b4f37',0,0,.006,W,V2,.012)
+ // Pebbles and root hairs in the cut face.
+ for(let i=0;i<70;i++){const u=1.13*Math.sin(i*12.9898+1),v=.42*Math.sin(i*78.233+2);if(moleEarth(u,v)>.02)B(g,['#c79a74','#96694c','#d3b08c','#8a6350'][i%4],u,v,D,.006+.007*Math.abs(Math.sin(i*3.1)),.005+.005*Math.abs(Math.sin(i*5.3)),.004)}
+ // A bed of shredded husk in the nest, sweet potato and a tuber in the larder, loose soil where they dig.
+ for(let i=0;i<34;i++){const u=-.34+.17*Math.sin(i*2.4),z=.03+.1*Math.abs(Math.sin(i*4.7));L(g,i%3?'#c9ab6c':'#b08f54',[u-.02,-.262+.006*Math.sin(i),z],[u+.02,-.258+.008*Math.sin(i*1.7),z+.012*Math.sin(i*3)],.0014)}
+ B(g,'#c8713a',.645,-.334,.045,.028,.017,.018,round);B(g,'#e39a55',.619,-.334,.047,.004,.013,.014);B(g,'#a5825a',.53,-.336,.03,.02,.015,.014,round)
+ for(let i=0;i<16;i++)B(g,'#a8714d',.985+.028*Math.sin(i*5.1),-.27+.004*Math.sin(i*2.3),.035+.08*Math.abs(Math.sin(i*1.9)),.006,.005,.006)
+ // Cabinet, in the same wood and green as the cases by the entrance.
+ for(const q of [-1,1]){Q(g,'#936f44',q*(W/2+.045),0,.09,.09,V2+.18,.18);Q(g,'#936f44',0,q*(V2/2+.045),.09,W+.18,.09,.18)}
+ Q(g,'#cda274',0,-V2/2-.1,.1,W+.2,.02,.2);Q(g,'#264239',0,-V2/2-.375,.075,W+.1,.53,.15);Q(g,'#fff1a8',0,V2/2-.004,.13,W-.1,.012,.03)
+}
+function moleColony(x,y,z,a){
+ const rr=(p,q)=>p+Math.random()*(q-p),deck=group(scene,x,y,z,a);moleCase(deck)
+ const LEN=.088,adj={};for(const [p,q] of MOLE_EDGES){(adj[p]??=[]).push(q);(adj[q]??=[]).push(p)}
+ const pos=k=>MOLE_NODES[k],len=(p,q)=>Math.hypot(pos(q)[0]-pos(p)[0],pos(q)[1]-pos(p)[1]),dir=(p,q)=>{const l=len(p,q);return [(pos(q)[0]-pos(p)[0])/l,(pos(q)[1]-pos(p)[1])/l]}
+ // Shortest way for the leading end. A body cannot fold back on itself, so it may run past a fork and back into it.
+ const route=(p,q,goal,queen)=>{const key=(m,n)=>m+'>'+n,D={[key(p,q)]:0},from={},open=[[p,q]],done=new Set()
+   while(open.length){open.sort((m,n)=>D[key(...m)]-D[key(...n)]);const [m,n]=open.shift(),k=key(m,n);if(done.has(k))continue;done.add(k)
+     if(n===goal&&k!==key(p,q)){const out=[];let c=k;while(from[c]){out.unshift(c.split('>'));c=from[c]}return out}
+     const next=adj[n].filter(o=>o!==m&&(queen||o!=='n')).filter(o=>{const e=dir(m,n),f=dir(n,o);return e[0]*f[0]+e[1]*f[1]>-.12}).map(o=>[n,o,len(n,o)]);if(len(m,n)>LEN+.015)next.push([n,m,len(m,n)+.12])
+     for(const [i,j,c] of next){const o=key(i,j);if(D[o]==null||D[k]+c<D[o]){D[o]=D[k]+c;from[o]=k;open.push([i,j])}}}return []}
+ const starts=[['a','b'],['c','d'],['d','e'],['g','h'],['m','p'],['a','j']],W=[]
+ const walker=(p,q,queen)=>{const e=dir(p,q),o=pos(p),t=LEN+.01,w={p,q,t,queen,way:[],lead:1,pts:[],v:0,wait:rr(0,2),job:'',size:queen?1.22:rr(.9,1.04),run:0,z:0,lift:0,phase:rr(0,6),steps:0};for(let k=0;k<=12;k++)w.pts.push([o[0]+e[0]*(t-LEN*k/12),o[1]+e[1]*(t-LEN*k/12)]);W.push(w)}
+ starts.forEach(q=>walker(...q));walker('nl','n',true);W[6].wait=rr(6,14);W[6].job='rest';W[6].left=3
+ const along=(w,s)=>{let r=s;for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(l>=r||i===w.pts.length-1){const k=l?Math.min(1,r/l):0;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}r-=l}return w.pts[0]}
+ const lay=(w,q)=>{w.pts.unshift(q);let r=0;for(let i=1;i<w.pts.length;i++){r+=Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1]);if(r>LEN+.02){w.pts.length=i+1;break}}}
+ const busy=k=>W.some(o=>o.goal===k)
+ const choose=w=>{let goal;if(w.queen)goal=w.left-->0?['c','h','m','j','b','nr','nl'][Math.floor(rr(0,7))]:'n';else{const all=['a','b','c','d','e','f','g','h','p','p','s','s','k','m','nl'];do goal=all[Math.floor(rr(0,all.length))];while(goal===w.goal||'pskmnl'.includes(goal)&&busy(goal))}
+   if(goal===w.q){if(w.queen&&goal==='n')w.left=2;w.wait=.3;return}w.goal=goal;w.way=route(w.p,w.q,goal,w.queen);if(!w.way.length)w.wait=.5}
+ // The sleepers: across, up, depth, the way they face, roll, size.
+ const bed=u=>-.185-.088*Math.sqrt(1-Math.min(.9,((u+.34)/.215)**2)),pile=[[-.462,0,.05,1.35,.1,1],[-.405,0,.098,.55,0,1.03],[-.33,0,.045,-1.4,-.1,.95],[-.285,0,.1,-.45,.1,1.05],[-.215,0,.055,-1.3,0,1],[-.43,1,.07,-1.1,.35,.93],[-.25,1,.075,1.2,-.3,.96],[-.345,1,.098,1.75,.2,.98]].map(([u,up,...q])=>[u,bed(u)+.0135+up*.0225,...q]).map(q=>({q,k:9,wait:rr(0,8),ph:rr(0,6)}))
+ const n=pile.length+W.length,geo=moleRatParts(),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:'#3a201b'}),M=new T.Matrix4(),M2=new T.Matrix4(),X=new V(),Y=new V(),Z=new V(),O=new V(),E=new T.Euler(0,0,0,'YXZ'),tint=new T.Color()
+ let rear,front,legs
+ const one=actor(()=>{const g=group(scene,x,y,z,a);const mk=(o,c)=>{const m=new T.InstancedMesh(o,mat,c);m.frustumCulled=false;m.raycast=()=>{};g.add(m);return m};rear=mk(geo.rear,n);front=mk(geo.front,n);legs=mk(geo.leg,n*4)
+   for(let i=0;i<n;i++){const old=i>=n-7&&i<n-1?rr(.86,1):rr(.8,.98);tint.setRGB(old,old*rr(.94,1),old*rr(.95,1.02));rear.setColorAt(i,tint);front.setColorAt(i,tint);for(let j=0;j<4;j++)legs.setColorAt(i*4+j,tint)}
+   Object.assign(g.userData,{species:'mole-rat colony',W,pile,rear,front,legs});return g},()=>(b,t,dt)=>{
+   dt=Math.min(dt,.05)
+   const set=(i,size,mr,mf,swing)=>{rear.setMatrixAt(i,mr);front.setMatrixAt(i,mf);MOLE_HIPS.forEach(([back,hx,hz],j)=>{E.set(swing(j,back),0,(hx>0?1:-1)*.22);M2.makeRotationFromEuler(E).setPosition(hx,0,hz);M2.premultiply(back?mr:mf);legs.setMatrixAt(i*4+j,M2)})}
+   // The pile breathes, and every few seconds somebody wriggles.
+   pile.forEach((o,i)=>{const [u,v,d,yaw,roll,size]=o.q;o.k+=dt;if((o.wait-=dt)<0){o.k=0;o.wait=rr(4,13)}const s=o.k<1.6?Math.sin(o.k/1.6*Math.PI):0,w=s*Math.sin(o.k*13),br=1+.022*Math.sin(t*3.1+o.ph)
+     E.set(.05*w,yaw+.1*w,roll);M.makeRotationFromEuler(E).scale(O.set(size,size*br,size)).setPosition(u+.004*w,v+.003*s,d+.003*w);const mr=M.clone();E.set(.12*Math.sin(o.ph)-.1*s,-.35*Math.sin(o.ph*2)+.16*w,0);M2.makeRotationFromEuler(E);const mf=M.clone().multiply(M2);set(i,size,mr,mf,(j,back)=>(back?1.1:-1)+.7*s*Math.sin(o.k*19+j*1.7))})
+   for(const [k,w] of W.entries()){
+     if(w.wait>0){w.wait-=dt;w.v=Math.max(0,w.v-dt*.5);if(w.wait<=0){w.job='';choose(w)}}
+     else if(!w.way.length&&w.t>=len(w.p,w.q)-.001){ // Arrived.
+       w.v=0;if(w.queen){if(w.q==='n'){w.job='rest';w.wait=rr(18,40);w.left=Math.floor(rr(2,5))}else w.wait=rr(.4,1.6)}
+       else if(w.q==='p'){w.job='eat';w.wait=rr(6,14)}else if(w.q==='s'||w.q==='k'){w.job='dig';w.wait=rr(4,9)}else w.wait=Math.random()<.5?.05:rr(.4,2.4)}
+     else{const top=w.queen?.055:.105;w.v+=Math.max(-dt*.4,Math.min(dt*.25,top-w.v));let d=w.v*dt;w.steps+=d*w.lead;w.run+=d
+       while(d>0){const nx=w.way[0],l=len(w.p,w.q);if(nx&&nx[0]===w.q&&nx[1]===w.p&&w.t>=LEN+.012){ // Back out, tail first (or head first again).
+           const tail=along(w,LEN),cut=[];let r=0;for(let i=0;i<w.pts.length;i++){if(i)r+=Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1]);if(r<LEN)cut.push(w.pts[i])}cut.push(tail);w.pts=cut.reverse();w.lead*=-1;w.t=l-(w.t-LEN);[w.p,w.q]=nx;w.way.shift();w.v=0;break}
+         const m=Math.min(d,l-w.t);w.t+=m;d-=m;const e=dir(w.p,w.q),o=pos(w.p);if(m>0)lay(w,[o[0]+e[0]*w.t,o[1]+e[1]*w.t])
+         if(w.t>=l-1e-6){if(!w.way.length)break;if(w.way[0][1]===w.p&&w.way[0][0]===w.q)continue;[w.p,w.q]=w.way.shift();w.t=0}}}
+     w.mid=along(w,LEN/2)}
+   for(const [k,w] of W.entries()){
+     // Meeting in a tunnel: workers squeeze past side by side. The queen walks right over them.
+     const near=(p,q)=>Math.hypot(p.mid[0]-q.mid[0],p.mid[1]-q.mid[1]),by=[k];for(const i of by)W.forEach((o,j)=>{if(!o.queen&&!by.includes(j)&&near(W[i],o)<(w.queen?.15:.125)&&(!w.queen||i===k))by.push(j)});by.sort((p,q)=>p-q);w.over=w.queen&&by.length>1
+     const shy=!w.queen&&by.length<4&&near(w,W[6])<.17,wz=w.queen?0:shy?[[k%2*.068-.034],[-.034,.034],[-.048,-.02,.036]][by.length-1][by.indexOf(k)]:(by.indexOf(k)-(by.length-1)/2)*Math.min(.034,.092/Math.max(1,by.length-1)),e=Math.min(1,dt*7);w.z+=Math.max(-dt*.25,Math.min(dt*.25,(wz-w.z)*e));w.lift+=((w.over?.031:0)-w.lift)*Math.min(1,dt*9)
+     const A=along(w,0),Bk=along(w,LEN),head=w.lead>0?A:Bk,tail=w.lead>0?Bk:A,sz=w.size
+     // Slope and heading are eased apart, so at a hairpin the animal swings round towards the glass and never rolls over.
+     const aim=(o,p,q,rate)=>{const du=q[0]-p[0],dv=q[1]-p[1],el=Math.asin(Math.max(-1,Math.min(1,dv/(Math.hypot(du,dv)||1))));if(!o)return {el,left:du<0?1:0,ps:du<0?Math.PI:0,way:1}
+       if(Math.abs(du)>.004){const L2=du<0?1:0;if(L2!==o.left){o.left=L2;if(o.ps<.01||o.ps>Math.PI-.01)o.way=w.z>.004?-1:1}}
+       o.el+=(el-o.el)*Math.min(1,dt*12);const d=(o.left?Math.PI:0)-o.ps;o.ps+=Math.max(-dt*rate,Math.min(dt*rate,d));return o}
+     w.af=aim(w.af,w.mid,head,11);w.ar=aim(w.ar,tail,w.mid,9)
+     const basis=(o,out)=>{const c=Math.cos(o.el),q=Math.sin(o.el),cp=Math.cos(o.ps),sp=Math.sin(o.ps)*o.way;Z.set(c*cp,q,c*sp);Y.set(-q*cp,c,-q*sp);X.crossVectors(Y,Z);out.makeBasis(X,Y,Z)},mr=new T.Matrix4(),mf=new T.Matrix4()
+     const el=(w.af.el+w.ar.el)/2,rise=-MOLE_R+.0165*sz+w.lift+.001,tilt=-Math.sin(el)*Math.cos((w.af.ps+w.ar.ps)/2);O.set(w.mid[0]+tilt*rise,w.mid[1]+Math.cos(el)*rise,.075+w.z)
+     const eat=w.job==='eat',dig=w.job==='dig',still=w.wait>0&&w.v<.01,S1=eat?.16*Math.sin(t*17):dig?.12*Math.sin(t*14):0
+     const lz=sz*(w.queen?1.12:1);basis(w.ar,mr);mr.scale(X.set(sz,sz,lz));mr.setPosition(O);basis(w.af,mf);mf.scale(X.set(sz,sz,lz));mf.setPosition(O);w.nod=(w.nod||0)+((eat?.12:0)-(w.nod||0))*Math.min(1,dt*6);w.look=(w.look||0)+((still?1:0)-(w.look||0))*Math.min(1,dt*5);E.set(w.nod+S1*.6*(w.look||0),.22*Math.sin(t*1.7+w.phase)*w.look+.07*Math.sin(w.steps*160)*(1-w.look),0);M2.makeRotationFromEuler(E);mf.multiply(M2)
+     w.dig=(w.dig||0)+((dig?1:0)-(w.dig||0))*Math.min(1,dt*6);const ph=w.steps/(.03*sz)*Math.PI*2,go=Math.min(1,w.v/.03);w.go=(w.go||0)+(go-(w.go||0))*Math.min(1,dt*10)
+     set(pile.length+k,sz,mr,mf,(j,back)=>-.5*w.go*Math.sin(ph+(j===0||j===3?0:Math.PI))+w.dig*(back?.8*Math.sin(t*15):.35*Math.sin(t*22+j*Math.PI)))}
+   for(const m of [rear,front,legs])m.instanceMatrix.needsUpdate=true})
+ one.far=24;return one
+}
+AREA_HOOKS.push([172.7,449.96,()=>moleColony(172.7,87.53+1.21,449.955,Math.atan2(-.072,-.997))])
 // A mated pair of scarlet macaws on a limb in Parker Aviary. They shuffle sideways along it to sit close, and take turns
 // combing through each other's head feathers. Sources and guesses: habitats/scarlet-macaw.md.
 function scarletMacawActor(x,y,z){

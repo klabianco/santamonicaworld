@@ -2,6 +2,8 @@
 
 New on 2026-12-29. Before, the three mesh habitats beside the Rainforest bridge had branches and plants but no animals.
 
+A [tamandua](tamandua.md) joined it in the west habitat on 2026-12-30.
+
 ## What you see
 
 - A stout, dark porcupine with long pale-tipped hair lives on a wooden deck in the middle habitat, just below eye level.

@@ -10890,6 +10890,110 @@ function agamaRocks(){
  for(const male of [true,false]){const a=agama(male);a.far=22}
 }
 AREA_HOOKS.push([-42,-33,agamaRocks])
+// A southern tamandua on a deck in the west Rainforest ambassador habitat. It noses about, then works a made-up termite mound:
+// at the low hole on all fours, scraping with a front claw, and at the high hole standing upright with its front paws on the
+// ledge, its long tongue darting in and out. Sources and guesses are in habitats/tamandua.md.
+const TAMANDUA_DECK={x:159.7,z:469.6,a:.911,y:88.78,r:.85},TAMANDUA_HOLES=[[.39,.12],[.49,.545]],TAMANDUA_LEDGE=[.425,.366],TAMANDUA_MOUND=.68
+function tamanduaActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,cream='#e3cf9f',warm='#d2b67e',vest='#211b18',pale='#efe0ba',bare='#c79f8c',claw='#5d5348',thin=new T.ConeGeometry(1,1,4),down=new T.CylinderGeometry(.86,1,1,10),shin=new T.CylinderGeometry(1,.74,1,10)
+ const rows=[[-.275,.012,.02,.022,cream],[-.25,.02,.062,.07,cream],[-.2,.03,.094,.098,vest],[-.1,.035,.112,.114,vest],[.01,.035,.11,.112,vest],[.1,.04,.094,.098,cream],[.18,.045,.076,.08,cream],[.24,.05,.058,.062,cream],[.27,.052,.045,.05,cream]].map(([z,...q])=>[z+.17,...q])
+ const skin=Z=>{let i=0;while(i<7&&rows[i+1][0]<Z)i++;const f=Math.max(0,Math.min(1,(Z-rows[i][0])/(rows[i+1][0]-rows[i][0])));return [1,2,3].map(k=>rows[i][k]+(rows[i+1][k]-rows[i][k])*f)}
+ // The body turns about the hips, so that it can rear up.
+ u.body=limb(g,0,.17,-.17,b=>{stockProfile(b,cream,rows)
+   const tuft=(Z,q,len,c,rise=.25)=>{const [Y,w,d]=skin(Z),X=w*.97*Math.sin(q),V=Y+d*.97*Math.cos(q);L(b,c,[X-Math.sin(q)*.004,V-Math.cos(q)*.004,Z],[X+Math.sin(q)*len*rise,V+Math.cos(q)*len*rise,Z-len],.0075,thin)}
+   // Ragged edges to the dark vest, and a pale saddle running back between the shoulders.
+   for(let i=0;i<90;i++){const q=i/90*2*Math.PI;tuft(.272+.013*Math.sin(i*2.7),q,.032,cream,.08);tuft(-.03+.013*Math.sin(i*1.9),q,.03,vest,.08)}
+   for(let i=0;i<60;i++){const q=-2.6+5.2*((i*23%60)/60);tuft(.02+.2*((i*7%60)/60),q,.035,i%4?vest:'#2e2622',.1)}
+   for(let i=0;i<34;i++){const f=(i*11%34)/34;tuft(.27-.17*f,(-.5+((i*5%34)/33))*1.1*(1-f*.8),.05,i%3?cream:warm,.18)}
+   // Two dark straps run from the vest over the shoulders to the chest.
+   for(const q of [-1,1]){const P=[...Array(15).keys()].map(i=>{const f=i/14,t=.45+1.75*f,Z=.225+.115*Math.sin(f*1.7),[Y,w,d]=skin(Z);return [q*w*.86*Math.sin(t),Y+d*.86*Math.cos(t),Z]});for(let i=1;i<P.length;i++){L(b,vest,P[i-1],P[i],.0205);B(b,vest,...P[i],.0205)}}})
+ u.head=limb(u.body,0,.055,.415,h=>{
+   stockProfile(h,cream,[[-.05,-.002,.05,.053,cream],[.0,.006,.053,.056,cream],[.045,.006,.047,.049,'#dcc797'],[.085,-.002,.036,.037,'#c9b088'],[.13,-.013,.0255,.0255,'#a68d74'],[.18,-.025,.018,.018,'#6b594e'],[.222,-.036,.0135,.0135,'#2b2320'],[.232,-.039,.009,.009,'#2b2320'],[.236,-.04,.001,.001,'#2b2320']])
+   B(h,'#120f0e',0,-.033,.232,.0095,.0075,.006,round)
+   for(const q of [-1,1]){B(h,'#8f7a66',q*.0285,.012,.083,.0125,.0125,.021,round);B(h,'#0d0a09',q*.0365,.0135,.087,.0092);B(h,'#f2f2f2',q*.0435,.0185,.0915,.0018)
+     const e=limb(h,q*.046,.036,-.008,p=>{B(p,'#6a5648',0,.02,0,.021,.028,.0075,round);B(p,'#a58876',q*.001,.02,.0055,.0145,.021,.005,round);B(p,warm,0,.0,0,.017,.012,.011,round)});e.rotation.set(-.1,q*.5,-q*.6)
+     for(let i=0;i<7;i++)L(h,i%2?cream:pale,[q*.04*Math.sin(.3+i*.3),.006+.05*Math.cos(.3+i*.3),.0],[q*.046*Math.sin(.3+i*.3),.006+.056*Math.cos(.3+i*.3),-.045],.008,thin)}})
+ u.lids=limb(u.head,0,0,0,h=>{for(const q of [-1,1])B(h,'#8f7a66',q*.0368,.0137,.087,.0102)});u.lids.visible=false
+ u.tongue=limb(u.head,0,-.04,.234,p=>add(p,new T.CylinderGeometry(.0022,.0034,1,6).rotateX(Math.PI/2),'#d9808a',0,0,.5,1,1,1));u.tongue.rotation.x=.2
+ // Long tail: furred at the root, then bare, scaly and blotched. It grips and props.
+ let par=u.body,at=[0,.012,-.1];u.tail=[];const w=[.04,.031,.0245,.018,.013,.007]
+ for(let k=0;k<5;k++){par=limb(par,...at,p=>{stockProfile(p,k?bare:cream,[[-.1,0,w[k+1],w[k+1]],[-.05,0,(w[k]+w[k+1])/2,(w[k]+w[k+1])/2],[.008,0,w[k],w[k]]])
+     if(k>0)for(let i=0;i<5;i++)B(p,'#7d6153',w[k]*.75*Math.sin(i*2.4),w[k]*.75*Math.cos(i*2.4),-.02*i-.005,.008,.008,.011,round);else for(let i=0;i<22;i++){const q=i*2.4,Z=-.004*i;L(p,i%5?cream:warm,[w[0]*.85*Math.sin(q),w[0]*.85*Math.cos(q),Z],[w[0]*.8*Math.sin(q),w[0]*.8*Math.cos(q),Z-.05],.008,thin)}})
+   u.tail.push(par);at=[0,0,-.1]}
+ // Each leg is two bones and a foot, solved from where the foot stands. The long front claws fold in under the wrist.
+ u.bones=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([q,d])=>{const f=d>0,A=f?.118:.108,C=f?.112:.1,c=f?cream:'#dcc794';return {q,d,A,C,root:f?[q*.062,.015,.335]:[q*.066,-.01,.0],rest:f?[q*.075,.022,.17]:[q*.078,.022,-.14],
+     a:limb(g,0,0,0,p=>{add(p,down,c,0,-A/2,0,f?.042:.05,A,f?.044:.055);B(p,c,0,0,0,f?.041:.05)}),
+     b:limb(g,0,0,0,p=>{add(p,shin,c,0,-C/2,0,f?.039:.038,C,f?.041:.041);B(p,c,0,0,0,f?.042:.044)}),
+     f:limb(g,0,0,0,p=>{B(p,f?warm:c,0,-.002,.008,.027,.02,.036,round);if(f){L(p,claw,[-q*.004,-.004,.036],[-q*.03,-.016,.016],.0085,thin);for(const i of [-1,1])L(p,claw,[-q*.002+i*.013,-.004,.03],[-q*.022+i*.011,-.016,.012],.005,thin)}else for(let i=-1.5;i<2;i++)L(p,claw,[i*.011,-.008,.034],[i*.013,-.018,.056],.0045,thin)})}})
+ const S=new V(),F=new V(),E=new V(),D=new V(),pole=new V(),dn=new V(0,-1,0),bone=(m,a,b)=>{m.position.copy(a);D.copy(b).sub(a).normalize();m.quaternion.setFromUnitVectors(dn,D)}
+ // feet: where each foot is, in the animal's own space. Bend the body first.
+ u.stand=feet=>{u.body.updateMatrix();u.short=0;u.bones.forEach((q,i)=>{S.set(...q.root).applyMatrix4(u.body.matrix);F.set(...feet[i]);D.copy(F).sub(S);const all=D.length(),d=Math.max(.03,Math.min(all,(q.A+q.C)*.999));u.short=Math.max(u.short,all-d);D.setLength(d);F.copy(S).add(D)
+     const x=(d*d+q.A*q.A-q.C*q.C)/(2*d),h=Math.sqrt(Math.max(0,q.A*q.A-x*x));D.normalize();pole.set(q.q*(q.d>0?.55:.35),0,q.d>0?-1:1);pole.addScaledVector(D,-pole.dot(D)).normalize();E.copy(S).addScaledVector(D,x).addScaledVector(pole,h);bone(q.a,S,E);bone(q.b,E,F);q.f.position.copy(F)})}
+ u.stand(u.bones.map(q=>q.rest));u.tongue.scale.z=.001;u.tail.forEach((l,k)=>l.rotation.x=[-.55,.15,.2,.2,.1][k]);u.species='Southern tamandua';return g}
+function tamandua(){
+ const D=TAMANDUA_DECK,rnd=(a,b)=>a+Math.random()*(b-a),sa=Math.sin(D.a),ca=Math.cos(D.a),PRE=-.3
+ return actor(()=>tamanduaActor(D.x,D.y,D.z,D.a),g=>{const u=g.userData,p=g.position,feet=u.bones.map(q=>[...q.rest]),tilt=[-.62,-.42,-.2,-.02,.06]
+   let w=PRE,d=0,th=rnd(-.4,.4),mode='sniff',then='sniff',left=rnd(2,5),goal=null,v=0,ph=0,turn=0,hole=0,rear=0,low=0,dip=.3,look=0,lt=0,ln=2,blink=3,shut=0,lick=0,scrape=0,scr=rnd(2,4),off=0,offT=rnd(4,7),reach=0,sway=0,more=false
+   const FEED=[.39-.46,.49-.243]
+   return (A,t,dt)=>{const e=n=>Math.min(1,dt*n),h=habitatClock().hour,day=h>=7&&h<19;left-=dt;let want=0,rate=0,feeding=false
+     if(mode==='walk'){const a=goal[0]-w,b=goal[1]-d,q=Math.hypot(a,b),o=wrapA(Math.atan2(b,a)-th);rate=Math.max(-1.5,Math.min(1.5,o*4))*Math.min(1,q*12);want=q<.02?0:Math.min(.17,.04+q*.8)*Math.max(0,Math.cos(o))**3
+       if(q<.03){goal=null;mode=then;left=mode==='doze'?rnd(25,50):rnd(2.5,6)}}
+     else if(mode==='line'){const o=wrapA(-th);rate=Math.max(-1.5,Math.min(1.5,o*4));if(Math.abs(o)<.02&&Math.abs(turn)<.05){mode='in';th=0}}
+     else if(mode==='in'){const q=FEED[hole]-w;want=Math.sign(q)*Math.min(.11,Math.abs(q)*2.2);rate=wrapA(-th)*3;if(Math.abs(q)<.004){mode='feed';left=hole?rnd(16,30):rnd(9,16);off=0;offT=rnd(4,7);scr=rnd(1.5,3)}}
+     else if(mode==='feed'){feeding=left>.5;if(left<=0&&reach<.03){if(!hole&&more){hole=1;mode='in'}else if(rear<.02)mode='out'}}
+     else if(mode==='out'){const q=PRE-w;want=-Math.min(.09,Math.abs(q)*2+.01);if(q>-.01){mode='sniff';left=rnd(2,4)}}
+     else if(left<=0&&low<.02){const r=Math.random();if(!day||r<.12){goal=[rnd(-.35,-.22),rnd(-.15,.15)];then='doze';mode='walk'}
+       else if(r<.62){goal=[PRE,0];then='line';mode='walk';hole=0;more=Math.random()<.75}
+       else{goal=[rnd(-.42,-.16),rnd(-.36,.36)];then='sniff';mode='walk'}}
+     const up=mode==='feed'&&hole&&left>1.4||false,lying=mode==='doze'&&(left>1||!day)
+     if(mode==='doze'&&!day)left=Math.max(left,2)
+     turn+=(rate-turn)*e(7);th+=turn*dt;v+=(want-v)*e(5);w+=Math.cos(th)*v*dt;d+=Math.sin(th)*v*dt
+     // High feeding: rear up first, then lean in.
+     rear+=Math.max(-.75*dt,Math.min(.75*dt,(up?1:0)-rear));low+=Math.max(-.6*dt,Math.min(.6*dt,(lying?1:0)-low));const R=rear*rear*(3-2*rear),Z=low*low*(3-2*low),pace=Math.min(1,(Math.abs(v)+.06*Math.abs(turn))/.08);ph+=(v+.05*Math.abs(turn))*dt/.15*2*Math.PI
+     reach+=Math.max(-1.3*dt,Math.min(1.3*dt,(feeding&&(!hole||rear>.97)?1:0)-reach));const q=reach*reach*(3-2*reach)
+     // Now and then it draws back from the hole and licks its nose.
+     if(q>.98){if((offT-=dt)<=0){offT=off?rnd(4,8):rnd(1,1.8);off=off?0:1}}else off=0
+     sway+=(off-sway)*e(5);const body=u.body,P=1.02*R
+     body.position.y=.17+.022*R-.098*Z+.0025*Math.sin(t*2)+.004*pace*Math.sin(ph*2);body.position.z=-.17-.03*R;body.rotation.x=-P;body.rotation.z=.035*pace*Math.sin(ph)
+     // Head: near the ground while it noses about; in line with the hole while it feeds.
+     const face=mode==='doze'?.27:mode==='sniff'||mode==='walk'?.46+.1*Math.sin(t*1.7):.32,aim=hole?P-.045:.38;dip+=(face-dip)*e(4)
+     if((ln-=dt)<=0){ln=rnd(1.2,3.5);lt=mode==='sniff'?rnd(-.5,.5):0}look+=(lt*(1-q)*(1-Z)-look)*e(3)
+     u.head.rotation.set(dip*(1-q)*(1-R)+P*.97*R*(1-q)+aim*q-.16*sway*q+.02*q*Math.sin(t*9),look+.18*sway*q,0)
+     // Feet: walking steps, paws up on the ledge, or a claw scraping at the mound.
+     if(q>.9&&!hole&&!off&&(scr-=dt)<=0){scr=rnd(3.5,6.5);scrape=1.5}scrape=Math.max(0,scrape-dt);const sc=scrape>0?Math.min(1,Math.min(scrape,1.5-scrape)*4):0
+     u.bones.forEach((n,i)=>{const s=ph+(i===0||i===3?0:Math.PI),F=feet[i];F[0]=n.rest[0];F[1]=n.rest[1]+.032*pace*Math.max(0,Math.cos(s));F[2]=n.rest[2]+.036*pace*Math.sin(s)
+       if(n.d>0){F[2]+=(TAMANDUA_LEDGE[0]-w-F[2])*R;const lift=Math.sin(Math.PI*Math.min(1,R*1.0))*.06;F[1]+=(TAMANDUA_LEDGE[1]+.02-F[1])*R+lift*(1-R);F[0]+=-n.q*.02*R
+         if(i===0&&sc>0){const c=.5-.5*Math.cos((1.5-scrape)*Math.PI*4);F[1]+=(.2-.1*c-F[1])*sc;F[2]+=(.385-.03*c-F[2])*sc;F[0]+=.012*sc}
+         F[2]+=.05*Z;F[0]+=n.q*.015*Z}
+       else F[2]+=.02*R+.04*Z;F[1]-=.0*Z})
+     u.stand(feet)
+     // The tongue darts in and out a few times a second.
+     lick+=dt*2.9*2*Math.PI;const T1=q>.95?(sway>.5?.035+.025*Math.sin(lick):.075+.07*Math.sin(lick)):0;u.tongue.scale.z+=(Math.max(.001,T1)-u.tongue.scale.z)*e(30);u.tongue.visible=u.tongue.scale.z>.004;u.tongue.rotation.x=hole?.05:-.1
+     // The tail trails low; reared up it presses on the deck as a prop.
+     const sw=mode==='doze'?.42*Z:.1*Math.sin(t*.7+A.seed)+.14*pace*Math.sin(ph);let py=body.position.y+.012*Math.cos(P)-.1*Math.sin(P),pa=-P;u.tail.forEach((l,k)=>{const a=[-.62,-.42,-.2,-.02,.06][k],b=[-1.05,-.7,-.2,0,0][k],c=[-.15,-.08,0,0,0][k],w=[.031,.0245,.018,.013,.007][k];tilt[k]+=(a+(b-a)*R+(c-a)*Z*(1-R)-tilt[k])*e(8);const q=Math.max(tilt[k],Math.asin(Math.max(-1,Math.min(1,(w+.002-py)/.1))));l.rotation.x=q-pa;pa=q;py+=.1*Math.sin(q);l.rotation.y+=(sw*(k+1)*.3-l.rotation.y)*e(6)})
+     p.set(D.x+sa*w+ca*d,D.y,D.z+ca*w-sa*d);g.rotation.set(0,D.a+th,0)
+     if((blink-=dt)<=0){shut=.18;blink=rnd(3,8)}shut-=dt;u.lids.visible=shut>0||low>.9
+     Object.assign(u,{mode,hole,rear,low,reach:q,off:sway,v,at:[w,d],th})}})}
+function tamanduaDeck(){
+ const D=TAMANDUA_DECK,sa=Math.sin(D.a),ca=Math.cos(D.a),at=(w,h,d)=>[D.x+sa*w+ca*d,h,D.z+ca*w-sa*d],R=D.r+.08,bark='#75614b',lump=new T.IcosahedronGeometry(1,1)
+ for(let k=0;k<11;k++){const d=-R+(k+.5)*2*R/11;Q(scene,['#a98a64','#9d7f5b','#b3946d','#a2865f'][k*7%4],...at(0,D.y-.022,d),2*R/11-.008,.044,2*R).rotation.y=D.a}
+ for(const s of [-1,1]){L(scene,bark,at(-R,D.y-.1,s*.62),at(R,D.y-.1,s*.62),.055);L(scene,'#8b7354',at(-R-.03,D.y+.025,s*R),at(R+.03,D.y+.025,s*R),.04);L(scene,'#8b7354',at(s*R,D.y+.025,-R),at(s*R,D.y+.025,R),.04)
+   for(const q of [-1,1]){const [x,,z]=at(q*.7,0,s*.62);L(scene,bark,[x,H(x,z)-.2,z],[x,D.y-.06,z],.065)}}
+ // The mound: one craggy piece of fluted earth with a ledge on its front, and a feeding tube above and below the ledge.
+ const [lw,lh]=TAMANDUA_HOLES[0],[hw,hh]=TAMANDUA_HOLES[1],n=44,H0=[-.01,.05,.12,.2,.28,.335,.36,.375,.42,.5,.58,.66,.74,.82,.885,.925],P=[],ix=[]
+ for(let i=0;i<=n;i++)for(let j=0;j<H0.length;j++){const t=i/n*2*Math.PI,h=H0[j],front=Math.max(0,-Math.cos(t))**1.5,k=h/.93,low=.25-.05*k,high=.215*(1-k**2.2)**.6+.012
+   const ledge=h<=.361?1:h<.38?.1:0,base=ledge*(low+.03*front)+(1-ledge)*Math.min(low,high*(1-.1*front)),rim=Math.min(1,(.95-h)*5)
+   const R1=base*(1+rim*(.075*Math.sin(5*t+h*5+1)+.05*Math.sin(9*t-h*9)+.03*Math.sin(17*t+h*23))*(1-.75*front))
+   P.push(...at(TAMANDUA_MOUND+R1*Math.cos(t)+.03*k*k,D.y+(j===H0.length-1?h+.02*Math.sin(t*3):h),R1*Math.sin(t)))
+   if(i<n&&j<H0.length-1){const a=i*H0.length+j,b=a+H0.length;ix.push(a,a+1,b,b,a+1,b+1)}}
+ const top=P.length/3;P.push(...at(TAMANDUA_MOUND+.03,D.y+.955,0));for(let i=0;i<n;i++)ix.push(i*H0.length+H0.length-1,top,(i+1)*H0.length+H0.length-1)
+ let mound=new T.BufferGeometry();mound.setAttribute('position',new T.Float32BufferAttribute(P,3));mound.setIndex(ix);mound=mound.toNonIndexed();mound.computeVertexNormals();{const q=mound.attributes.position,uv=[];for(let i=0;i<q.count;i++)uv.push(q.getX(i)*2+q.getZ(i),q.getY(i)*2);mound.setAttribute('uv',new T.Float32BufferAttribute(uv,2));mound.setIndex([...Array(q.count).keys()])}
+ add(scene,mound,'#8b6d50',0,0,0,1,1,1)
+ for(let i=0;i<16;i++){const t=i*2.4,q=.27+.05*((i*5%16)/16);B(scene,i%2?'#8b6d50':'#725840',...at(TAMANDUA_MOUND+q*Math.cos(t),D.y+.008,q*Math.sin(t)),.02+.012*(i%3),.012,.018,lump)}
+ for(const [w,h,back] of [[lw,lh,.08],[hw,hh,.16]]){L(scene,'#5b4633',at(w+back,D.y+h,0),at(w,D.y+h,0),.034);L(scene,'#0d0908',at(w+.02,D.y+h,0),at(w-.0015,D.y+h,0),.023)}
+ tamandua()
+}
+AREA_HOOKS.push([160,470,tamanduaDeck])
 // The African crested porcupine by the Animals in Action court. It snuffles about a small pen and gnaws a corn cob. Now and
 // then, more readily with a visitor close by, it stops and puts up its crest, back quills and "skirt", stamps, and rattles its tail.
 // Sources and guesses are in habitats/crested-porcupine.md.

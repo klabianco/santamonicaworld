@@ -313,6 +313,20 @@
     ]
   },
   {
+    "habitat": "Basecamp Rainforest ambassador habitats",
+    "species": "Southern tamandua",
+    "variants": [
+      "Southern tamandua"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2021/03/11/a-rainy-day-in-the-jungle",
+    "date": "2021-03-11",
+    "notes": "The story shows Otis, a tamandua ambassador, finding wax worms hidden in a makeshift termite mound. The 2022 fact sheet lists tamandua as a Rainforest species with three ambassador habitats beside the bridge. Which habitat, and a tamandua there today, are estimates.",
+    "tests": [
+      "zoo-tamandua.cjs"
+    ]
+  },
+  {
     "habitat": "Monkey Trail colobus habitat",
     "species": "Northern black-crested mangabey",
     "variants": [

@@ -2574,7 +2574,7 @@ function flamingoLife(g,t,dt,mode,a){
  if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4;a.stp=mode==='graze'&&Math.random()<.35}
  if(mode==='graze'&&!(Math.sin(t*.05)>.96)){flamingoFeed(g,t,dt,a);return}
  if(a.fd>0){a.fd=Math.max(0,a.fd-dt*2);g.userData.curve(a.fd*a.fd*(3-2*a.fd))}
- const flag=Math.sin(t*.05)>.96;a.nx=(a.nx||0)+((flag?-.35:mode==='look'?-.15:0)-(a.nx||0))*e
+ const flag=Math.sin(t*.05)>.96&&!(a.sl>0);a.nx=(a.nx||0)+((flag?-.35:mode==='look'?-.15:0)-(a.nx||0))*e
  a.lg=Math.max(0,Math.min(1,(a.lg||0)+(mode==='look'?dt*1.5:-dt*3)))
  a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look'){if(a.pk){a.pk=0;g.userData.wings.forEach(w=>w.rotation.z=0)}return}}
  if(mode==='look'||flag)neck.rotation.x=a.nx;else a.nx=neck.rotation.x
@@ -2633,8 +2633,55 @@ function flamingoSpat(g,t,dt,a,ground){
  u.tail.rotation.x*=1-e
  u.step(dt,true,a.lg*a.lg*(3-2*a.lg),0,ground)
 }
-function flock(poly,n,ground,starts=[]){
- const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.2))return [x,z]}return null}
+// Mealtime in the Urban Jungle yard: the flock hurries to a feed tub and rings it, bills whirring in the wet food, then
+// drifts off one by one. "The birds' eager foraging feels like a small hand mixer" (zoo story, 2026-12-29).
+// Sources and guesses are in habitats/flamingo.md.
+const FLAMINGO_TUB=[-27.9,104.3],TUB_RING=.76,TUB_DEEP=.13
+function flamingoTub(x,z){
+ const g=group(scene,x,H(x,z),z,0),cyl=(a,b,h,open)=>new T.CylinderGeometry(a,b,h,28,1,open)
+ add(g,cyl(.5,.46,.28,true),'#3f4444',0,.03,0,1,1,1);add(g,cyl(.47,.44,.1,true),'#2f3333',0,.13,0,1,1,1);add(g,new T.TorusGeometry(.487,.017,6,28).rotateX(Math.PI/2),'#4d5353',0,.17,0,1,1,1)
+ add(g,cyl(.462,.462,.01),'#8f5a3f',0,TUB_DEEP-.005,0,1,1,1)
+ for(let i=0;i<40;i++){const a=i*2.4,q=.43*Math.sqrt((i+.5)/40);B(g,['#b4714f','#a5563f','#c08a62'][i%3],q*Math.sin(a),TUB_DEEP+.001,q*Math.cos(a),.012,.004,.009,round)}
+ if(!YARD_SOLIDS.some(q=>q[0]===x&&q[1]===z))YARD_SOLIDS.push([x,z,.5])
+ return g
+}
+// One bird's meal. a.ml: slot (its bearing round the tub), stage, k (time in the stage), eat (how long), late (a short head start for some).
+function flamingoMeal(g,t,dt,a,birds,tub,poly,ground){
+ const q=a.ml,u=g.userData,p=g.position,neck=u.head,e=Math.min(1,dt*4),[tx,tz]=tub,dx=p.x-tx,dz=p.z-tz,rad=Math.hypot(dx,dz),at=Math.atan2(dx,dz)
+ q.k+=dt;let face=null,want=null,pace=0,eat=0
+ if(q.stage==='go'&&q.k>q.late){
+   // Spiral in: keep outside the ring until nearly opposite the bird's own place.
+   const off=wrapA(q.slot-at),R1=TUB_RING+Math.min(1,Math.abs(off))*1.05,A1=at+Math.max(-.6,Math.min(.6,off));let gx=tx+Math.sin(A1)*R1-p.x,gz=tz+Math.cos(A1)*R1-p.z;const d=Math.hypot(gx,gz)
+   if(d<.05&&Math.abs(off)<.08){q.stage='eat';q.k=0}
+   else{pace=Math.min(.95,.12+d*1.3);gx/=d||1;gz/=d||1
+     for(const b of birds)if(b!==a){const o=b.g.position,ox=p.x-o.x,oz=p.z-o.z,l=Math.hypot(ox,oz)||1,w=Math.max(0,(rad<1.25?.56:.85)-l)*3;gx+=ox/l*w;gz+=oz/l*w}
+     want=Math.atan2(gx,gz)}
+ }else if(q.stage==='eat'){
+   face=q.slot+Math.PI;q.eat-=dt
+   // Now and then a head comes up for a moment, then goes straight back in.
+   if((q.up-=dt)<-1.1)q.up=5+Math.random()*9
+   eat=q.up>0&&Math.abs(wrapA(face-g.rotation.y))<.25?1:0
+   if(q.eat<0){eat=0;if(!(a.mk>0)){q.stage='leave';q.k=0}}
+ }else if(q.stage==='leave'){want=at;pace=.45;if(rad>1.95||q.k>9){a.ml=null;a.fd=0;a.cv=0}}
+ if(want!=null){
+   // Bend round trunks and the fence.
+   const free=h=>{const X=p.x+Math.sin(h)*.45,Z=p.z+Math.cos(h)*.45;return insideBy(X,Z,poly,.35)&&Math.hypot(X-tx,Z-tz)>.62&&(trunkGap(X,Z)>.35||trunkGap(X,Z)>trunkGap(p.x,p.z))}
+   if(rad>1.3)for(const c of [0,.5,-.5,1,-1,1.6,-1.6])if(free(want+c)){want+=c;break}
+   face=want}
+ if(face!=null){const off=wrapA(face-g.rotation.y);g.rotation.y+=Math.max(-2.6*dt,Math.min(2.6*dt,off*Math.min(1,dt*9)));a.go=(a.go||0)+(pace*Math.max(0,Math.cos(off))**2-(a.go||0))*Math.min(1,dt*5)}else a.go=(a.go||0)*(1-Math.min(1,dt*5))
+ if(q.stage==='eat'){a.go=0;const s=Math.min(1,dt*3);p.x+=(tx+Math.sin(q.slot)*TUB_RING-p.x)*s;p.z+=(tz+Math.cos(q.slot)*TUB_RING-p.z)*s}
+ else{p.x+=Math.sin(g.rotation.y)*a.go*dt;p.z+=Math.cos(g.rotation.y)*a.go*dt}
+ p.y=ground(p.x,p.z)
+ a.mk=Math.max(0,Math.min(1,(a.mk||0)+(eat?dt*1.7:-dt*1.9)));const k=a.mk*a.mk*(3-2*a.mk)
+ a.cv*=1-e;a.bx+=((q.stage==='go'?.1:-.05)-a.bx)*e;a.by*=1-e;a.lg=Math.max(0,(a.lg||0)-dt*3)
+ // The bill lies upside down in the food and shivers at about five beats a second, the zoo's tongue-pumping rate.
+ const wet=H(tx,tz)+TUB_DEEP-p.y,pitch=Math.acos((Math.max(.05,Math.min(.33,wet+.004))-.82)/.805),hum=Math.sin(t*33+a.seed*7)
+ u.curve(Math.max(k,a.cv));neck.rotation.x=a.bx+(pitch-a.bx)*k;neck.rotation.y=a.by+(.1*Math.sin(t*2.1+a.seed*3)+.02*hum)*k;u.skull.rotation.x=(2.72-pitch+.05*hum)*k
+ for(const w of u.wings){w.rotation.x*=1-e;w.rotation.y*=1-e;w.rotation.z*=1-e}u.tail.rotation.x*=1-e
+ u.step(dt,true,a.lg*a.lg*(3-2*a.lg),0,ground)
+}
+function flock(poly,n,ground,starts=[],tub=null){
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.2)&&!(tub&&Math.hypot(x-tub[0],z-tub[1])<1.6))return [x,z]}return null}
  // The Zoo describes the flock marching together and reversing direction.
  // https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior
  const lagoon=poly===FLAMINGO_LAGOON
@@ -2643,16 +2690,17 @@ function flock(poly,n,ground,starts=[]){
    show.dir*=-1;show.version++;show.leg=9
  }
  const march=(i)=>{
-   const x=(lagoon?103:-31)+show.dir*1.5+(i%5-2)*.78
-   const z=(lagoon?270.6:105)+(Math.floor(i/5)-2)*.78
+   const x=(lagoon?103:tub?-33:-31)+show.dir*1.5+(i%5-2)*.78
+   const z=(lagoon?270.6:tub?105.6:105)+(Math.floor(i/5)-2)*.78
    return insideBy(x,z,poly,.48)?[x,z]:rnd()
  }
+ const feast={on:false,next:20+Math.random()*30}
  const extra=(g,t,dt,mode,a)=>{
    if(!show.boss)show.boss=a
    if(show.boss===a){
      if(show.on>0){show.on-=dt;show.leg-=dt;if(show.leg<=0)reverse()}
      show.heat*=Math.exp(-dt/5)
-     if(show.on<=0&&(show.next-=dt)<=0){show.heat=0;show.on=36+Math.random()*6;show.next=150+Math.random()*150;reverse()}
+     if(show.on<=0&&!feast.on&&(show.next-=dt)<=0){show.heat=0;show.on=36+Math.random()*6;show.next=150+Math.random()*150;reverse()}
    }
    const u=g.userData,[wl,wr]=u.wings,neck=u.head
    a.depth=lagoon?data.water[4][1]-g.position.y:0
@@ -2679,12 +2727,18 @@ function flock(poly,n,ground,starts=[]){
        // Each salute makes the next one likelier while the wave runs.
        else if(Math.random()<dt*(.012+.03*Math.min(4,show.heat))){a.sal=3;show.heat++}
      }
-     flamingoDisplay(g,t,dt,a)
+     // Come out of sleep, preening or feeding smoothly rather than snapping to the display pose.
+     const hx=neck.rotation.x,hy=neck.rotation.y;flamingoDisplay(g,t,dt,a)
+     if(!a.dsp){a.dsp=true;a.ox=hx-neck.rotation.x;a.oy=hy-neck.rotation.y}
+     neck.rotation.x+=a.ox;neck.rotation.y+=a.oy;a.ox*=Math.exp(-dt*4);a.oy*=Math.exp(-dt*4)
    }else{
+     a.dsp=false
      a.tw=0;u.twist=false
      if(a.sk>.001&&!a.fd)u.curve(.08*a.sk)
      flamingoLife(g,t,dt,mode,a)
    }
+   // Whatever pose comes next, the head swings to it; it never snaps.
+   const top=dt*(display?9:5.5);for(const c of ['x','y']){const h='h'+c,o=a[h]??neck.rotation[c];a[h]=neck.rotation[c]=o+Math.max(-top,Math.min(top,neck.rotation[c]-o))}
    const fold=a.lg||0,stamp=mode==='graze'&&a.stp?(a.fd||0)*Math.sin(t*4.7+a.seed):0
    u.step(dt,mode==='walk',fold*fold*(3-2*fold),stamp,ground)
    if(a.sal>0){
@@ -2699,11 +2753,11 @@ function flock(poly,n,ground,starts=[]){
  }
  // Every minute or so two neighbours that aren't asleep or walking fall out.
  const birds=[],spat={next:20+Math.random()*50,on:null}
- const roomy=(x,z,X,Z,skip)=>insideBy(X,Z,poly,.6)&&!birds.some(b=>{if(skip.includes(b))return false
+ const roomy=(x,z,X,Z,skip)=>insideBy(X,Z,poly,.6)&&!(tub&&Math.hypot(X-tub[0],Z-tub[1])<1.2)&&!birds.some(b=>{if(skip.includes(b))return false
    const p=b.g.position,l=(X-x)**2+(Z-z)**2||1,k=Math.max(0,Math.min(1,((p.x-x)*(X-x)+(p.z-z)*(Z-z))/l));return Math.hypot(x+(X-x)*k-p.x,z+(Z-z)*k-p.z)<.7})
  const quarrel=dt=>{
    const q=spat.on
-   if(!q){spat.next-=dt;if(spat.next>0)return
+   if(!q){if(feast.on)return;spat.next-=dt;if(spat.next>0)return
      spat.next=4
      if(show.on>0||show.next<25)return
      const idle=birds.filter(a=>a.g.visible&&(a.fm==='look'||a.fm==='graze')&&!(a.sl>0)&&!(a.sk>.02)),pairs=[]
@@ -2723,11 +2777,20 @@ function flock(poly,n,ground,starts=[]){
      for(const far of [2.4,1.6,1])for(const c of [0,.5,-.5,1,-1])if(!q.walk&&roomy(m.x,m.z,m.x+Math.sin(back+c)*far,m.z+Math.cos(back+c)*far,q.birds)){q.away=back+c;q.walk=far}}
    else if(q.stage==='part'&&q.k>3.4&&(!(q.walk>0)||q.k>9)){for(const a of q.birds)a.sq=null;spat.on=null;spat.next=45+Math.random()*60}
  }
- const positions=[]
+ // Every few minutes the tub is topped up and everyone comes. Places are dealt out in the order the birds stand round it.
+ const dinner=dt=>{
+   if(feast.on){if(birds.every(b=>!b.ml)){feast.on=false;feast.next=100+Math.random()*80}return}
+   if((feast.next-=dt)>0)return
+   feast.next=3;if(show.on>0||show.next<15||spat.on||birds.some(b=>b.sk>.02||!b.g.visible))return
+   feast.on=true;const line=birds.map(b=>({b,at:Math.atan2(b.g.position.x-tub[0],b.g.position.z-tub[1])})).sort((p,q)=>p.at-q.at),gap=2*Math.PI/line.length
+   let sx=0,sz=0;line.forEach((o,i)=>{sx+=Math.sin(o.at-i*gap);sz+=Math.cos(o.at-i*gap)});const base=Math.atan2(sx,sz),eat=24+Math.random()*10
+   line.forEach(({b},i)=>{const f=b.fd||0;b.cv=f*f*(3-2*f);b.fd=b.sl=b.pk=b.pr=b.nx=b.mk=b.go=0;b.bx=b.g.userData.head.rotation.x;b.by=b.g.userData.head.rotation.y;b.ml={slot:base+i*gap,stage:'go',k:0,late:Math.random()*1.6,eat:eat+Math.random()*16,up:4+Math.random()*9}})
+ }
+ const positions=[],held=a=>{const h=a.g.userData.head.rotation;a.hx=h.x;a.hy=h.y}
  function spawn(x,z,yaw,pink){
    // Do not spend extra random numbers on separation. Keep the original
    // location whenever it is clear, otherwise fan out over nearby shallows.
-   const clear=(px,pz)=>positions.every(([u,v])=>Math.hypot(u-px,v-pz)>=.62)
+   const clear=(px,pz)=>!(tub&&Math.hypot(px-tub[0],pz-tub[1])<1.1)&&positions.every(([u,v])=>Math.hypot(u-px,v-pz)>=.62)
    if(!clear(x,z))for(let j=1;j<=80;j++){
      const r=.18*Math.sqrt(j),a=2.4*j,u=x+r*Math.sin(a),v=z+r*Math.cos(a)
      if(insideBy(u,v,poly,.38)&&clear(u,v)){x=u;z=v;break}}
@@ -2743,7 +2806,7 @@ function flock(poly,n,ground,starts=[]){
    }})
    birds.push(bird)
    const walk=bird.brain,first=birds.length===1
-   bird.brain=(a,t,dt)=>{if(first)quarrel(dt);if(a.sq){flamingoSpat(a.g,t,dt,a,ground);return true}return walk(a,t,dt)}
+   bird.brain=(a,t,dt)=>{if(first){quarrel(dt);if(tub)dinner(dt)}if(a.ml){flamingoMeal(a.g,t,dt,a,birds,tub,poly,ground);held(a);return true}if(a.sq){flamingoSpat(a.g,t,dt,a,ground);held(a);return true}return walk(a,t,dt)}
  }
  for(let i=0,k=0;i<60&&k<n;i++){
    const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs))
@@ -2758,7 +2821,7 @@ function lagoonFooting(x,z){
  return d>0?Math.max(floor,water+b.offset+b.ry*Math.sqrt(d)):floor
 }
 AREA_HOOKS.push([104,268,()=>flock(FLAMINGO_LAGOON,10,lagoonFooting,lagoonStarts)])
-AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
+AREA_HOOKS.push([-30,104,()=>{flamingoTub(...FLAMINGO_TUB);flock(FLAMINGO_YARD,8,H,[],FLAMINGO_TUB)}])
 
 // Emerald starlings in Scripps Aviary: a small flock picks fallen figs beside the lower walk and flies up to a low limb
 // together. Their colour shifts with the angle you see them from. Sources and guesses: habitats/emerald-starling.md.

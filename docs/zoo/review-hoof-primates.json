@@ -271,6 +271,20 @@
     ]
   },
   {
+    "habitat": "Basecamp Wild Woods squirrel monkeys",
+    "species": "Squirrel monkey",
+    "variants": [
+      "Squirrel monkey"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2017/11/16/whats-so-enriching-about-enrichment",
+    "date": "2017-11-16",
+    "notes": "The story describes squirrel monkeys solving feeders with little holes, some hung up. That was the old Children's Zoo exhibit; a 2021 story and the Basecamp page place them in Wild Woods now, and OpenStreetMap marks the spot. Hanging feeders in the new habitat are an estimate.",
+    "tests": [
+      "zoo-squirrel-monkey.cjs"
+    ]
+  },
+  {
     "habitat": "Monkey Trail colobus habitat",
     "species": "Northern black-crested mangabey",
     "variants": [

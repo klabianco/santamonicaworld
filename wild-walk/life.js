@@ -9515,7 +9515,7 @@ function squirrelPose(u,t,up,mode,flick){
 }
 function squirrels(ax,az){
  // They stay out of the gharials' yard, which is mostly under water.
- const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)&&!inside(x,z,PYGMY_YARD)&&!inside(x,z,MANED_YARD)}
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)&&!inside(x,z,PYGMY_YARD)&&!inside(x,z,MANED_YARD)&&!inside(x,z,SAIMIRI_YARD)}
  const dry=p=>{for(let k=0;k<=24;k++)if(typeof GHARIAL_YARD!=='undefined'&&inside(p.x+(burrow[0]-p.x)*k/24,p.z+(burrow[1]-p.z)*k/24,GHARIAL_YARD))return false;return true}
  const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
  const burrow=pick();if(!burrow)return
@@ -11159,3 +11159,112 @@ function manedYard(){
  const P=[];manedWolf(P,0);manedWolf(P,1)
 }
 AREA_HOOKS.push([-225,251,manedYard])
+// Squirrel monkeys in the netted dome beside Basecamp's play trees. Keepers hang up feeders with little holes: a monkey leaps
+// on, clings while the feeder swings and turns, fishes food out of a hole with one hand, and leaps off to eat it on a branch.
+// Sources and guesses are in habitats/squirrel-monkey.md.
+const SAIMIRI_YARD=[[259.3,447.5],[262,446.9],[265,447.3],[265.4,451],[264.9,454.2],[262.8,455.9],[260.2,455.6],[259,453.2],[259.3,447.5]]
+const SAIMIRI_TOP=89.9
+// Branches: [x, y, z, x, y, z]. Every branch has five perches. Feeders: [x, z, height, how far up it hangs from].
+const SAIMIRI_BRANCHES=[[260,87.35,454.35,264.3,87.85,453.75],[260.2,88.6,451.6,264.6,88.2,452],[260.3,87,449.5,264.6,87.5,450],[260.7,86.5,452.75,264.3,86.85,452.5]]
+const SAIMIRI_FEEDERS=[[262.1,453.05,87.75],[263.2,450.95,87.95]]
+function saimiriActor(x,y,z,a,size=.54){
+ const g=group(scene,x,y,z,a),u=g.userData,k='#8b8568',gold='#cf9b3c',w='#f1ecdf',dark='#2a2523';g.scale.setScalar(size)
+ u.body=limb(g,0,.33,-.13,b=>{B(b,k,0,.02,.13,.095,.1,.26,round);B(b,k,0,.025,.31,.088,.094,.11,round);B(b,'#e6dcc0',0,-.035,.17,.075,.062,.22,round);B(b,'#a9813f',0,.075,.12,.06,.045,.2,round)})
+ u.head=limb(u.body,0,.11,.405,h=>{
+   // A white mask, a black cap that comes to a point, and a black muzzle.
+   B(h,dark,0,.034,-.016,.078,.066,.088,round);B(h,k,0,-.004,-.03,.074,.066,.07,round);B(h,w,0,.008,.045,.064,.055,.036,round);B(h,dark,0,.066,.03,.03,.02,.034,round)
+   B(h,dark,0,-.026,.078,.034,.026,.03,round);B(h,'#c98f7c',0,.004,.081,.0095,.022,.006,round)
+   for(const s of [-1,1]){B(h,'#b9b39a',s*.07,-.002,-.018,.017,.028,.019,round);B(h,'#8f7f6b',s*.08,-.003,-.012,.008,.015,.01,round);B(h,'#3a2416',s*.027,.013,.0745,.0145);B(h,'#0b0908',s*.027,.013,.0815,.0098);B(h,'#ffffff',s*.024,.018,.0905,.0026)}})
+ const front=[-1,1].map(s=>limb(u.body,s*.06,-.005,.3,p=>monkeyLeg(p,gold,.31,true,'#d9a94e',dark))),back=[-1,1].map(s=>limb(g,s*.064,.33,-.13,p=>monkeyLeg(p,k,.33,false,gold,dark)))
+ u.legs=[...front,...back]
+ const piece=(p,z,len,r,c)=>limb(p,0,0,z,q=>{for(let i=0;i<3;i++)L(q,c,[0,0,-len*i/3],[0,0,-len*(i+1)/3-.004],r)})
+ u.tail=limb(u.body,0,.03,-.11,q=>{for(let i=0;i<3;i++)L(q,k,[0,0,-.06*i],[0,0,-.06*(i+1)-.004],.021)});const mid=piece(u.tail,-.18,.24,.0195,k),far=piece(mid,-.24,.22,.02,'#5d5847'),tip=piece(far,-.22,.14,.024,dark);u.curl=[mid,far,tip]
+ u.food=front.map(l=>{const m=new T.Mesh(new T.SphereGeometry(.026,7,5),new T.MeshLambertMaterial({color:'#e08a35'}));m.position.set(0,-.3,.05);m.visible=false;l.add(m);return m})
+ u.species='squirrel monkey';return g}
+function saimiriShare(){const seats=[],to=[]
+ SAIMIRI_BRANCHES.forEach(([x,y,z,u,v,w],b)=>[.06,.28,.5,.72,.94].forEach((f,k)=>seats.push(Object.assign(new V(x+(u-x)*f,y+(v-y)*f+.05,z+(w-z)*f),{b,k}))))
+ const feeders=SAIMIRI_FEEDERS.map(([x,z,y])=>({rest:new V(x,y,z),pos:new V(x,y,z),user:null,ax:0,az:0,vx:0,vz:0,spin:0,vs:0,near:[]}))
+ const past=(a,b,c)=>{const q=Math.max(0,Math.min(1,((c.x-a.x)*(b.x-a.x)+(c.y-a.y)*(b.y-a.y)+(c.z-a.z)*(b.z-a.z))/a.distanceToSquared(b)));return Math.hypot(a.x+(b.x-a.x)*q-c.x,a.y+(b.y-a.y)*q-c.y,a.z+(b.z-a.z)*q-c.z)}
+ seats.forEach((a,i)=>{to[i]=[];seats.forEach((b,j)=>{if(i===j)return;const d=a.distanceTo(b);if(a.b===b.b){if(Math.abs(a.k-b.k)===1)to[i].push([j,'walk'])}else if(d<2.35&&Math.abs(a.y-b.y)<1.9&&!feeders.some(f=>past(a,b,f.rest)<.5))to[i].push([j,'leap'])})
+   feeders.forEach(f=>{if(a.distanceTo(f.rest)<1.65)f.near.push(i)})})
+ return {seats,to,feeders,past,all:[],turns:0}}
+function saimiriFeeder(C,n){
+ const F=C.feeders[n],[x,z,y]=SAIMIRI_FEEDERS[n],len=SAIMIRI_TOP-y
+ return actor(()=>{const g=group(scene,x,SAIMIRI_TOP,z,0);limb(g,0,0,0,p=>L(p,'#a78d62',[0,0,0],[0,-len+.13,0],.009))
+   g.userData.can=limb(g,0,-len,0,p=>{const c=n?'#d9b23f':'#b9c4c9';add(p,new T.CylinderGeometry(1,1,1,18),c,0,0,0,.085,.24,.085);for(const s of [-1,1])add(p,new T.CylinderGeometry(1,1,1,18),'#4d5a60',0,s*.125,0,.092,.03,.092)
+     for(let r=0;r<3;r++)for(let i=0;i<6;i++){const a=i/6*tau+r*.52;B(p,'#1c1a18',.084*Math.sin(a),-.07+.07*r,.084*Math.cos(a),.016,.016,.006,round).rotation.y=a}});return g},g=>(A,t,dt)=>{
+   // A pendulum that also twists on its rope. The monkeys push it; see kick below.
+   const w=9.8/len;F.vx+=(-w*F.ax-.32*F.vx)*dt;F.vz+=(-w*F.az-.32*F.vz)*dt;F.ax+=F.vx*dt;F.az+=F.vz*dt;F.vs+=(-.5*F.spin-.45*F.vs)*dt;F.spin+=F.vs*dt
+   g.rotation.set(-F.az,0,F.ax,'XYZ');g.userData.can.rotation.y=F.spin;F.pos.set(x+len*Math.sin(F.ax),SAIMIRI_TOP-len*Math.cos(F.ax)*Math.cos(F.az),z+len*Math.sin(F.az)*Math.cos(F.ax))})}
+function saimiri(C,i){
+ const rnd=(a,b)=>a+Math.random()*(b-a),start=[2,8,12,16,19][i],size=[.55,.5,.53,.48,.51][i]
+ return actor(()=>saimiriActor(...C.seats[start].toArray(),rnd(0,6),size),g=>{
+   const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,me={g,at:start,next:-1,feeder:null,i};C.all.push(me)
+   let mode='sit',left=rnd(.5,5),path=[],aim=null,from=new V(),to=new V(),k=0,T0=1,hop=0,ph=0,sit=1,cling=0,cy=0,bites=0,bt=0,has=false,eat=-1,yaw=g.rotation.y,ly=0,lx=0,look=0,ln=1,full=0,tail=[.5,.3,.4,.5],wait=rnd(0,12),tries=0
+   const taken=j=>C.all.some(m=>m!==me&&(m.at===j||m.next===j)),blocked=(a,b)=>C.all.some(m=>m!==me&&m.at>=0&&C.past(C.seats[a],C.seats[b],C.seats[m.at])<.3)
+   // Is the way through the air clear of every other monkey, sitting, clinging or in flight?
+   const spot=new V(),clear=(a,b)=>{for(const m of C.all){if(m===me)continue;const o=m.fly;for(let j=0;j<=6;j++){spot.lerpVectors(a,b,j/6);const arc=.8*(j/6)*(1-j/6);if(o?C.past(o[0],o[1],spot)<.58:Math.min(m.g.position.distanceTo(spot),Math.hypot(m.g.position.x-spot.x,m.g.position.y-spot.y-arc,m.g.position.z-spot.z))<.37)return false}}return true}
+   const route=goals=>{const prev=new Map([[me.at,null]]),q=[me.at];while(q.length){const a=q.shift();if(goals(a)&&a!==me.at){const r=[];for(let b=a;b!==me.at;b=prev.get(b)[0])r.unshift([b,prev.get(b)[1]]);return r}for(const [b,how] of C.to[a])if(!prev.has(b)&&!taken(b)&&(how==='walk'||!blocked(a,b))){prev.set(b,[a,how]);q.push(b)}}return []}
+   const face=(want,dt,rate)=>{const d=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,d));return Math.abs(d)}
+   const kick=(F,dx,dz,s)=>{const R0=SAIMIRI_TOP-F.rest.y,d=Math.hypot(dx,dz)||1;F.vx+=s*dx/d/R0;F.vz+=s*dz/d/R0;F.vs+=(Math.random()-.5)*2.4*s}
+   const hold=(F,out)=>out.set(F.pos.x-.155*Math.sin(cy)*size/.54,F.pos.y-.5*size,F.pos.z-.155*Math.cos(cy)*size/.54)
+   return (A,t,dt)=>{const e=q=>Math.min(1,dt*q),c=lifeCam&&lifeCam.position,dist=c?Math.hypot(c.x-p.x,c.z-p.z):99;left-=dt;wait-=dt;full=Math.max(0,full-dt/60);let seated=0,wantCling=0,q=0,lean=0
+     if(mode==='sit'){
+       if(eat>=0){eat+=dt;if(eat>3.4){eat=-1;has=false}}
+       if(has&&eat<0&&sit>.95)eat=0
+       if(aim&&!path.length){const F=aim;if(F.user!==me){aim=null}
+         else{const d=face(Math.atan2(F.pos.x-p.x,F.pos.z-p.z),dt,6);cy=g.rotation.y;hold(F,to);if(d<.12&&sit<.08&&(clear(p,to)||(tries+=dt)>6&&(aim.user=null,aim=null,tries=0,left=1,false))){mode='jump';me.next=-1;from.copy(p);k=0;me.fly=[from,to];T0=.26+.15*from.distanceTo(to);hop=.13}}}
+       else if(path.length){const [b,how]=path[0];if(taken(b)||how==='leap'&&blocked(me.at,b)){path=[];if(aim){aim.user=null;aim=null}left=rnd(.4,1.2)}
+         else{me.next=b;const s=C.seats[b],d=face(Math.atan2(s.x-p.x,s.z-p.z),dt,7);if(d<.12&&sit<.08&&(clear(p,s)||(tries+=dt)>3&&(path=[],me.next=-1,aim&&(aim.user=null),aim=null,tries=0,left=1,false))){tries=0;path.shift();from.copy(p);to.copy(s);k=0;me.fly=[from,to];const D=from.distanceTo(to);mode=how;T0=how==='leap'?.27+.13*D:D/1.15;hop=.1+.09*D}}}
+       else{seated=1;if(left<=0&&eat<0){
+           const open=C.feeders.filter(F=>!F.user),F=open[Math.floor(Math.random()*open.length)]
+           if(F&&wait<=0&&full<.8){if(F.near.includes(me.at)){F.user=me;aim=F}else{path=route(b=>F.near.includes(b));if(path.length){F.user=me;aim=F}else wait=rnd(1,3)}}
+           else{const goal=Math.floor(Math.random()*C.seats.length);path=goal===me.at||taken(goal)?[]:route(b=>b===goal).slice(0,4);left=rnd(1.5,6);if(!path.length)left=rnd(.5,1.5)}}}}
+     else if(mode==='walk'||mode==='leap'){k=Math.min(1,k+dt/T0);p.lerpVectors(from,to,k);if(mode==='leap'){q=Math.sin(Math.PI*k);p.y+=4*hop*k*(1-k);lean=-Math.atan2(to.y-from.y+(1-2*k)*hop*3,Math.hypot(to.x-from.x,to.z-from.z))*.7}
+       if(k>=1){p.copy(to);me.fly=null;me.at=me.next;me.next=-1;mode='sit';if(!path.length&&!aim)left=rnd(2,9)}}
+     else if(mode==='jump'){k=Math.min(1,k+dt/T0);hold(aim,to);p.lerpVectors(from,to,k);q=Math.sin(Math.PI*k);p.y+=4*hop*k*(1-k);lean=-.5*k;wantCling=k>.55?1:0;me.at=k>.3?-1:me.at
+       if(k>=1){mode='cling';me.fly=null;tries=0;bites=2+Math.floor(Math.random()*3);bt=0;kick(aim,to.x-from.x,to.z-from.z,.42);C.turns++}}
+     else if(mode==='cling'){wantCling=1;hold(aim,p);g.rotation.y=cy;bt+=dt/2.1;if(bt>=1){bt=0;full=Math.min(1,full+.3);bites--;kick(aim,Math.sin(cy+1.6),Math.cos(cy+1.6),.09);tries=0}
+       // It takes the last piece away in its hand.
+       if(bites<=0&&bt>.62){has=true;const free=aim.near.filter(j=>!taken(j)&&clear(p,C.seats[j]));if(free.length){const j=free[Math.floor(Math.random()*free.length)];me.next=j;mode='off';k=0;from.copy(p);to.copy(C.seats[j]);me.fly=[from,to];T0=.3+.15*from.distanceTo(to);hop=.1;yaw=Math.atan2(to.x-from.x,to.z-from.z);kick(aim,from.x-to.x,from.z-to.z,.38);aim.user=null;aim=null}else bt=.63}}
+     else if(mode==='off'){k=Math.min(1,k+dt/T0);p.lerpVectors(from,to,k);p.y+=4*hop*k*(1-k);q=Math.sin(Math.PI*k);face(yaw,dt,12);lean=.1;if(k>=1){p.copy(to);me.fly=null;me.at=me.next;me.next=-1;mode='sit';left=rnd(4,10);wait=rnd(10,26)}}
+     sit+=Math.max(-dt/.2,Math.min(dt/.35,seated-sit));cling+=Math.max(-dt/.22,Math.min(dt/.2,wantCling-cling));const K=sit*sit*(3-2*sit),G=cling*cling*(3-2*cling)
+     if(mode==='sit')p.y=C.seats[me.at].y-.23*size*K
+     // Arms and legs.
+     const b0=u.body.rotation.x,r=e(16),wb=mode==='leap'||mode==='jump'||mode==='off'?lean:.08*(1-K)-.95*K;u.body.rotation.x+=(wb*(1-G)-1.32*G-b0)*r;const b=u.body.rotation.x
+     let A1=[0,0],A2=[0,0],Z1=[0,0]
+     if(mode==='walk'){ph+=dt*13;A1=[Math.sin(ph)*.5,-Math.sin(ph)*.5];A2=[-Math.sin(ph)*.5,Math.sin(ph)*.5]}else{A1=[-b*K-.25*K-1.3*q,-b*K-.25*K-1.3*q];A2=[-1.4*K+(1.2-2*k)*q,-1.4*K+(1.2-2*k)*q]}
+     const f=bt<.45?0:bt<.6?(bt-.45)/.15:bt<.85?1:1-(bt-.85)/.15,ea=eat<0?0:Math.min(1,eat/.4)*Math.min(1,(3.4-eat)/.3)
+     // On the feeder one hand holds on and the other works at a hole, then goes to the mouth.
+     for(const j of [0,1]){const work=j===bites%2&&mode==='cling',g1=work?-.12+.1*Math.sin(t*15)*(1-f)-1.15*f:-.5;A1[j]=A1[j]*(1-G)+g1*G;Z1[j]=(work?(j?-1:1)*(-.12+.45*f):(j?1:-1)*.12)*G;A2[j]=A2[j]*(1-G)-1.62*G;if(ea&&!j||ea&&j)A1[j]=A1[j]*(1-ea)+(-1.75+.08*Math.sin(t*9))*ea,Z1[j]=(j?-1:1)*.28*ea}
+     ;[fl,fr].forEach((l,j)=>{l.rotation.x+=(A1[j]-l.rotation.x)*e(15);l.rotation.z+=(Z1[j]-l.rotation.z)*e(15);const work=mode==='cling'&&j===bites%2;l.scale.y+=((work?1-.38*f:ea?1-.3*ea:1)-l.scale.y)*e(12);u.food[j].visible=!!(work&&f>.05&&bt<.85||j===0&&has)})
+     ;[bl,br].forEach((l,j)=>{l.rotation.x+=(A2[j]-l.rotation.x)*e(15);l.rotation.z+=((j?1:-1)*.2*G-l.rotation.z)*e(12)})
+     // Quick, darting looks. Waiting monkeys watch whoever is at a feeder.
+     if((ln-=dt)<=0){ln=rnd(.35,1.8);const busy=C.feeders.find(F=>F.user&&F.user!==me&&F.pos.distanceTo(p)<2.4);const tx=busy&&Math.random()<.6?busy.pos:c&&dist<9&&Math.random()<.3?c:null;if(tx){ly=Math.max(-1.25,Math.min(1.25,wrapA(Math.atan2(tx.x-p.x,tx.z-p.z)-g.rotation.y)));lx=Math.max(-.6,Math.min(.6,-Math.atan2(tx.y-p.y-.2,Math.hypot(tx.x-p.x,tx.z-p.z))))}else{ly=rnd(-1,1);lx=rnd(-.25,.3)}}
+     const calm=mode==='sit'&&K>.5&&eat<0?1:0,hx=-b*(K+G>.3||q>0?1:.6)+(calm?lx:0)+(mode==='cling'?.28*(1-f):0)+(ea?.15+.05*Math.sin(t*12):0),hy=calm?ly:0;u.head.rotation.x+=(hx-u.head.rotation.x)*e(12);u.head.rotation.y+=(hy-u.head.rotation.y)*e(11)
+     // The tail balances: out behind in a leap, down from a perch, and hanging off the feeder.
+     const T1=G>.5?[-1.25-b,-.15,.25,.5]:K>.5?[-1.15-b,-.1,.35,.55]:q>0?[.1-b,.12,.1,.1]:[.1-b,-.35,.3,.45];T1.forEach((a,n)=>tail[n]+=(a+.09*Math.sin(t*1.9+n+i*2)-tail[n])*e(8));u.tail.rotation.x=tail[0];u.curl.forEach((l,n)=>l.rotation.x=tail[n+1])
+     u.mode=mode;u.at=me.at;u.eat=eat;u.cling=G;u.sit=K;u.bt=bt;u.full=full}})}
+function saimiriDome(){
+ const Y=SAIMIRI_YARD,first=!saimiriDome.built,net=[],pane=[],post='#4a3a2c',top=SAIMIRI_TOP,apex=[262.3,91.5,451.4],wood='#8a6f52',bark='#6f573f'
+ for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],glass=j===5||j===6,a=H(x,z)-.3,b=H(u,v)-.3,n=5
+   L(scene,post,[x,a,z],[x,top,z],.055);L(scene,post,[x,top,z],[u,top,v],.045);L(scene,post,[x,a+2.6,z],[u,b+2.6,v],.028)
+   // Each rib curves up from the ring to the top of the dome.
+   const rib=(X,Z,f)=>[X+(apex[0]-X)*f,top+(apex[1]-top)*Math.sin(f*Math.PI/2),Z+(apex[2]-Z)*f];for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n,A=rib(x,z,f0),B0=rib(x,z,f1),D=rib(u,v,f0),E=rib(u,v,f1);L(scene,post,A,B0,.032);net.push(...A,...D,...E);if(i<n-1)net.push(...A,...E,...B0)}
+   const h0=glass?a+2.6:a,h1=glass?b+2.6:b;net.push(x,h0,z,u,h1,v,u,top,v,x,h0,z,u,top,v,x,top,z)
+   if(glass)pane.push(x,a+.5,z,u,b+.5,v,u,b+2.6,v,x,a+.5,z,u,b+2.6,v,x,a+2.6,z)
+   {const len=Math.hypot(u-x,v-z),m=Math.ceil(len/1.1);for(let i=0;i<m;i++){const f=(i+.5)/m,X=x+(u-x)*f,Z=z+(v-z)*f,h=.36+.1*Math.abs(Math.sin(i*2.3+j)),yy=H(X,Z);B(scene,['#b3946a','#a58862','#bfa27a'][(i+j)%3],X,yy+h*.22,Z,.15,h*(.45+.25*((i*3+j)%4)/3),len/m*.6,round).rotation.y=Math.atan2(u-x,v-z)}}
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+ northNet(Y,net,true)
+ if(first&&!cpu){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pane,3));scene.add(new T.Mesh(q,new T.MeshBasicMaterial({color:'#bededc',transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide})))}
+ saimiriDome.built=true
+ // The pole the feeders hang from, then the branches, each held up at both ends and forked where it is cut.
+ L(scene,post,[260.9,top+.02,455.34],[264.75,top+.02,447.99],.04)
+ SAIMIRI_BRANCHES.forEach(([x,y,z,u,v,w],n)=>{const N=7,q=f=>[x+(u-x)*f,y+(v-y)*f+.012*Math.sin(f*9+n)*Math.sin(Math.PI*f),z+(w-z)*f];for(let i=0;i<N;i++)L(scene,wood,q(-.05+1.1*i/N),q(-.05+1.1*(i+1)/N),.044-.002*(i%2))
+   for(const [f,s] of [[.02,-1],[.98,1]]){const P=q(f),bx=P[0]+s*.16,bz=P[2]+(n%2?.12:-.12);L(scene,bark,[bx,H(bx,bz)-.2,bz],P,.06);L(scene,wood,P,[P[0]+s*.16,P[1]+.55,P[2]+.2*(n%2?1:-1)],.026)}
+   for(const f of [.17,.61]){const P=q(f);L(scene,wood,P,[P[0]+.1,P[1]+.3,P[2]-.16],.015)}})
+ // Low planting on the ground and leaves on the cut forks.
+ for(let i=0;i<15;i++){const h=(a,b)=>Math.abs(Math.sin(a*12.9898+b*78.233)*43758.5453)%1,X=259.4+5.8*h(i,1.3),Z=447.4+8*h(i,4.7);if(!insideBy(X,Z,Y,.4))continue;const yy=H(X,Z);for(let k=0;k<11;k++){const a=k*2.4+i,r=.12+.24*((k*5%11)/11);L(scene,['#5f8a3e','#4c7736','#7a9a4c'][(k+i)%3],[X,yy-.03,Z],[X+r*Math.cos(a),yy+.2+.3*((k*7%11)/11),Z+r*Math.sin(a)],.02,cone)}}
+ const C=saimiriShare();saimiriFeeder(C,0);saimiriFeeder(C,1);for(let i=0;i<5;i++)saimiri(C,i)
+}
+AREA_HOOKS.push([262,451.5,saimiriDome])

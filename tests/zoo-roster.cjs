@@ -72,6 +72,7 @@ function roster(){
  p('Angolan colobus',()=>colobusActor(0,0,0,0))
  p('Infant Angolan colobus',()=>colobusActor(0,0,0,0,.4,true))
  p('Northern black-crested mangabey',()=>mangabeyActor(0,0,0,0))
+ p('Squirrel monkey',()=>saimiriActor(0,0,0,0))
  p('Vervet monkey',()=>vervetActor(0,0,0))
  p('Golden lion tamarin',()=>tamarinActor(0,0,0))
  p('Ring-tailed lemur',()=>lemurActor(0,0,0,0,'ring'))

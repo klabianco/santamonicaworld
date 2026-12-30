@@ -2598,6 +2598,58 @@ function lagoonFooting(x,z){
 AREA_HOOKS.push([104,268,()=>flock(FLAMINGO_LAGOON,10,lagoonFooting,lagoonStarts)])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 
+// A blue-crowned motmot in Parker Aviary digs its nest burrow into a low bank, then rests on a stick with its long
+// racket-tipped tail swinging like a pendulum. Sources and guesses: habitats/motmot.md.
+function motmotActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,gr='#4f8a4b',dk='#2f6d5a',bk='#17191c',bl='#2aa9cf',bu='#a9924f'
+ B(g,gr,0,.004,-.004,.041,.041,.074,round);B(g,bu,0,-.008,.018,.036,.036,.056,round);B(g,gr,0,.016,-.05,.03,.024,.05,round)
+ for(const s of [-1,1]){B(g,dk,s*.036,.006,-.02,.012,.029,.06,round);L(g,'#1f8f95',[s*.046,-.004,.012],[s*.04,-.01,-.07],.0045);L(g,'#6a6258',[s*.016,-.034,.004],[s*.017,-.068,.006],.0032);for(const k of [-1,0,1])L(g,'#6a6258',[s*.017,-.068,.006],[s*.017+k*.007,-.071,.024],.0022)}
+ L(g,bk,[-.004,-.026,.062],[.004,-.034,.064],.0055)
+ u.head=limb(g,0,.036,.05,h=>{B(h,gr,0,.006,.006,.03,.028,.034,round);B(h,bu,0,-.012,.012,.024,.018,.026,round);B(h,bl,0,.02,.01,.0265,.0185,.031,round);B(h,bk,0,.029,.008,.0185,.0125,.022,round)
+   L(h,bk,[0,.004,.034],[0,-.002,.07],.0105);L(h,bk,[0,-.002,.068],[0,-.01,.092],.0095,cone)
+   for(const s of [-1,1]){B(h,bk,s*.0215,.005,.013,.009,.0085,.026,round);L(h,bl,[s*.027,-.004,.028],[s*.027,-.003,-.01],.0024);B(h,'#b8321f',s*.0285,.009,.02,.0056);B(h,'#0b0a0a',s*.0325,.0092,.021,.003)}})
+ u.tail=limb(g,0,.002,-.07,p=>{for(const s of [-1,1]){B(p,dk,s*.009,0,-.05,.012,.004,.06,round);B(p,'#2b8f9c',s*.007,.001,-.1,.008,.003,.05,round);L(p,'#26343a',[s*.006,0,-.13],[s*.009,0,-.205],.0016);B(p,'#2187a8',s*.011,0,-.222,.0105,.003,.02,round);B(p,bk,s*.011,.0008,-.236,.009,.003,.0085,round)}})
+ u.wings=[-1,1].map(s=>limb(g,s*.032,.018,.01,p=>{B(p,gr,s*.075,0,-.006,.072,.007,.04,round);for(let i=0;i<5;i++)B(p,i%2?dk:'#1f8f95',s*(.118-.004*(i-1)**2),-.001,-.048+.015*i,.048,.003,.0095,round).rotation.y=s*.3}))
+ u.wings.forEach(w=>w.visible=false);u.species='Blue-crowned motmot';return g}
+function motmotBank(x,z,face,sx,sz){
+ // The bank: a turfed hump whose bare earth side faces the path, with the hole and a fan of fresh dirt below it.
+ const y=H(x,z)-.06,c=Math.cos(face),s=Math.sin(face),P=(a,b,d)=>[x+a*c+d*s,y+b,z-a*s+d*c],turn=(m,q=0)=>{m.rotation.y=face+q;return m}
+ turn(B(scene,'#7a6a4b',...P(0,0,0),1.05,.62,.72,new T.SphereGeometry(1,26,14)));turn(B(scene,'#6f8a4c',...P(0,.05,-.14),1.12,.63,.68,new T.SphereGeometry(1,26,14)))
+ for(let i=0;i<26;i++){const q=i*2.4,r=.25+.7*((i*7%26)/26),X=r*Math.cos(q),Z=-.14+.62*r*Math.sin(q),Y=.05+.63*Math.sqrt(Math.max(0,1-(X/1.12)**2-((Z+.14)/.68)**2));if(Y>.34)L(scene,i%2?'#5f8a3c':'#7ba24d',P(X,Y-.02,Z),P(X+.03*Math.cos(i),Y+.09+.03*(i%3),Z+.05*Math.sin(i)),.006,cone)}
+ for(const [a,b,d,r] of [[-.6,.12,.62,.07],[.52,.1,.66,.055],[.78,.06,.5,.08],[-.34,.36,.55,.04]])B(scene,'#8d8472',...P(a,b,d),r*1.3,r,r,round)
+ turn(B(scene,'#5a4632',...P(0,.225,.655),.092,.088,.03,round));turn(B(scene,'#0f0c09',...P(0,.225,.675),.068,.066,.02,round))
+ const lip=.155;turn(B(scene,'#8d7049',...P(0,.0,.9),.22,lip,.34,round));turn(B(scene,'#8d7049',...P(.02,-.01,1),.36,.1,.42,round))
+ for(let i=0;i<16;i++){const q=i*2.4,r=.12+.3*((i*5%16)/16);B(scene,i%2?'#a08158':'#77593a',...P(r*Math.cos(q),.075+.03*(1-r),1.02+r*Math.sin(q)*.9),.018,.012,.016,round)}
+ // His stick, set in the ground beside the bank.
+ const G=H(sx,sz),wood='#6b553d';L(scene,wood,[sx,G-.1,sz],[sx+.05,G+.72,sz],.018);L(scene,wood,[sx+.05,G+.64,sz],[sx-.42,G+.87,sz+.05],.012);L(scene,wood,[sx+.05,G+.69,sz],[sx+.24,G+.94,sz-.1],.008)
+ const at={perch:new V(sx-.24,G+.794,sz+.03),door:new V(...P(0,lip,.8)),inside:new V(...P(0,lip+.012,.52))},Y={perch:.95,door:face+Math.PI,inside:face+Math.PI},X={perch:-.62,door:.12,inside:.02}
+ const dirt=limb(scene,...P(0,lip+.02,.72),()=>{});dirt.rotation.y=face;const clods=Array.from({length:22},(_,i)=>{const m=limb(dirt,0,0,0,p=>B(p,i%2?'#9a7b52':'#6f5437',0,0,0,.011+.004*(i%3),.009,.01,round));m.visible=false;return {m,k:9,v:new V()}})
+ const rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)}
+ return actor(()=>motmotActor(...at.perch.toArray(),Y.perch),g=>{const u=g.userData,A=at.perch.clone(),from=new V(),v=new V(),R0=new T.Euler(0,0,0,'YXZ');let mode='perch',next=null,k=0,left=rnd(4,10),len=1,ry=Y.perch,rx=X.perch,ph=0,tail=0,side=0,bout=0,n=0,spit=0,stage='bill',bob=0
+   const go=m=>{next=m;k=0;from.copy(A);len=from.distanceTo(at[m]);if(len>.6)u.wings.forEach(w=>w.visible=true)}
+   const fling=()=>{const c=clods.find(c=>!c.m.visible);if(!c)return;const deep=mode==='inside';c.k=0;c.m.visible=true;c.m.position.set(rnd(-.03,.03),0,deep?-.02:.06);c.v.set(rnd(-.35,.35),rnd(.5,1.15),rnd(.7,1.5))}
+   return (a,t,dt)=>{k+=dt;const h=habitatClock().hour,day=h>7&&h<18;let kick=0,stab=0
+     if(next){const flying=len>.6,q=Math.min(1,k/(flying?.3+len/2.4:1.1)),w=Math.atan2(at[next].x-from.x,at[next].z-from.z);A.lerpVectors(from,at[next],sm(q));if(flying)A.y+=.18*Math.sin(Math.PI*q)
+       const o=wrapA((flying&&q<.6?w:Y[next])-ry)*Math.min(1,dt*8);ry+=Math.max(-7*dt,Math.min(7*dt,o));rx+=((flying&&q<.7?-.05:X[next])-rx)*Math.min(1,dt*7);ph+=dt*8*6.2832
+       u.wings.forEach((l,i)=>{const s=i?1:-1;l.rotation.z=s*(.15+.8*Math.sin(ph))});tail+=(0-tail)*Math.min(1,dt*6);u.head.rotation.set(0,0,0)
+       if(q>=1){const was=mode;mode=next;next=null;k=0;u.wings.forEach(w=>w.visible=false);if(mode==='perch')left=rnd(12,28);else if(mode==='inside')left=rnd(8,14);else if(was==='inside')left=.8;else{n=Math.floor(rnd(2,4));stage='bill';left=99}}}
+     else{A.copy(at[mode]);{const o=wrapA(Y[mode]-ry)*Math.min(1,dt*6);ry+=Math.max(-7*dt,Math.min(7*dt,o))}rx+=(X[mode]-rx)*Math.min(1,dt*6);left-=dt
+       if(mode==='perch'){
+         // The tail ticks from side to side in bouts, then hangs still, often cocked to one side.
+         if((bout-=dt)<=0){bout=rnd(5,10);side=rnd(-.35,.35)}const on=bout>2.2;tail+=((on?.62*Math.sin(t*5.2):side)-tail)*Math.min(1,dt*(on?9:3))
+         const c=t*.9,s=Math.tanh(4*Math.sin(c))*Math.max(0,Math.sin(c*.53));u.head.rotation.set(.45,.8*s,.1*s,'YXZ');if(left<=0&&day)go('door')}
+       else if(mode==='door'){tail+=(0-tail)*Math.min(1,dt*5)
+         if(stage==='bill'){stab=Math.max(0,Math.sin(k*9));if(k>rnd(3.2,4.4)){stage='kick';k=0}}
+         else if(stage==='kick'){kick=1;if(k>1.7){k=0;if(--n>0)stage='bill';else{stage='done';go('inside')}}}
+         else if(left<=0)go('perch')}
+       else{kick=Math.sin(k*1.7)>.1?1:0;tail+=(.22*Math.sin(k*8)*kick-tail)*Math.min(1,dt*8);if(left<=0){stage='done';go('door')}}
+       if(mode!=='perch')u.head.rotation.set(.75*stab,.2*Math.sin(k*2.3)*(stage==='bill'?1:0),0)}
+     bob+=((kick?.07*Math.sin(k*26):.16*stab)-bob)*Math.min(1,dt*18)
+     if(kick&&(spit-=dt)<=0){spit=.07;fling()}
+     for(const c of clods)if(c.m.visible){c.k+=dt;c.v.y-=5.5*dt;c.m.position.addScaledVector(c.v,dt);const f=-.03-.13*Math.max(0,c.m.position.z-.2);if(c.v.y<0&&c.m.position.y<f){c.m.position.y=f;c.v.set(0,0,0);if(c.k>1.4)c.m.visible=false}}
+     u.tail.rotation.set(mode==='perch'&&!next?-.12:.05,tail,0);u.mode=next?'fly':mode;u.stage=stage;u.kick=kick
+     g.rotation.set(rx+bob,ry,0,'YXZ');v.set(0,-.071,.006).applyEuler(R0.set(rx+bob,ry,0,'YXZ'));g.position.copy(A).sub(v)}})
+}
 // Black-headed weavers in Africa Rocks' Acacia Woodland aviary. The male weaves hanging nests from strips of leaf, then
 // hangs upside down below the entrance and beats his wings to win a female. Sources and guesses: habitats/weaver.md.
 function weaverActor(x,y,z,a){

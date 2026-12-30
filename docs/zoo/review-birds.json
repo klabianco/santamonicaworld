@@ -515,6 +515,20 @@
     ]
   },
   {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Blue-crowned motmot",
+    "variants": [
+      "Blue-crowned motmot"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/park-it-at-parker",
+    "date": "2018-10-22",
+    "notes": "The Zoo describes this bird digging a burrow in this aviary. The bank, its place and the timings are estimates; digging with the feet is documented for a relative.",
+    "tests": [
+      "zoo-motmot.cjs"
+    ]
+  },
+  {
     "habitat": "Pond between Upper Center and Front Street",
     "species": "Wild mallard",
     "variants": [

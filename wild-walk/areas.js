@@ -1106,6 +1106,7 @@ function parkerAviary([p]){
    if(i%2){actor(()=>aviaryBird(x,y,z,fa,body,body,bill,bl,false,kind),g=>flitter(g,p,top-1));continue}
    perchedBird(x,y,z,fa,body,body,bill,bl,kind)}
  tamarinTrees(TAMARIN_AT[0],TAMARIN_AT[1])
+ motmotBank(-12,277,.5,-13.1,277.7)
 }
 
 // Elephant Odyssey's lion and jaguar habitats either side of its building (block 18), from OpenStreetMap's "Lion" and

@@ -136,6 +136,7 @@ function roster(){
  b('Bathing hummingbird',()=>bathingHummer(0,0,0,0))
  b('Courting Gouldian finch',()=>gouldFinch(0,0,0,0,'#17161a',true))
  r('Western fence lizard',()=>lizardModel())
+ r('Pink katydid',()=>katydidActor(0,0,0,0))
  for(const [n,k] of [['Monarch','monarch'],['Painted lady','lady'],['Cabbage white','white']])r(n,()=>butterflyModel(k))
  if(typeof basecampTurtle==='function'){
    r('Wood turtle',()=>basecampTurtle(0,0,0,0))

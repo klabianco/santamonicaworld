@@ -1056,5 +1056,19 @@
     "tests": [
       "zoo-weaver.cjs"
     ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Spineless Marvels",
+    "species": "Pink katydid",
+    "variants": [
+      "Pink katydid"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2025/02/10/red-and-pink-alert",
+    "date": "2025-02-10",
+    "notes": "The story puts the pink katydid at Wildlife Explorers Basecamp. The building, the case, the plants, the green companions and the exact species are estimates.",
+    "tests": [
+      "zoo-katydids.cjs"
+    ]
   }
 ]

@@ -3026,6 +3026,89 @@ function toucanPair(x,y,z){
    return p})
  return birds
 }
+// Katydids in a leafy case in Spineless Marvels: four green ones that pass for leaves, and one pink one.
+// Sources and guesses: habitats/pink-katydid.md. Sizes in metres; each body faces +z and its origin is over the middle pair of legs.
+const KATYDID_LEGS=[[.0068,.0125,.0085,.0095],[.0025,.0035,.0095,.0105],[-.002,-.0245,.0225,.0235]] // hip, foot, thigh, shin
+const KATYDID_UP=.0118,KATYDID_GRIP=.0042
+function katydidParts(){
+ const make=f=>{const keep=parts.splice(0),g=new T.Group();f(g);bake(g);parts.push(...keep);return g.children.find(c=>c.isMesh).geometry}
+ const body=make(g=>{
+   mammalContour(g,'#dcdcd4',[[-.0225,-.0022,0,0],[-.02,-.002,.0015,.0016],[-.013,-.0018,.0029,.0031],[-.005,-.0014,.0032,.0035],[.002,-.001,.003,.0034],[.004,-.001,0,0]],true)
+   const wing=[[-.0365,.0012,0,0],[-.0358,.0012,.0004,.0018],[-.033,.0014,.0009,.0042],[-.028,.0018,.0015,.0062],[-.021,.0023,.002,.0073],[-.014,.0026,.0025,.0072],[-.007,.0026,.0029,.006],[0,.0024,.0029,.0042],[.004,.0022,.0021,.0026],[.005,.0022,0,0]]
+   mammalContour(g,'#f4f4ee',wing,true)
+   // Veins lie on the wing: a midrib and slanting branches.
+   const on=(q,z,v)=>{let k=1;while(wing[k][0]<z)k++;const [a,b]=[wing[k-1],wing[k]],m=(z-a[0])/(b[0]-a[0]),[o,w,h]=[1,2,3].map(c=>a[c]+(b[c]-a[c])*m);return [q*(w*Math.sqrt(1-v*v)+.00005),o+h*v,z]}
+   for(const q of [-1,1]){for(let j=0;j<8;j++)L(g,'#bfbfb2',on(q,.001-j*.0043,.12-.01*j),on(q,-.0033-j*.0043,.11-.01*j),.00022)
+     for(let j=0;j<5;j++)for(const w of [-1,1])for(let c=0;c<3;c++)L(g,'#d2d2c7',on(q,-.004-j*.0055-c*.0016,.1+w*c*.22),on(q,-.0056-j*.0055-c*.0016,.1+w*(c+1)*.22),.00014)}
+   mammalContour(g,'#ffffff',[[.0005,.0004,0,0],[.001,.0004,.003,.0036],[.005,.0002,.0031,.0038],[.0085,0,.0027,.0034],[.0092,0,0,0]],true)
+   mammalContour(g,'#f8f8f2',[[.0082,-.0008,0,0],[.0088,-.0008,.0022,.0034],[.0108,-.0009,.0025,.0041],[.0127,-.0012,.0021,.0037],[.0139,-.002,.0012,.0024],[.0142,-.0021,0,0]],true)
+   for(const q of [-1,1]){B(g,'#6d5a48',q*.0023,.0008,.0117,.0008,.0011,.001,round);B(g,'#e2ddcc',q*.0011,-.0051,.0127,.0005,.0009,.0005,round)}})
+ const bone=(a,b)=>make(g=>add(g,new T.CylinderGeometry(b,a,1,7),'#f0f0e8',0,.5,0,1,1,1)),thigh=bone(.00062,.00045),hind=bone(.00125,.00045),shin=bone(.00042,.0003)
+ const feeler=make(g=>{let a=[0,0,0];for(let j=1;j<=7;j++){const b=[0,.0028*j-.00026*j*j,.0068*j];L(g,'#d8cdb4',a,b,.0003-.00002*j);a=b}})
+ return {body,thigh,hind,shin,feeler}
+}
+// Knee position for a hip, a foot and two lengths; the knee bends towards the given side.
+function katydidKnee(h,f,a,b,side,out){const d=Math.max(Math.abs(a-b)+1e-5,Math.min(a+b-1e-5,h.distanceTo(f))),x=(a*a-b*b+d*d)/(2*d),y=Math.sqrt(Math.max(0,a*a-x*x));const u=f.clone().sub(h).normalize(),n=side.clone().addScaledVector(u,-side.dot(u)).normalize();return out.copy(h).addScaledVector(u,x).addScaledVector(n,y)}
+const KATYDID_PINK='#f2559c',KATYDID_GREENS=['#8cbc3c','#7eb23a','#97c548','#74a836']
+// One standing katydid, for the model roster.
+function katydidActor(x,y,z,a,color=KATYDID_PINK){const g=group(scene,x,y,z,a),q=katydidParts(),m=new T.MeshLambertMaterial({vertexColors:true,color,side:T.DoubleSide}),b=new T.Group();g.add(b);const up=new V(0,1,0),put=(o,p,r)=>{const e=new T.Mesh(o,m);e.position.copy(p);e.quaternion.setFromUnitVectors(up,r.clone().sub(p).normalize());e.scale.y=r.distanceTo(p);b.add(e)}
+ b.add(new T.Mesh(q.body,m));KATYDID_LEGS.forEach(([hz,fz,A,Bn],i)=>{for(const s of [-1,1]){const h=new V(s*.0026,-.0026,hz),f=new V(s*KATYDID_GRIP,-KATYDID_UP,fz),k=katydidKnee(h,f,A,Bn,new V(s*.45,1,i===2?0:.2),new V());put(i===2?q.hind:q.thigh,h,k);put(q.shin,k,f)}})
+ for(const s of [-1,1]){const e=new T.Mesh(q.feeler,m);e.position.set(s*.0009,.0022,.0128);e.rotation.set(-.35,s*.3,0,'YXZ');b.add(e)}
+ b.position.y=KATYDID_UP;g.userData.species='Pink katydid';return g}
+// Twigs, seen face on: from, to, depth. A katydid walks the middle of its own twig.
+const KATYDID_TWIGS=[[-.05,-.03,.24,.05,.135],[-.4,-.13,-.12,-.07,.12],[-.36,.13,-.09,.19,.115],[.05,.2,.36,.255,.11],[.1,-.17,.39,-.13,.125]]
+function katydidCase(g){
+ const W=.94,V2=.74,D=.2
+ Q(g,'#31412c',0,0,.006,W,V2,.012);for(const q of [-1,1]){Q(g,'#3b4c33',q*(W/2-.004),0,D/2,.008,V2,D);Q(g,'#936f44',q*(W/2+.03),0,D/2,.06,V2+.12,D+.02);Q(g,'#936f44',0,q*(V2/2+.03),D/2,W+.12,.06,D+.02)}
+ Q(g,'#5a4430',0,-V2/2+.02,D/2,W,.04,D-.01);Q(g,'#cda274',0,-V2/2-.07,D/2+.01,W+.14,.02,D+.05);Q(g,'#264239',0,-V2/2-.47,.075,W+.06,.8,.15);Q(g,'#fff1a8',0,V2/2-.004,D-.02,W-.08,.01,.025)
+ const leaf=(x,y,z,yaw,tilt,size,color)=>{const p=[],n=[],ix=[],M=new T.Matrix4().makeRotationFromEuler(new T.Euler(.25*Math.sin(x*90),yaw,tilt,'ZYX')),v=new V(),R0=8
+   for(let i=0;i<=R0;i++){const k=i/R0,w=.27*Math.pow(Math.sin(Math.PI*Math.pow(k,.8)),.8)*(1-.25*k);for(const q of [-1,0,1]){v.set(k*size,q*w*size,(-.35*k*k+Math.abs(q)*w*.35)*size).applyMatrix4(M);p.push(x+v.x,y+v.y,Math.max(.016,Math.min(D-.004,z+v.z)));v.set(.2*k,-q*.3,1).normalize().applyMatrix4(M);n.push(v.x,v.y,v.z)}if(i<R0)for(const q of [0,1]){const a=i*3+q;ix.push(a,a+3,a+4,a,a+4,a+1)}}
+   const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setAttribute('normal',new T.Float32BufferAttribute(n,3));o.setAttribute('uv',new T.Float32BufferAttribute(new Array(p.length/3*2).fill(0),2));o.setIndex(ix);add(g,o,color,0,0,0,1,1,1)}
+ const stem=(a,b,r)=>L(g,'#6b5636',a,b,r),greens=['#6f9e35','#5c8a30','#82ad42','#4d7a2c','#76a53a']
+ // Two shrubs in the soil, each twig joined to a trunk behind it.
+ stem([-.2,-.34,.05],[-.24,-.12,.055],.009);stem([-.24,-.12,.055],[-.2,.1,.05],.0075);stem([-.2,.1,.05],[-.12,.33,.045],.005)
+ stem([.16,-.34,.05],[.13,-.1,.055],.009);stem([.13,-.1,.055],[.2,.12,.05],.007);stem([.2,.12,.05],[.3,.33,.045],.005)
+ KATYDID_TWIGS.forEach(([a,b,c,d,z],i)=>{const at=k=>[a+(c-a)*k,b+(d-b)*k];stem([a,b,z],[c,d,z],.0045);const k=[.6,.6,.62,.35,.3][i],m=at(k),t=[[.14,.02],[-.235,-.13],[-.19,.12],[.21,.14],[.128,-.12]][i];stem([m[0],m[1]-.002,z],[t[0],t[1]-.02,.052],.0042)
+   for(let j=0;j<9;j++){const q=at(j/8),low=j%2,s=.075+.03*Math.abs(Math.sin(i*7+j*3.7));if(low)leaf(q[0],q[1]-.004,z-.006,.3*Math.sin(j*2+i),-1.57+.9*Math.sin(j*4.1+i*2),s,greens[(i+j)%5]);else leaf(q[0],q[1]-.003,z-.03,-.2,1.57+.8*Math.sin(j*3.3+i*1.3),s*1.05,greens[(i*2+j)%5])}
+   for(const [k2,an] of [[0,Math.PI-.4],[1,.4]]){const q=at(k2);leaf(q[0],q[1],z,0,an+.3*Math.sin(i*5),.085,greens[(i+3)%5])}})
+ for(let j=0;j<26;j++){const q=j%2,k=(j>>1)/12,x=q?.14+.13*k*k-.02*k:-.22+.09*k*k,y=-.27+.58*k,side=j%4<2?1:-1;leaf(x,y,.045,0,(side>0?0:Math.PI)+side*(.35+.5*Math.sin(j*2.7)),.085+.035*Math.abs(Math.sin(j*1.9)),greens[j%5])}
+}
+function katydidHome(x,y,z,a){
+ const rr=(p,q)=>p+Math.random()*(q-p),deck=group(scene,x,y,z,a);katydidCase(deck)
+ const K=KATYDID_TWIGS.map(([p,q,r,s,d],i)=>{const l=Math.hypot(r-p,s-q);return {p:[p,q],e:[(r-p)/l,(s-q)/l],l,d,pink:i===0,s:l*rr(.35,.65),goal:0,yaw:i%2?-Math.PI/2:Math.PI/2,face:i%2?-1:1,v:0,steps:rr(0,.01),wait:i?rr(3,30):rr(2,5),job:'',lick:0,arm:1,go:0,ph:rr(0,6),size:rr(.94,1.06)}})
+ const n=K.length,q=katydidParts(),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:'#1d1d16'}),up=new V(0,1,0),M=new T.Matrix4(),W=new T.Matrix4(),X=new V(),Y=new V(),Z=new V(),O=new V(),h=new V(),f=new V(),k=new V(),side=new V(),sc=new V(),quat=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),tint=new T.Color()
+ const bone=(mesh,i,a0,b0,w)=>{quat.setFromUnitVectors(up,Z.copy(b0).sub(a0).normalize());mesh.setMatrixAt(i,M.compose(a0,quat,sc.set(w,b0.distanceTo(a0),w)))}
+ let body,thigh,hind,shin,feeler
+ const one=actor(()=>{const g=group(scene,x,y,z,a),mk=(o,c)=>{const m=new T.InstancedMesh(o,mat,c);m.frustumCulled=false;m.raycast=()=>{};g.add(m);return m};body=mk(q.body,n);thigh=mk(q.thigh,n*4);hind=mk(q.hind,n*2);shin=mk(q.shin,n*6);feeler=mk(q.feeler,n*2)
+   for(const [m,c] of [[body,1],[thigh,4],[hind,2],[shin,6],[feeler,2]])for(let i=0;i<n;i++){tint.set(K[i].pink?KATYDID_PINK:KATYDID_GREENS[i-1]);for(let j=0;j<c;j++)m.setColorAt(i*c+j,tint)}
+   Object.assign(g.userData,{species:'katydids',K,body,shin,feeler});return g},()=>(b,t,dt)=>{
+   dt=Math.min(dt,.05)
+   K.forEach((o,i)=>{
+     // Long stillness, then a slow walk, a turn on the twig, or a feeler drawn through the mouth.
+     const want=o.face*Math.PI/2
+     if(o.job==='walk'){const left=(o.goal-o.s)*o.face;if(left<=0){o.v=0;o.job='';o.wait=rr(5,o.pink?16:35)}else o.v+=Math.max(-dt*.03,Math.min(dt*.02,Math.min(.014,Math.sqrt(left*.03)+.0008)-o.v))}
+     else if(o.job==='turn'){const d=want-o.yaw;o.yaw+=Math.sign(d)*Math.min(Math.abs(d),dt*.9);if(Math.abs(want-o.yaw)<1e-4)o.job='walk'}
+     else if(o.job==='lick'){if((o.wait-=dt)<0){o.job='';o.wait=rr(4,o.pink?12:30)}}
+     else if((o.wait-=dt)<0){if(Math.random()<.4){o.job='lick';o.arm=Math.random()<.5?-1:1;o.wait=rr(5,9)}else{do o.goal=rr(.045,o.l-.045);while(Math.abs(o.goal-o.s)<.03);const face=o.goal>o.s?1:-1;o.job=face===o.face?'walk':'turn';o.face=face}}
+     const step=o.v*dt;o.s+=step*o.face;o.steps+=step;o.turned=(o.turned||0)+((o.job==='turn'?1:0)-(o.turned||0))*Math.min(1,dt*4)
+     o.go+=(Math.max(Math.min(1,o.v/.005),o.turned)-o.go)*Math.min(1,dt*5);o.lick+=Math.max(-dt*1.6,Math.min(dt*1.6,(o.job==='lick'?1:0)-o.lick));const lick=o.lick*o.lick*(3-2*o.lick)
+     // The twig's own frame: x out to the visitor, y up from the bark, z along the twig.
+     const [eu,ev]=o.e,cx=o.p[0]+eu*o.s,cy=o.p[1]+ev*o.s,to=(v,a1,u1,s1)=>v.set(cx+eu*s1-ev*u1,cy+ev*s1+eu*u1,o.d+a1),sz=o.size
+     const yw=o.yaw-Math.PI/2,cs=Math.cos(yw),sn=Math.sin(yw),rock=.035*Math.sin(t*1.3+o.ph)*(.35+.65*o.go),high=.0045+(KATYDID_UP-.0042)*sz+.0004*Math.sin(t*1.1+o.ph)
+     // Body axes: forward turns from along the twig, round through the visitor's side.
+     Z.set(eu*cs,ev*cs,-sn);Y.set(-ev,eu,0);X.crossVectors(Y,Z);W.makeBasis(X,Y,Z);E.set(-.06+.02*Math.sin(t*.7+o.ph),0,rock);W.multiply(M.makeRotationFromEuler(E));W.scale(sc.set(sz,sz,sz));W.setPosition(to(O,0,high,0));body.setMatrixAt(i,W)
+     KATYDID_LEGS.forEach(([hz,fz,A,Bn],j)=>{for(const s of [-1,1]){
+       h.set(s*.0026,-.0026,hz).applyMatrix4(W)
+       const turn=(o.steps/.012+o.yaw*.9+((j+(s>0?1:0))%2)*.5)%1,p=turn<0?turn+1:turn,stand=p<.6,off=(stand?.0036-.012*p:-.0036+.0072*(p-.6)/.4),lift=stand?0:Math.sin((p-.6)/.4*Math.PI)*.0032*o.go
+       const lz=(fz*sz+off),lx=s*KATYDID_GRIP,along=lz*cs+lx*sn,across=Math.max(-KATYDID_GRIP,Math.min(KATYDID_GRIP,-lz*sn+lx*cs));to(f,across,Math.sqrt(Math.max(0,.0047**2-across*across))+lift,along)
+       if(j===0&&s===o.arm&&lick>0){k.set(s*.0011,-.0052+.0012*Math.sin(t*2.4),.0158).applyMatrix4(W);f.lerp(k,lick)}
+       side.set(s*.45,1,j===2?0:.2).transformDirection(W);katydidKnee(h,f,A*sz,Bn*sz,side,k)
+       if(j===2)bone(hind,i*2+(s>0?1:0),h,k,sz);else bone(thigh,i*4+j*2+(s>0?1:0),h,k,sz);bone(shin,i*6+j*2+(s>0?1:0),k,f,sz)}})
+     for(const s of [-1,1]){const l=s===o.arm?lick:0;E.set((-.35+.22*Math.sin(t*.9+o.ph+s)+.06*Math.sin(t*3.7+s*2))*(1-l)+(1.05+.08*Math.sin(t*2.4))*l,(s*(.32+.2*Math.sin(t*.63+o.ph*2+s)))*(1-l)+s*1.05*l,0);M.makeRotationFromEuler(E).setPosition(s*.0009,.0022,.0128).premultiply(W);feeler.setMatrixAt(i*2+(s>0?1:0),M)}
+   });for(const m of [body,thigh,hind,shin,feeler])m.instanceMatrix.needsUpdate=true})
+ one.far=14;return one
+}
+AREA_HOOKS.push([175.6,449.75,()=>katydidHome(175.6,87.43+1.33,449.742,Math.atan2(-.072,-.997))])
 // The naked mole-rat colony in Spineless Marvels, in a cutaway of earth tunnels on the corridor wall. Workers scurry
 // forwards and backwards, the big queen patrols over the top of them, and the rest squirm in a warm pile.
 // Sources and guesses: habitats/naked-mole-rat.md. Sizes in metres; the origin of each part is the middle of the body.

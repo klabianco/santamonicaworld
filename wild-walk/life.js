@@ -6331,7 +6331,7 @@ function slothShag(b,cols,rows,o){
    const A=rows[j-1],C=rows[j],q=(z-A[0])/(C[0]-A[0]),m=k=>A[k]+(C[k]-A[k])*q,w=m(2),d=m(3),x=w*Math.cos(a),y=m(1)+d*Math.sin(a)
    const nx=Math.cos(a)/w,ny=Math.sin(a)/d,nl=Math.hypot(nx,ny),X=nx/nl,Y=ny/nl,up=Math.max(0,Math.sin(a)),len=o.len*(.7+.6*((i*.3819)%1))*(1-.2*up)*(1-.45*Math.max(0,-Math.sin(a))),j1=.22*Math.sin(i*7)
    if(o.skip&&o.skip(x,y,z))continue
-   locks.push([[x-X*.012,y-Y*.012,z],[X*o.lift+j1,Y*o.lift-.3*(1-up),(o.back??-.7)+.2*Math.sin(i*3)],[X*.12+j1*.6,-.8*(1-.8*up)-.05*up,-.45],[X,Y,.1],len,o.w])}
+   const sink=o.sink??.012;locks.push([[x-X*sink,y-Y*sink,z],[X*o.lift+j1,Y*o.lift-.3*(1-up),(o.back??-.7)+.2*Math.sin(i*3)],[X*.12+j1*.6,-.8*(1-.8*up)-.05*up,-.45],[X,Y,.1],len,o.w])}
  slothHair(b,cols,locks)
 }
 function slothBearActor(x,z,a,cub=false){
@@ -15007,4 +15007,96 @@ function bluesBrothers(spots){
      if(Math.random()<dt*.35)s.aim=rr(-.75,.75);s.look+=((s.a==='sit'?s.aim:0)*(1-s.doze)-s.look)*Math.min(1,dt*2.5)
      const push=.25*s.slide,x=s.x+Math.sin(s.yaw)*push,z=s.z+Math.cos(s.yaw)*push;g.position.set(at.x+x*ca+z*sa,at.top,at.z-x*sa+z*ca);g.rotation.y=at.a+s.yaw;u.pose({a:s.a,b:s.b,k:s.k,t,gait:s.gait,go:s.go,rub:s.rub,look:s.look,doze:s.doze,seed:i*1.7})}})))
  all.forEach(o=>o.far=48);Object.assign(bluesBrothers,{all,band})
+}
+
+// Pierre and Zaza, the red-collared lemurs: a pair that sits hugging on a rock wall at the end of the Madagascar Forest farthest
+// from the waterfall, each one's tail wrapped round the other. Sources and guesses: habitats/red-collared-lemur.md.
+// Poses like BLUES, with a hand for each side, and the tail as headings and climbs for its twelve pieces.
+const COLLARED={names:['Pierre','Zaza'],half:.072,side:.05,meet:.3,sits:.47,
+ stand:{b:[.2,-.1,.03,0],f:[.036,-.1],h:[[-.033,0,.115],[.033,0,.115]],ty:[3.14,3.14,3.14,3.14,3.14,3.14,3.14,3.14,3.14,3.14,3.14,3.14],tp:[.3,.8,1.1,1.25,1.25,1.1,.9,.7,.5,.3,.2,.1]},
+ sit:{b:[.085,-.06,-1,.02],f:[.055,.045],h:[[-.046,.125,.1],[.046,.125,.1]],ty:[3.1,2.9,2.6,2.35,2.1,1.9,1.75,1.65,1.6,1.6,1.6,1.65],tp:[-.5,-.45,-.2,0,0,0,0,0,0,0,0,0]},
+ hug:{b:[.085,-.06,-1.02,.1],f:[.078,.02],h:[[-.165,.27,.15],[-.02,.19,.185]],ty:[1.75,1.25,.75,.3,0,-.15,-.22,-.28,-.45,-1,-1.6,-2.05],tp:[-.1,.2,.3,.34,.34,.34,.34,.3,.25,.2,.12,.05]}}
+function collaredLemurActor(x,y,z,a,who=0){
+ const g=group(scene,x,y,z,a),u=g.userData,male=!who,ink='#1b1719',[fur,shade,pale]=male?['#7b6248','#654f3a','#927657']:['#875f3e','#6f4c32','#9f7650'],[cap,brow]=male?['#2c2726','#3a3330']:['#6c6a6d','#807d7f'],[ruff,ruff2]=male?['#b97a3e','#c98f52']:['#a4683a','#b57c49'],rust=male?'#6f4c34':'#7b4f31'
+ const ROWS=[[-.1,0,0,0],[-.096,0,.026,.028],[-.08,.002,.056,.06],[-.05,.004,.071,.077],[0,.006,.074,.08],[.07,.008,.069,.077],[.13,.012,.064,.073],[.185,.018,.054,.062],[.225,.028,.042,.048],[.245,.034,0,0]]
+ const body=limb(g,0,0,0,b=>{mammalContour(b,fur,ROWS,true)
+   mammalContour(b,pale,[[-.07,-.018,0,0],[-.05,-.024,.036,.052],[.05,-.026,.045,.055],[.14,-.018,.04,.052],[.2,.002,0,0]],true)
+   slothShag(b,male?['#6c5540','#7b6248','#836a4f']:['#765136','#875f3e','#8f6745'],ROWS,{n:900,len:.034,lift:.2,w:.0036,sink:.0015,to:.225,skip:(x,y,z)=>y<-.045&&Math.abs(x)<.035})})
+ const head=limb(body,0,.052,.235,h=>{B(h,cap,0,.004,.018,.042,.04,.046,round);mammalContour(h,male?ink:'#3f3d40',[[.035,-.004,.031,.03],[.06,-.009,.022,.021],[.085,-.013,.015,.0145],[.1,-.014,.0095,.0095],[.105,-.014,0,0]],true);B(h,'#0b0a0b',0,-.0095,.1025,.0078,.0062,.0055,round)
+   // A dark stripe runs from the crown to the nose; the brows are paler.
+   for(const s of [-1,1]){B(h,brow,s*.021,.024,.043,.012,.009,.011,round);B(h,cap,s*.036,.03,-.004,.012,.017,.009,round);B(h,'#8d7a6c',s*.0385,.031,.002,.0072,.0105,.005,round)
+     // The collar: long orange cheek hair, fuller on the male.
+     B(h,ruff,s*.031,-.011,.008,.018,.026,.026,round);const r=male?1:.75;slothHair(h,[ruff,ruff2],Array.from({length:110},(_,i)=>{const q=(i*.7549)%1,v=(i*.5698)%1;return [[s*(.041-.026*q),.02-.052*q,.034-.036*v],[s*(.75-.45*q),-.5-.6*q,-.45],[0,-1,-.7],[s*(1-.6*q),-.2-.6*q,.5],(.03+.012*Math.sin(i*5.3))*r,.0036]}))}
+   slothHair(h,[ruff,ruff2],Array.from({length:44},(_,i)=>{const q=(i*.7549)%1-.5,v=(i*.5698)%1;return [[q*.05,-.026,.036-.03*v],[q*.6,-1,.1],[0,-.6,-.8],[q,-.8,.5],male?.034:.024,.0034]}))
+   slothHair(h,[cap,brow],Array.from({length:70},(_,i)=>{const q=((i*.7549)%1-.5)*2,v=(i*.5698)%1;return [[q*.034,.041-.014*q*q,.042-.05*v],[q*.5,.75,-.5],[q*.3,-.1,-1],[q*.6,1,.1],.017,.003]}))})
+ const eyes=[-1,1].map(s=>limb(head,s*.0225,.0115,.0535,p=>{B(p,'#0c0c0e',0,0,-.0012,.0112,.0108,.0062,round);B(p,'#b8641c',s*.001,0,.0006,.0088,.0086,.0058,round);B(p,'#08090c',s*.0018,0,.0048,.0044,.005,.0022,round);B(p,'#fff4e6',s*.0018-.0022,.003,.0066,.0011,.0011,.0007,round)}))
+ const LEN=[[.107,.118],[.138,.148]],legs=[];for(const f of [0,1])for(const s of [-1,1]){const [A,Bn]=LEN[f]
+   legs.push({f,s,A,Bn,up:limb(g,0,0,0,p=>{L(p,fur,[0,-.008,0],[0,A*.6,0],f?.042:.029);B(p,fur,0,A*.22,0,f?.043:.03,A*.42,f?.049:.032,round);L(p,fur,[0,A*.55,0],[0,A,0],f?.027:.021)}),lo:limb(g,0,0,0,p=>{B(p,f?rust:shade,0,0,0,f?.025:.02,.024,f?.025:.02,round);L(p,f?rust:shade,[0,0,0],[0,Bn*.65,0],f?.023:.0185);L(p,f?rust:shade,[0,Bn*.5,0],[0,Bn,0],.0135)}),foot:limb(g,0,0,0,p=>{B(p,ink,0,.004,.004,.0145,.0085,.021,round);for(const q of [-1,0,1,2])L(p,ink,[q*.0065-.003,.003,.016],[q*.0098-.004,.001,.034-Math.abs(q)*.003],.0034)})})}
+ // The tail: twelve pieces that keep their length, rust at the root and dusky toward the end.
+ const PIECE=.046,tail=Array.from({length:12},(_,i)=>limb(g,0,0,0,p=>{const r=[.018,.022,.025,.028,.03,.031,.032,.032,.031,.03,.027,.021][i],c=['#7a4a2e','#71472f','#684431','#5f4032','#583d33','#523933','#4c3632','#473331','#42302f','#3e2d2d','#3a2a2b','#362829'][i];B(p,c,0,0,PIECE*.5,r,r,PIECE*.82,round);slothHair(p,[c,['#80512f','#774c31','#6e4732','#654333','#5e4034','#583c34','#523934','#4d3633','#483331','#443130','#402e2e','#3c2b2c'][i]],Array.from({length:44},(_,k)=>{const q=k*2.4+i,X=Math.cos(q),Y=Math.sin(q);return [[X*r*.86,Y*r*.86,PIECE*((k*.7549)%1)],[X*.42,Y*.42,1],[0,0,1],[X,Y,.15],.036,.0038]}))})),tips=tail.map(()=>new V())
+ const up=new V(0,1,0),hp=new V(),ft=new V(),kn=new V(),side=new V(),dir=new V(),at=new V(),mix=(p,q,k)=>p+(q-p)*k
+ // o: a and b are pose names, k 0-1 between them; wrap 0-1 brings the tail round (only with hug); gait and go drive the walk.
+ u.pose=o=>{const {a:from='sit',b:to='sit',k=0,t=0,wrap=0,gait=0,go=0,look=0,nod=0,doze=0,seed=0}=o,P=COLLARED[from],R0=COLLARED[to],arc=from===to?0:Math.sin(Math.PI*k),breath=Math.sin(t*(1.9-.6*doze)+seed),hug=(from==='hug'?1-k:0)+(to==='hug'?k:0)
+   const m=(n,i)=>mix(P[n][i],R0[n][i],k),hy=m('b',0)+.0012*breath+.006*go*Math.sin(gait*tau*2)+.015*arc,hz=m('b',1),pitch=m('b',2),c=Math.cos(pitch),s=Math.sin(pitch)
+   body.position.set(0,hy,hz);body.rotation.set(pitch,0,0);body.scale.set(1+.008*breath,1+.014*breath,1);head.rotation.set(-pitch+m('b',3)+nod,look,0,'YXZ')
+   for(const e of eyes)e.scale.z=mix(1,-.35,Math.max(0,Math.min(1,doze)))
+   legs.forEach((l,i)=>{const {f,s:q,A,Bn}=l,j=q<0?0:1;hp.set(q*(f?.042:.038),f?hy-.014:hy-.008-.18*s,f?hz:hz+.18*c)
+     const p=((gait+[0,.5,.5,0][i])%1+1)%1,stand=p<.6,off=(stand?.0675-.135*p/.6:-.0675+.135*(p-.6)/.4)*go*(f||1-hug),lift=stand?0:.035*Math.sin((p-.6)/.4*Math.PI)*go*(f||1-hug)
+     if(f)ft.set(q*m('f',0),.011+lift,m('f',1)+off);else{const w=n=>mix(P.h[j][n],R0.h[j][n],k);ft.set(w(0)+q*.05*arc,w(1)+.011+lift+.05*arc+.001*breath,w(2)+off)}
+     if(f)side.set(q*.6,.35,1);else side.set(q*(.4+.7*hug),-.1-.25*hug,-.8+.5*hug);katydidKnee(hp,ft,A,Bn,side,kn);l.up.position.copy(hp);l.up.quaternion.setFromUnitVectors(up,dir.copy(kn).sub(hp).normalize());l.lo.position.copy(kn);l.lo.quaternion.setFromUnitVectors(up,dir.copy(ft).sub(kn).normalize());l.stretch=ft.distanceTo(kn)/Bn;l.lo.scale.y=Math.max(1,l.stretch)
+     l.foot.position.copy(ft);l.foot.rotation.set(!f?Math.min(1.2,(ft.y-.011)*4):0,q*.12+(!f?-q*1.1*hug:0),0,'YXZ')})
+   // The tail waits low behind while the arms go round, then sweeps round the other's back.
+   at.set(0,hy+.07*s+.012*c,hz-.075*c+.012*s);const S0=COLLARED.stand,H0=COLLARED.hug,w=wrap*wrap*(3-2*wrap),sway=(1-doze)*(1-.8*w)
+   tail.forEach((e,i)=>{const val=n=>{const A0=from==='hug'?mix(S0[n][i],H0[n][i],w):P[n][i],B0=to==='hug'?mix(S0[n][i],H0[n][i],w):R0[n][i];return mix(A0,B0,k)},yaw=val('ty')+.05*sway*Math.sin(t*.9+seed*2-i*.4)*i*.25,r=.017+.012*Math.min(1,i/4)
+     let climb=val('tp')+(1-w)*w*1.2+.03*sway*Math.sin(t*1.1+seed-i*.5);const drop=at.y+Math.sin(climb)*PIECE-r;if(drop<0)climb=Math.asin(Math.max(-1,Math.min(1,(r-at.y)/PIECE)))
+     e.position.copy(at);e.rotation.set(-climb,yaw,0,'YXZ');at.x+=Math.sin(yaw)*Math.cos(climb)*PIECE;at.y+=Math.sin(climb)*PIECE;at.z+=Math.cos(yaw)*Math.cos(climb)*PIECE;tips[i].copy(at)})
+   Object.assign(u,{hy,hz,pitch})}
+ u.pose({});Object.assign(u,{species:'red-collared lemur',who:COLLARED.names[who],limbs:legs,head,eyes,tailPieces:tail,tips});return g}
+// The wall's place: beside the path, far from the waterfall, clear of trunks, the other lemurs' perches and the fossa.
+function collaredPlace(spots){
+ const M=madagascarForest,trunks=[...spots.map(([x,z])=>[x,z,.2]),...(M.tree?[[M.tree[0],M.tree[1],.2]]:[]),...data.trees.filter(([x,z])=>x>-90&&x<-34&&z>-34&&z<18).map(([x,z])=>[x,z,.45])],R0=ruffedLemurs.at,rock=bluesBrothers.at,taken=[...(R0?[0,.25,.5,.75,1].map(k=>[R0.A[0]+(R0.E[0]-R0.A[0])*k,R0.A[1]+(R0.E[1]-R0.A[1])*k]):[]),...(rock?[[rock.x,rock.z]]:[])];let best=null
+ for(let x=-74;x<=-42;x+=.5)for(let z=-22;z<=8;z+=.5){const n=nearest(x,z);if(!n?.s)continue;const e=n.d-n.s.width/2;if(e<1.7||e>3.6)continue
+   const dx=n.X-x,dz=n.Z-z,l=Math.hypot(dx,dz),ux=dz/l,uz=-dx/l;if(taken.some(([u,v])=>Math.hypot(u-x,v-z)<4))continue
+   let gap=9,see=9;for(const [u,v,r] of trunks){for(const q of [-1.2,-.6,0,.6,1.2])gap=Math.min(gap,Math.hypot(x+ux*q-u,z+uz*q-v)-r);const k=Math.max(0,Math.min(1,((u-x)*dx+(v-z)*dz)/(l*l)));see=Math.min(see,Math.hypot(x+dx*k-u,z+dz*k-v)-r)}if(gap<.95||see<.6)continue
+   let clear=true;for(const q of [-1.7,-.8,0,.8,1.7])for(const w of [-1.3,0,1]){const m=nearest(x+ux*q+dx/l*w,z+uz*q+dz/l*w);if(m?.s&&m.d-m.s.width/2<.3)clear=false;if(M.patch&&insideBy(x+ux*q+dx/l*w,z+uz*q+dz/l*w,M.patch,-.3))clear=false}if(!clear)continue
+   const h=n.Y+1.2-H(x,z);if(h<.35||h>3)continue;const score=Math.hypot(x+105,z-8.6)*.12-h*.7-Math.abs(e-1.9)*.8;if(!best||score>best.score)best={score,x,z,h,e,a:Math.atan2(dx,dz),view:[n.X,n.Y,n.Z],top:n.Y+1.2}}
+ return best}
+// Layered tan rock with a sitting ledge. Rows run from the ground behind, over the top, down to the ledge and to the ground in front.
+function collaredWall(at){
+ const g=group(scene,at.x,at.top,at.z,at.a),N=46,ca=Math.cos(at.a),sa=Math.sin(at.a),ground=(X,Z)=>H(at.x+X*ca+Z*sa,at.z-X*sa+Z*ca)-at.top,bump=(q,i)=>.5*Math.sin(q*3.1+i*1.9)+.3*Math.sin(q*7.3+i*2.7)+.2*Math.sin(q*13.7+i)
+ const rows=[[-1.32,-9],[-1.22,.42],[-1.14,.62],[-.8,.72],[-.71,.66],[-.68,.4],[-.71,.36],[-.64,.3],[-.63,.03],[-.58,0],[.42,0],[.49,-.03],[.51,-.22],[.48,-.26],[.56,-.33],[.58,-.62],[.52,-.66],[.66,-.75],[.72,-1.15],[.68,-1.2],[.84,-1.35],[.95,-9]],pos=[],ix=[],col=[],C=new T.Color(),tones=['#a58c6c','#b79e7c','#957b5e','#ab9272']
+ rows.forEach(([z,h],i)=>{for(let j=0;j<=N;j++){const q=(j/N*2-1),X=q*1.55,end=Math.max(0,(Math.abs(q)-.68)/.32),flat=i===9||i===10,b=bump(X,i),Z=z*(1-.42*end*end)+(flat?.03*b:.075*b);let y=h>0?h*(1-end*end)*(1+.16*bump(X*.8,3))+(i<8?.03*b:0):h-(flat||i===11?.5*end*end:.35*end*end)+(flat?0:.03*b);const low=ground(X,Z)-.15;y=h<-5?low:Math.max(low,y);pos.push(X*(1-.02*b),y,Z)
+   C.set(tones[(i+Math.floor(1.6+1.4*Math.sin(X*2.1+i)))%4]).multiplyScalar(.93+.1*b);col.push(C.r,C.g,C.b)
+   if(i<rows.length-1&&j<N){const p=i*(N+1)+j,w=p+N+1;ix.push(p,w,p+1,p+1,w,w+1)}}})
+ // Close the two ends.
+ for(const j of [0,N]){const c0=pos.length/3;let mx=0,my=0;for(let i=0;i<rows.length;i++){const p=i*(N+1)+j;mx+=pos[p*3]/rows.length;my+=Math.max(-1.2,pos[p*3+1])/rows.length}pos.push(mx,my,0);C.set(tones[2]);col.push(C.r,C.g,C.b);for(let i=0;i<rows.length-1;i++){const p=i*(N+1)+j,w=p+N+1;j?ix.push(c0,p,w):ix.push(c0,w,p)}}
+ let G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(new Array(pos.length/3*2).fill(0),2));G.setIndex(ix);G=G.toNonIndexed();G.computeVertexNormals()
+ add(g,G,'#ab9272',0,0,0,1,1,1)
+ for(let i=0;i<8;i++){const q=i*2.4+.3,X=Math.cos(q)*1.75,Z=Math.sin(q)*1.0;if(Z>.25)continue;B(g,['#9d8465','#b39a78','#8a7156'][i%3],X,ground(X,Z)+.07,Z,.28+.1*Math.sin(i*2),.2+.06*Math.sin(i*3),.24,round).rotation.y=i}
+ for(const q of [-1,0,1])yardObstacle(at.x+q*ca,at.z-q*sa,1)}
+function collaredPair(spots){
+ const at=collaredPair.at=collaredPlace(spots);if(!at)return
+ collaredWall(at);const C0=COLLARED,rr=(p,q)=>p+Math.random()*(q-p),all=[],band={act:'hug',left:rr(50,90),k:1,wrap:1,hugs:1,met:false},ca=Math.cos(at.a),sa=Math.sin(at.a),z0=.045,ease=q=>q*q*(3-2*q)
+ C0.names.forEach((who,i)=>{const s0=i?1:-1;all.push(actor(()=>{const g=collaredLemurActor(at.x,at.top,at.z,at.a,i);g.userData.st={x:s0*C0.meet,yaw:-s0*Math.PI/2,v:0,turn:0,gait:0,go:0,a:'stand',b:'stand',k:0,raw:0,look:0,aim:0,nod:0,doze:0,i};return g},g=>{const u=g.userData,s=u.st;Object.assign(u,{band,all})
+   return (A,t,dt)=>{dt=Math.min(dt,.05);const h=habitatClock().hour,night=h<7||h>18,o=all[1-i]?.g.userData.st,to=(k,v,q)=>{s[k]+=Math.max(-q*dt,Math.min(q*dt,v-s[k]))}
+     const near=q=>Math.abs(q.x-(q.i?1:-1)*C0.meet)<.01&&Math.abs(wrapA(q.yaw+(q.i?1:-1)*Math.PI/2))<.03&&q.a==='stand'&&q.b==='stand'&&q.go<.05
+     if(i===0){band.left-=dt;if(night&&band.act==='apart'){band.act='hug';band.hugs++;band.left=60}
+       if(band.left<0){if(night)band.left=60;else if(band.act==='hug'){if(band.wrap===1){band.act='apart';band.left=rr(22,36)}}else{band.act='hug';band.hugs++;band.left=rr(80,130)}}
+       // First the arms and then the tails; the tails let go first.
+       const on=band.act==='hug'&&(band.k>0||o&&near(s)&&near(o));if(on)band.k=Math.min(1,band.k+dt/2.6);else if(band.wrap===0)band.k=Math.max(0,band.k-dt/2.2)
+       band.wrap=on&&band.k>.8?Math.min(1,band.wrap+dt/3):on?band.wrap:Math.max(0,band.wrap-dt/2.4)}
+     const hugging=band.k>0,want=hugging||band.act==='hug'?'stand':'sit',X=(want==='sit'?C0.sits:C0.meet)*s0,face=want==='sit'?-s0*.28:-s0*Math.PI/2;let step=0,spin=0
+     if(!hugging){const off=X-s.x,e=wrapA(face-s.yaw),there=Math.abs(off)<.004&&Math.abs(e)<.02,pose=there?want:'stand'
+       if(s.a===s.b&&s.a!==pose){s.b=pose;s.raw=0}if(s.a!==s.b){s.raw+=dt*.85;s.k=Math.min(1,ease(Math.min(1,s.raw)));if(s.raw>=1){s.a=s.b;s.k=0}}
+       if(s.a==='stand'&&s.b==='stand'&&!there){const side0=-s0*Math.PI/2,square=Math.abs(wrapA(side0-s.yaw))<.03,aim=Math.abs(off)>.004?side0:face,e2=wrapA(aim-s.yaw);s.turn+=(Math.max(-1.7,Math.min(1.7,e2*4.5))-s.turn)*Math.min(1,dt*9);spin=s.turn*dt;s.yaw+=spin
+         s.v+=Math.max(-.8*dt,Math.min(.5*dt,(square?Math.min(.16,.02+Math.abs(off)*1.5):0)-s.v));step=Math.sign(off)*Math.min(Math.abs(off),Math.max(0,s.v)*dt);s.x+=step}else{s.v=0;s.turn=0}}
+     // While they rise into the hug the hind feet step in the last few centimetres.
+     const k=ease(band.k),half=C0.meet+(C0.half-C0.meet)*k,x=hugging?s0*half:s.x,z=z0+s0*C0.side*(hugging?k:0),creep=hugging&&s.was!==undefined?Math.abs(half-s.was):0;s.was=half
+     s.gait+=((step*-s0)+creep*(band.act==='hug'?1:-1)+Math.abs(spin)*.07)/.225;s.go+=((step||creep>1e-5||Math.abs(spin)>.002?1:0)-s.go)*Math.min(1,dt*9)
+     const snug=band.wrap===1;to('doze',snug&&(night||band.left<60&&band.left>8)?1:0,snug?.3:1.2)
+     if(Math.random()<dt*.3){s.aim=rr(-.7,.7);s.dip=rr(-.08,.14)}
+     const lookTo=hugging?k*(i?.42:-.5)+(snug?s.aim*.35*(1-s.doze):0):s.a==='sit'&&s.b==='sit'?s.aim:0;s.look+=(lookTo-s.look)*Math.min(1,dt*1.6);s.nod+=((snug?(s.dip||0)+.16*s.doze:0)-s.nod)*Math.min(1,dt*1.5)
+     g.position.set(at.x+x*ca+z*sa,at.top,at.z-x*sa+z*ca);g.rotation.y=at.a+(hugging?-s0*Math.PI/2:s.yaw);s.yaw=hugging?-s0*Math.PI/2:s.yaw
+     u.pose(hugging?{a:'stand',b:'hug',k,wrap:band.wrap,t,gait:s.gait,go:s.go,look:s.look,nod:s.nod,doze:s.doze,seed:i*1.7}:{a:s.a,b:s.b,k:s.k,t,gait:s.gait,go:s.go,look:s.look,nod:s.nod,doze:s.doze,seed:i*1.7})}}))})
+ all.forEach(o=>o.far=48);Object.assign(collaredPair,{all,band})
 }

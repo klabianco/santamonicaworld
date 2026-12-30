@@ -184,5 +184,7 @@
   "Chinese giant salamander": [0.31033, 0.10793, 1.19999],
   "Blue-eyed black lemur": [0.46333, 0.44263, 0.72363],
   "Sloth bear": [0.86503, 0.87621, 1.62742],
-  "Sloth bear cub": [0.28174, 0.29327, 0.57326]
+  "Sloth bear cub": [0.28174, 0.29327, 0.57326],
+  "Red-collared lemur, male": [0.61198, 0.39528, 0.49032],
+  "Red-collared lemur, female": [0.61198, 0.39528, 0.49032]
 }

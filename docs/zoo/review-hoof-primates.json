@@ -584,5 +584,20 @@
     "tests": [
       "zoo-blues-brothers.cjs"
     ]
+  },
+  {
+    "habitat": "Africa Rocks · Madagascar Forest",
+    "species": "Red-collared lemur",
+    "variants": [
+      "Red-collared lemur, male",
+      "Red-collared lemur, female"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2018/10/24/what-a-rockin-year-its-been",
+    "date": "2018-10-24",
+    "notes": "Their keeper describes Pierre and Zaza hugging with their tails wrapped round each other on the rock wall in the north exhibit. Wild photos on iNaturalist guide the coat, the male's dark head and the female's grey one, and the orange cheeks. The wall's exact spot and shape, the pose in detail and all timings are estimates.",
+    "tests": [
+      "zoo-collared-lemurs.cjs"
+    ]
   }
 ]

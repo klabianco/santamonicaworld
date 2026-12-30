@@ -1898,7 +1898,7 @@ function madagascarForest(){
    for(let k=0;k<40&&!tree;k++){const a=k*2.4,u=x+Math.cos(a)*(2.3+k*.04),v=z+Math.sin(a)*(2.3+k*.04);if(!free(u,v)||!insideBy(u,v,patch,.8)||Math.abs(v-z)<1.4||spots.some(q=>Math.hypot(q[0]-u,q[1]-v)<1.8))continue
      tree=[u,v,2.1];const w=H(u,v);L(scene,trunk,[u,w-.1,v],[u,w+3.9,v],.17);for(const [b,o,l] of [[.7,3,1.1],[2.9,3.3,.9],[4.8,3.6,.8]])L(scene,trunk,[u,w+o,v],[u+Math.cos(b)*l,w+o+.35,v+Math.sin(b)*l],.07)}
    Object.assign(madagascarForest,{tree,patch,log:[x,z]});fossaLife(x,y,z,free,tree);break}
- ruffedLemurs(spots);bluesBrothers(spots)
+ ruffedLemurs(spots);bluesBrothers(spots);collaredPair(spots)
 }
 AREA_HOOKS.push([-60,-8,madagascarForest])
 

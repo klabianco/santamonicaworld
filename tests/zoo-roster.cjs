@@ -112,6 +112,7 @@ function roster(){
  b('Emerald starling',()=>emeraldStarlingActor(0,0,0,0))
  b('Capuchinbird',()=>capuchinActor(0,0,0,0))
  b('Crested oropendola',()=>oropendolaActor(0,0,0,0))
+ b('Bathing hummingbird',()=>bathingHummer(0,0,0,0))
  r('Western fence lizard',()=>lizardModel())
  for(const [n,k] of [['Monarch','monarch'],['Painted lady','lady'],['Cabbage white','white']])r(n,()=>butterflyModel(k))
  if(typeof basecampTurtle==='function'){

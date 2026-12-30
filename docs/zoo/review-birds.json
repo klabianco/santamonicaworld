@@ -660,6 +660,20 @@
     ]
   },
   {
+    "habitat": "Africa Rocks · Rady Falls",
+    "species": "Wild Anna’s hummingbird, bathing",
+    "variants": [
+      "Bathing hummingbird"
+    ],
+    "status": "documented",
+    "source": "https://animals.sandiegozoo.org/animals/hummingbird",
+    "date": "undated",
+    "notes": "The Zoo describes bathing beside waterfalls and preening afterwards. That one does so at Rady Falls, the branch and the timing are estimates.",
+    "tests": [
+      "zoo-hummer-bath.cjs"
+    ]
+  },
+  {
     "habitat": "Front Street · Flamingo Lagoon",
     "species": "Black phoebe",
     "variants": [

@@ -7998,6 +7998,47 @@ function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===
        else if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5,al=u.fy!=null?(sideHop||Math.random()<.5):Math.random()<.6,sp=al?aloeSpot(c,sideHop&&u.fy!=null?p.x:null,p.z):null;u.fy=sp?sp[3]:null;to=sp?sp.slice(0,3):(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
      const fl=Math.sin(t*260)>0?1.1:-.6;u.wings[0].rotation.set(0,0,fl);u.wings[1].rotation.set(0,0,-fl)}})
    a.always=true;a.far=40}}
+// A wild Anna's hummingbird bathes in the spray of Rady Falls, then preens on a drier twig. Sources and guesses:
+// habitats/anna-hummingbird.md. The origin is at the feet.
+function bathingHummer(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,gr='#5b8a4c',dk='#456f3c',pale='#c9cdbf',ro='#c22f64'
+ for(const s of [-1,1])L(g,'#2a2725',[s*.004,.007,0],[s*.004,.0005,.001],.0011)
+ u.body=limb(g,0,.011,0,p=>{B(p,gr,0,.004,-.002,.0125,.0125,.021,round);B(p,pale,0,-.002,.003,.011,.0095,.017,round);for(const s of [-1,1])for(let i=0;i<3;i++)B(p,i%2?dk:gr,s*(.0085-.001*i),.011-.001*i,.004-.008*i,.0045,.003,.0065,round)})
+ u.head=limb(u.body,0,.011,.018,h=>{B(h,gr,0,.003,.003,.0095,.0092,.0105,round);B(h,ro,0,-.0015,.006,.0088,.0082,.0088,round);B(h,ro,0,.0065,.007,.0078,.0052,.0065,round);L(h,'#171616',[0,.002,.012],[0,.001,.0325],.0014,cone)
+   for(const s of [-1,1]){B(h,'#0e0d0d',s*.0083,.0035,.0062,.0021);B(h,'#e9e9e2',s*.0088,.0052,.0035,.0011);B(h,'#fff',s*.0101,.0043,.0068,.0005)}})
+ u.tail=[-2,-1,0,1,2].map(i=>limb(u.body,0,.002,-.018,p=>B(p,i%2?'#3d463a':'#2f3a2e',0,0,-.014,.0034,.001,.015,round)))
+ u.wings=[-1,1].map(s=>limb(u.body,s*.009,.009,.004,p=>{B(p,gr,s*.006,.001,-.001,.008,.002,.006,round);for(let i=0;i<6;i++)B(p,i%2?'#6a6f65':'#5a6058',s*(.024+.0012*i),-.0002*i,.004-.0032*i,.0205-.0018*i,.0009,.0032,round).rotation.y=s*(.06+.09*i)}))
+ u.drops=limb(g,0,.014,0,p=>{for(let i=0;i<18;i++){const q=i*2.4,v=.35+.6*((i*7%18)/18);B(p,'#e8f4f8',.05*Math.cos(q)*v,.018+.03*Math.sin(i*1.9),.05*Math.sin(q)*v,.0011)}});u.drops.visible=false
+ u.species='bathing hummingbird';return g}
+function radyBather(){
+ // A weathered branch leans out of the pool beside the western rail: one twig in the drifting spray, one above it.
+ const wood='#8a7660',X=-106.95,Z=12.6,y=data.water[1][1],P=(a,b,c)=>[X+a,y+b,Z+c],rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)}
+ L(scene,wood,P(-.42,-.45,.5),P(-.1,.72,.08),.042);L(scene,wood,P(-.1,.7,.08),P(-.2,1.34,.2),.026);L(scene,wood,P(-.1,.68,.08),P(.18,1.0,-.28),.022);L(scene,wood,P(.18,1.0,-.28),P(.34,1.03,-.62),.0062);L(scene,wood,P(-.2,1.34,.2),P(-.02,1.44,-.14),.0056);L(scene,wood,P(-.2,1.33,.2),P(-.46,1.55,.3),.011);L(scene,wood,P(.18,1,-.28),P(.42,1.22,-.2),.008)
+ for(const [a,b,c] of [[-.14,.6,.1],[-.2,.36,.19],[-.28,.12,.3]])B(scene,'#5f7a37',X+a,y+b+.03,Z+c,.045,.03,.05,round)
+ const WET=P(.27,1.0246,-.47),DRY=P(-.09,1.407,-.007),AWAY=P(4.6,5.6,-7.5),D=new V(),A=new V(...AWAY),from=new V()
+ return actor(()=>bathingHummer(...WET,-1.9),g=>{const u=g.userData;let mode='away',next=null,k=0,left=rnd(2,6),len=1,ry=-1.9,pt=-.8,hx=0,hy=0,hz=0,fl=0,wy=1.35,wz=0,tail=0,shake=0,wait=1,dir=1,part=0,job=0,drop=9,look=0,lk=0
+   const go=m=>{next=m;k=0;from.copy(A);D.set(...(m==='bathe'?WET:m==='preen'?DRY:AWAY));len=Math.max(.3,from.distanceTo(D))}
+   return (a,t,dt)=>{k+=dt;const h=habitatClock().hour,day=h>=7&&h<17.5;let PT=-.8,HX=.3,HY=0,HZ=0,FL=.15,WY=1.35,WZ=0,TL=.05,f=9,buzz=0
+     if(next){const T1=.35+len/6.5,q=Math.min(1,k/T1),s=sm(q);A.lerpVectors(from,D,s);A.y+=.18*Math.sin(Math.PI*q)*Math.min(1,len)+(q>.8?.03*Math.sin((1-q)*5*Math.PI):0);const w=q>.85?(next==='bathe'?-2.25:next==='preen'?-1.25:0):Math.atan2(D.x-from.x,D.z-from.z);ry+=wrapA(w-ry)*Math.min(1,dt*11);PT=q>.8?-.75:-.15;HX=q>.8?.5:.1;buzz=1;TL=q>.8?.5:.1
+       if(q===1){mode=next;next=null;k=0;A.copy(D);wait=rnd(.8,1.6);left=mode==='bathe'?rnd(14,24):mode==='preen'?rnd(16,26):rnd(14,30);job=0}}
+     else if(mode==='bathe'){
+       // Feathers fluffed, wings and tail let down into the spray, with quick shivers that throw the water off.
+       ry+=wrapA(-2.25+.25*Math.sin(k*.35)-ry)*Math.min(1,dt*4);const v=Math.sin(k*.9),in_=sm(k/1.5)*sm((left-k)/1);FL=.15+.85*in_;PT=-.62-.16*v;HX=.15-.5*in_*(v>0?1:.3);HY=.5*Math.tanh(3*Math.sin(k*.7));WY=1.35-.62*in_;WZ=-.42*in_;TL=.05+.38*in_
+       if((wait-=dt)<=0){shake=.55;drop=0;wait=rnd(1.8,4)}if(k>left)go('preen')}
+     else if(mode==='preen'){ry+=wrapA(-1.25-ry)*Math.min(1,dt*4);FL=.4
+       // Breast, one wing, the other wing, the tail, with a look round between.
+       if((job-=dt)<=0){part=(part+1+Math.floor(Math.random()*2))%5;job=part?rnd(1.6,3.2):rnd(.7,1.5);dir=Math.random()<.5?-1:1;look=rnd(-.9,.9)}
+       const n=.12*Math.sin(t*23);f=8;if(part===0){HX=.3;HY=look}else if(part===1){HX=1.35+n;HY=.25*dir;HZ=.1*dir}else if(part<4){HX=.5+n;HY=2.15*dir;WZ=-.12;WY=1.2}else{HX=.25+n;HY=2.65*dir;TL=.45;PT=-.45}
+       if((wait-=dt)<=0){shake=.4;drop=0;wait=rnd(4,8)}if(k>left)go('away')}
+     else if(k>left){if(day)go('bathe');else left=k+20}
+     shake=Math.max(0,shake-dt);drop+=dt;const e=Math.min(1,dt*f),sh=shake>0?Math.sin(t*78)*Math.min(1,shake*5):0
+     fl+=(FL-fl)*Math.min(1,dt*4);pt+=(PT-pt)*e;hx+=(HX-hx)*e;hy+=(HY-hy)*e;hz+=(HZ-hz)*e;wy+=(WY-wy)*e;wz+=(WZ-wz)*e;tail+=(TL-tail)*e
+     g.position.copy(A);g.rotation.y=ry;u.body.rotation.set(pt,0,.3*sh,'YXZ');u.body.scale.set(1+.28*fl,1+.24*fl,1+.06*fl);u.head.scale.set(1/(1+.12*fl),1/(1+.1*fl),1);u.head.rotation.set(hx,hy,hz+.5*sh,'YXZ')
+     u.wings.forEach((w,i)=>{const s=i?1:-1;if(buzz)w.rotation.set(0,s*.15,s*(Math.sin(t*260)>0?1.1:-.6));else w.rotation.set(0,s*(wy-.5*Math.abs(sh)),s*(wz+.35*sh))});u.tail.forEach((q,i)=>q.rotation.set(.12,-(i-2)*tail*.55,0))
+     const dq=drop/.38;u.drops.visible=dq<1;if(dq<1){u.drops.scale.setScalar(.25+1.15*Math.sqrt(dq));u.drops.position.y=.014+.02*dq-.1*dq*dq}
+     u.mode=next?'fly':mode;u.fl=fl;u.shake=shake;u.part=mode==='preen'?part:-1;g.visible=mode!=='away'||!!next}})
+}
+AREA_HOOKS.push([-106,12,radyBather])
 // A wild black phoebe at Flamingo Lagoon. San Diego County Bird Atlas (Unitt 2004): "a common year-round resident" of
 // urban parks and ponds, "almost uniformly distributed over San Diego County's coastal slope". Audubon field guide: "perched
 // low over the water", upright posture, "often dips tail down and then up while perched", "forages by watching from a

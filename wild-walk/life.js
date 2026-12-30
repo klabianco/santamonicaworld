@@ -270,10 +270,13 @@ function stockSole(leg){
    const p=m.geometry.attributes.position,offset=m.parent===leg?null:m.parent.position
    for(let i=0;i<p.count;i++){
      const y=p.getY(i)+(offset?.y||0)
-     if(y<-.82*h)points.push(y,p.getZ(i)+(offset?.z||0))
+     if(y<-.82*h)points.push([y,p.getZ(i)+(offset?.z||0)])
    }
  })
- return points
+ // Whatever the leg's angle, the lowest point is a corner of the convex outline. Keep only those.
+ points.sort((a,b)=>a[0]-b[0]||a[1]-b[1])
+ const half=list=>{const o=[];for(const q of list){for(let n=o.length;n>1&&(o[n-1][0]-o[n-2][0])*(q[1]-o[n-2][1])-(o[n-1][1]-o[n-2][1])*(q[0]-o[n-2][0])<=0;n=o.length)o.pop();o.push(q)}return o}
+ return [...half(points),...half([...points].reverse())].flat()
 }
 function plantStockFeet(g,ground,lift=0){
  let reach=-Infinity

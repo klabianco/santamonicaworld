@@ -870,14 +870,81 @@ function devilSpar(S,me,t,dt,a){
  }else u.tail.rotation.x=0
 }
 function devilPart(S){for(const w of [S.A,S.B]){w.sp=null;w.to=null;const u=w.g.userData;u.tail.rotation.x=0;u.head.rotation.z=0;for(const l of u.legs)l.rotation.x=0;outbackPaws(w.g,false,false)}S.pair.next=150+Math.random()*180}
-function devilPair(){
- const pair=[];pair.next=40+Math.random()*60
- return (g,brain)=>{const me={g};pair.push(me);devilEars(g.userData)
+// The shared meal: a rack of ribs lies near the path. The devils eat from opposite ends, tug it to and fro, stop to scream
+// at each other, and at last one gives way. Sources and guesses: habitats/tasmanian-devil.md.
+const DEVIL_MEAL={x:185.25,z:-4.25,n:[.505,.863],reach:.47,bite:.85}
+function devilRibs(x,z,n){
+ const g=group(scene,x,H(x,z),z,0),u=g.userData,bone='#d8cdb4',red='#7c2a28'
+ L(g,bone,[0,.034,-.16],[0,.034,.16],.013);for(let i=0;i<9;i++)B(g,bone,0,.044,-.144+.036*i,.013,.014,.009,round)
+ // Ribs sweep out and back from the spine and lie nearly flat; meat covers them but for the cut ends.
+ for(let i=0;i<8;i++)for(const s of [-1,1]){const Z=-.13+.034*i,l=(s>0?.15:.115)-.0035*(i-3.5)**2;L(g,bone,[0,.034,Z],[s*l*.5,.04,Z+.01],.0055);L(g,bone,[s*l*.5,.04,Z+.01],[s*l*.85,.026,Z+.026],.0055);L(g,bone,[s*l*.85,.026,Z+.026],[s*l,.01,Z+.036],.005)}
+ u.meat=limb(g,0,.03,0,m=>{for(const s of [-1,1]){const w=s>0?1:.78;B(m,red,s*.05*w,.008,.008,.058*w,.02,.135,round);B(m,'#6a2422',s*.088*w,-.002,.02,.036*w,.017,.115,round).rotation.y=s*.12
+   B(m,'#c9a48f',s*.03*w,.02,-.03,.02,.009,.07,round);for(let i=0;i<7;i++)B(m,i%2?'#8b3a34':'#d0b09b',s*(.06+.012*(i%3))*w,.02,-.1+.034*i,.03*w,.0065,.005,round).rotation.y=s*-.3}
+   B(m,'#7f302c',0,.012,0,.024,.017,.145,round)})
+ // Lie along n, flat on the slope.
+ const e=.15,up=new V(H(x-e,z)-H(x+e,z),2*e,H(x,z-e)-H(x,z+e)).normalize(),f=new V(n[0],0,n[1]);f.addScaledVector(up,-f.dot(up)).normalize()
+ u.base=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new V().crossVectors(up,f),up,f));u.turn=new T.Quaternion();u.axis=new V(0,1,0)
+ u.place=(slide,yaw,lift)=>{g.position.set(x+n[0]*slide,H(x+n[0]*slide,z+n[1]*slide)+lift,z+n[1]*slide);g.quaternion.copy(u.base).multiply(u.turn.setFromAxisAngle(u.axis,yaw))}
+ u.place(0,0,0);u.at=[x,z];u.n=n;u.left=1;u.species='Meaty ribs';yardObstacle(x,z,.2);return g
+}
+function devilDine(pair){
+ const R_=pair.ribs.userData,[x,z]=R_.at,n=R_.n,near=(p,q)=>{for(let i=0;i<=12;i++){const X=p[0]+(q[0]-p[0])*i/12,Z=p[1]+(q[1]-p[1])*i/12;if(Math.hypot(X-x,Z-z)<.62||i>2&&!insideBy(X,Z,DEVIL_YARD,.5)||[[180,-10,1.6],[188,-9,1.4]].some(([a,b,r])=>{const d=Math.hypot(X-a,Z-b);return d<r&&d<Math.hypot(p[0]-a,p[1]-b)-.02}))return true}return false}
+ // Each walks straight to its end or by way of one other point, clear of the food, the log and the mound. Both walks are
+ // tried out first, so the two never meet on the way.
+ const p=pair.map(w=>[w.g.position.x,w.g.position.z]),via=[null];for(let i=0;i<8;i++)via.push([x+1.5*Math.sin(i*.785+.4),z+1.5*Math.cos(i*.785+.4)])
+ for(let i=0;i<10;i++){const X=170+Math.random()*21,Z=-12+Math.random()*10;if(devilRoom(X,Z))via.push([X,Z])}
+ if(p.some(q=>Math.hypot(q[0]-x,q[1]-z)<.9))return false
+ const at=(P,m)=>{for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(m<l)return [P[i-1][0]+(P[i][0]-P[i-1][0])*m/l,P[i-1][1]+(P[i][1]-P[i-1][1])*m/l];m-=l}return P[P.length-1]}
+ const ways=(q,end)=>via.map(v=>v?[q,v,end]:[q,end]).filter(P=>P.slice(1).every((b,i)=>!near(P[i],b)))
+ for(const e of Math.random()<.5?[1,-1]:[-1,1]){const w=p.map((q,i)=>ways(q,[x+n[0]*(i?-e:e)*.95,z+n[1]*(i?-e:e)*.95]));let plan=null
+   for(const P of w[0]){for(const Q of w[1]){let ok=true;for(let m=0;m<34&&ok;m+=.3)for(const lag of [-1.2,0,1.2]){const a=at(P,Math.max(0,m+lag)),b=at(Q,m);if(Math.hypot(a[0]-b[0],a[1]-b[1])<.95)ok=false}if(ok){plan=[P,Q];break}}if(plan)break}
+   if(!plan)continue
+   // R_.left: the meat wears away over four meals, then a fresh rack comes while nobody is near.
+   if(R_.left<.3&&!(lifeCam&&Math.hypot(lifeCam.position.x-x,lifeCam.position.z-z)<30))R_.left=1
+   const S={meal:true,pair,ribs:pair.ribs,go:0,k:0,part:'gnaw',pk:0,left:7+Math.random()*5,end:50+Math.random()*30,who:Math.random()<.5?0:1,rows:0,slide:0,yaw:0,lift:0,loser:Math.random()<.5?pair[0]:pair[1]}
+   pair.forEach((w,i)=>{w.sp=S;w.e=i?-e:e;w.stage=0;w.way=plan[i].slice(1);w.to=null;w.hx=w.hy=w.jaw=0;w.seed=Math.random()*6;w.g.userData.sun=0;w.g.userData.dy=0});return true}
+ return false
+}
+function devilMeal(S,me,t,dt,a){
+ const g=me.g,u=g.userData,p=g.position,{x,z,n}={x:S.ribs.userData.at[0],z:S.ribs.userData.at[1],n:S.ribs.userData.n},M=DEVIL_MEAL,e=Math.min(1,dt*6),i=S.pair.indexOf(me),lead=me===S.pair[0]||S.pair[0].sp!==S;u.dn=20+Math.random()*20
+ const done=w=>{w.sp=null;w.to=null;w.g.userData.tail.rotation.x=0;if(!S.pair.some(q=>q.sp===S))S.pair.next=45+Math.random()*60}
+ if(me.stage<2){S.go+=dt/2;if(S.go>70){for(const w of S.pair)if(w.sp===S)done(w);return}
+   if(u.sk>0){u.head.rotation.x*=1-e;devilLife(g,t,dt,'look');return}
+   if(me.way.length){if(devilStep(me,...me.way[0],.8,t,dt,a)<(me.way.length>1?.1:.012))me.way.shift()}else if(devilStep(me,x+n[0]*me.e*M.reach,z+n[1]*me.e*M.reach,.45,t,dt,a)<.012)me.stage=2;return}
+ if(me.to){if(devilStep(me,me.to[0],me.to[1],1.2,t,dt,a)<.05||(me.away+=dt)>7)done(me);return}
+ // One clock for both, once both are eating.
+ const both=S.pair.every(w=>w.stage===2&&w.sp===S&&!w.to)
+ if(lead){const R_=S.ribs.userData;if(both){S.k+=dt;S.pk+=dt;if((S.left-=dt)<0){S.pk=0;const was=S.part;S.part=was==='tug'?(S.rows++,'row'):was==='row'?'gnaw':'tug';S.left=S.part==='tug'?4+Math.random()*3:S.part==='row'?3.2:6+Math.random()*6;if(S.part==='row')S.who=1-S.who}}else S.part='gnaw'
+   const tug=S.part==='tug'&&S.pk>.5?Math.min(1,(S.pk-.5)*2)*Math.min(1,Math.max(0,S.left*2)):0,c=Math.min(1,dt*9)
+   S.slide+=(tug*(.026*Math.sin(S.pk*2.3)+.008*Math.sin(S.pk*6.1))-S.slide)*c;S.yaw+=(tug*.16*Math.sin(S.pk*12)*Math.max(0,Math.sin(S.pk*1.7))-S.yaw)*Math.min(1,dt*16);S.lift+=(tug*.028-S.lift)*Math.min(1,dt*6);R_.place(S.slide,S.yaw,S.lift)
+   R_.left=Math.max(.25,R_.left-dt/400);R_.meat.scale.set(.45+.55*R_.left,Math.max(.05,R_.left),.5+.5*R_.left)}
+ const last=!S.pair.some(w=>w!==me&&w.sp===S);if(last)me.alone=(me.alone||0)+dt
+ if(S.k>S.end&&S.part==='gnaw'&&me===S.loser||me.alone>18){me.alone=0
+   for(const an of [0,.7,-.7,1.3,-1.3]){const h=Math.atan2(n[0]*me.e,n[1]*me.e)+an,X=p.x+Math.sin(h)*3,Z=p.z+Math.cos(h)*3;if(devilRoom(X,Z)&&devilRoom((X+p.x)/2,(Z+p.z)/2)){me.to=[X,Z];break}}
+   if(!me.to)done(me);me.away=0;return}
+ // Paws stay put while the body rocks with the tug.
+ const face=Math.atan2(-n[0]*me.e,-n[1]*me.e),f=-me.e*S.slide,X=x+n[0]*(me.e*M.reach+S.slide),Z=z+n[1]*(me.e*M.reach+S.slide)
+ p.x+=(X-p.x)*Math.min(1,dt*20);p.z+=(Z-p.z)*Math.min(1,dt*20);g.rotation.y+=wrapA(face-g.rotation.y)*e
+ const lean=Math.asin(Math.max(-.5,Math.min(.5,f/(.16*g.scale.x))));u.legs.forEach(l=>l.rotation.x+=(lean-l.rotation.x)*Math.min(1,dt*20));devilLife(g,t,dt,'look')
+ const w=t+me.seed,chew=w%5.2;let HX,HY=0,J
+ if(S.part==='tug'){HX=M.bite-.1;J=.12;HY=me.e*S.yaw*.9}
+ else if(S.part==='row'){const first=i===S.who,q=S.pk-(first?.1:.7);u.flush=Math.max(u.flush||0,Math.max(0,Math.min(.9,q*.7)));const on=q>0&&S.pk<2.7;HX=on?(first?-.22:-.08)+.05*Math.sin(t*17):q>0?.4:M.bite;J=on?(first?1.1:.85)+.12*Math.sin(t*23):.05;HY=on?.16*Math.sin(t*3+i):0}
+ else if(chew<1.5){HX=.38;J=.13+.13*Math.sin(t*11);HY=.18*Math.sin(w*.6)}
+ else{HX=M.bite-.07*Math.max(0,Math.sin(w*4.2));J=.2+.16*Math.sin(w*8.4);HY=.16*Math.sin(w*1.3)}
+ const go=(v,to,r)=>v+Math.max(-r*dt,Math.min(r*dt,(to-v)*Math.min(1,dt*14)));me.hx=go(me.hx,HX,4.5);me.hy=go(me.hy,HY,4);me.jaw=go(me.jaw,J,9)
+ u.head.rotation.x=me.hx;u.head.rotation.y=me.hy;u.jaw.rotation.x=Math.max(0,me.jaw);u.tail.rotation.x=.25*Math.min(1,Math.max(0,.6-me.hx))
+}
+function devilPair(ribs=null){
+ const pair=[];pair.next=(ribs?15:40)+Math.random()*(ribs?25:60);pair.ribs=ribs;pair.meal=true
+ const join=(g,brain)=>{const me={g};pair.push(me);devilEars(g.userData)
+   // Yawns, naps, sneezes and meals hand the head over smoothly.
+   const ease=dt=>{const h=g.userData.head.rotation;h.x=me.hl=me.hl==null?h.x:me.hl+Math.max(-5.2*dt,Math.min(5.2*dt,h.x-me.hl))}
    return (a,t,dt)=>{const u=g.userData
      if(u.flush>0){u.flush=Math.max(0,u.flush-dt/25);devilEars(u)}
-     if(me.sp){devilSpar(me.sp,me,t,dt,a);return}
-     brain(a,t,dt)
-     if(me===pair[0]&&pair.length>1){pair.next-=dt;if(pair.next<=0){if(devilStart(pair))pair[0].sp.pair=pair;else pair.next=3}}}}
+     if(me.sp){(me.sp.meal?devilMeal:devilSpar)(me.sp,me,t,dt,a);ease(dt);return}
+     brain(a,t,dt);ease(dt)
+     if(me===pair[0]&&pair.length>1&&!pair.some(w=>w.sp)){pair.next-=dt;if(pair.next<=0){const meal=pair.meal&&ribs;if(meal?devilDine(pair):devilStart(pair)){pair[0].sp.pair=pair;pair.meal=!pair.meal;pair.miss=0}else{pair.next=2;if(!meal&&ribs&&(pair.miss=(pair.miss||0)+1)>8){pair.meal=true;pair.miss=0}}}}}}
+ join.pair=pair;return join
 }
 function devilHold(at,g){const u=g.userData;if(Math.random()<.35){u.sun=40+Math.random()*80;return u.sun+.6}return 0}
 function devilLife(g,t,dt,mode){const u=g.userData;u.tail.rotation.y=(mode==='walk'?.24:.065)*Math.sin(t*(mode==='walk'?6:1.8));u.dn=(u.dn??10+Math.random()*30)-dt;u.dy=u.dy||0

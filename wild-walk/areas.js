@@ -3066,7 +3066,7 @@ function outbackYards(){
  // The log, the mound, and one wombat in a playful mood.
  const solids=[[186-Math.sin(.4)*1.2,6-Math.cos(.4)*1.2,186+Math.sin(.4)*1.2,6+Math.cos(.4)*1.2,.32],[184.5,10,184.5,10,1.2]]
  for(const [x,z,a,playful] of [[189.3,4.5,1.3,true],[188.6,9,2]])if(inside(x,z,WOMBAT_YARD))actor(()=>wombatActor(x,z,a),g=>{const go=roamer(g,WOMBAT_YARD,{spot:()=>wombatSpot(g,WOMBAT_YARD,solids),pivot:true,speed:.45,leg:.2,swing:.5,space:1,bob:.02,graze:.5,pause:[3,10],atGoal:wombatHold,extra:wombatLife,interrupt:()=>{const q=g.userData.fresh;g.userData.fresh=false;return q}});return playful?wombatPlay(g,go,WOMBAT_YARD,solids,(x,z)=>z<7.6):go})
- const devils=devilPair()
+ const devils=devilPair(devilRibs(DEVIL_MEAL.x,DEVIL_MEAL.z,DEVIL_MEAL.n))
  for(const [x,z,a] of [[178,-8.2,.2],[185,-8.6,-.4]])if(inside(x,z,DEVIL_YARD))actor(()=>devilActor(x,z,a),g=>devils(g,roamer(g,DEVIL_YARD,{speed:1,leg:.16,swing:.6,space:.8,bob:.03,graze:.4,pause:[1,5],turn:3,atGoal:devilHold,extra:devilLife})))
 }
 AREA_HOOKS.push([182,0,outbackYards])

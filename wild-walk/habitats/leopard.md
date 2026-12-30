@@ -11,6 +11,8 @@ Behaviour notes for the two leopards at the granite kopje (`leopardKopje` in `ar
 | L4 | Level 10 Construction, the builder: "four overhead transfer chutes provide a pathway for the leopards to move among four distinct habitat areas over a pedestrian viewing walkway". Its photo shows an Amur leopard walking in one: diamond mesh, dark steel posts, a round pipe rail at floor level. | undated, read 2026-12-30 | https://level10gc.com/projects/asian-leopard-exhibit |
 | L5 | SDZWA timeline 2015, "Asian Leopards on the Prowl": photo of a snow leopard walking in a passageway, with the same mesh, posts and pipe rail. | 2015 | https://timeline.sdzwa.org/2015/2015-2-2/ |
 | L6 | Karla Peterson, "Spotting leopards at the San Diego Zoo" (newspaper column reposted on a blog): a leopard "has taken to hanging out in the entrance to the overhead cat walkways, where he can survey the whole zoo and his human visitors"; "When in doubt, look up." | 2015-06-12 | https://throughgoldeneyes.blogspot.com/2015/06/spotting-leopards-at-san-diego-zoo.html |
+| L7 | SDZWA timeline 2015, "Asian Leopards on the Prowl", photo caption: "Anna the snow leopard stalks through the new brush and grasses of the Asian Leopard habitat." The photo shows long green grass reaching the cat's chest, and a low shrub with small leaves and pale pink flowers. | 2015 | https://timeline.sdzwa.org/2015/2015-2-2/ |
+| L8 | Level 10 Construction's project page, photo of an Amur leopard on the ground in the new yard: dark bare soil, thin arching grass, leafy shrubs, grey rock. | 2015-09-03 (date stored in the photo) | https://level10gc.com/projects/asian-leopard-exhibit |
 
 ## Changelog
 ### 2026-12-17: marking the dead tree
@@ -54,3 +56,17 @@ Behaviour notes for the two leopards at the granite kopje (`leopardKopje` in `ar
 - Verified: enclosed passageways above the visitor walkway, used by Amur and snow leopards; the mesh, steel posts and pipe rail.
 - Estimates: where it crosses, its size and height, the open mesh floor, the timber landing, how often and how long, the stops. The real habitat has four passageways between four exhibits; only this one is shown, and it leads to a shut gate because the two kinds "live separately" (L3). Whether they are still used the same way today was not checked.
 - Not shown: the other three passageways; snow leopards crossing.
+### 2026-12-30: grass, shrubs and soil in the leopards' yards
+- Sources: L7, L8, and L3 ("slopes with felled trees").
+- Before: the ground was the old aerial photograph, taken before the yards were built. A building's white roof lay across the Amur yard as a glaring white slab and the rest was blue-green. Three-spike tufts were the only plants besides the cone firs.
+- Change (`leopardPlants` in `areas.js`, `paintRoute` in `visuals.js`):
+  - Snow leopards: green ground, about 1,300 tufts of long grass, and three low shrubs with small leaves and pale pink flowers.
+  - Amur leopards: dark soil, about 260 thin arching tufts, four plain leafy shrubs, and grey boulders instead of tan ones.
+  - The strip between the fences and the path is olive and brown, not blue-green. The path is unchanged.
+- Check:
+  - Eye level from (-201.5, 340.5), (-193.5, 335.2) and (-208, 346), before and after. The white slab is gone.
+  - Six seeded runs of 15 minutes per yard: all plants are inside the fences and at least 2.5 m from the path's centre line, the cats walk round the shrubs, and nothing is left behind when the area unloads (`tests/zoo-leopard-yards.cjs`).
+  - 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: grass and brush in the snow leopards' yard, the pink-flowered shrub; soil, thin grass, leafy shrubs and grey rock in an Amur yard.
+- Estimates: which plants they are (the pink one looks like glossy abelia, the zoo doesn't name it), how many, where they stand, colours, fewer flowers from December to April. The photos are from 2015; how the yards look now was not checked.
+- Not shown: the layered rock wall behind the Amur leopard in L8; the grass does not bend as a cat passes.

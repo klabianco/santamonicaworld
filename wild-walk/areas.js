@@ -2068,6 +2068,52 @@ function leopardChute(net,post){
  const yaw=Math.atan2(D.ux,D.uz),[mx,mz]=chuteAt(D.deck/2),m=B(scene,'#8a7258',mx,y-.06,mz,h*2,.12,-D.deck,box);m.rotation.y=yaw
  for(const w of [-h+.1,h-.1]){const [x,z]=chuteAt(D.deck+.12,w);L(scene,'#5a4a3a',[x,H(x,z)-.2,z],[x,y-.1,z],.11)}
 }
+// What grows in the leopards' yards: long green grass and pink-flowered shrubs for the snow leopards, thin fine grass and
+// plain leafy shrubs on bare soil for the Amurs. Sources and guesses are in habitats/leopard.md. Returns the shrubs, [x, z, r],
+// for the cats to walk round.
+function leopardPlants(p,snow,rocks,ramps,keep){
+ let k=snow?4021:911;const rnd=()=>(k=k*16807%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a)
+ const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const edge=(x,z)=>{let d=1e9;for(let j=1;j<p.length;j++){const [a,b]=p[j-1],u=p[j][0]-a,v=p[j][1]-b,q=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));d=Math.min(d,Math.hypot(x-a-u*q,z-b-v*q))}return d}
+ const ramp=(x,z)=>{let d=1e9;for(const [a,,b,X,,Z] of ramps){const u=X-a,v=Z-b,q=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));d=Math.min(d,Math.hypot(x-a-u*q,z-b-v*q))}return d}
+ const shrubs=[]
+ for(let i=0;i<900&&shrubs.length<(snow?6:4);i++){const x=rr(x0,x1),z=rr(z0,z1),s=rr(.5,.72);if(!inside(x,z,p))continue
+   const e=edge(x,z);if(e<s+.2||e>s+.75||rockGap(rocks,x,z)<s+1.5||ramp(x,z)<s+1.3||keep.some(q=>Math.hypot(q[0]-x,q[1]-z)<3)||shrubs.some(q=>Math.hypot(q[0]-x,q[1]-z)<4)||nearest(x,z).d<2)continue
+   shrubs.push([x,z,s])}
+ if(cpu)return shrubs
+ const M=new T.Matrix4(),O=new T.Object3D(),many=(geo,color,list)=>{if(!list.length)return
+   const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:'#fff',vertexColors:!!geo.attributes.color,side:T.DoubleSide}),list.length),c=new T.Color()
+   list.forEach(([x,y,z,a,b,q,w,tint],i)=>{O.position.set(x,y,z);O.rotation.set(a,b,q,'YXZ');O.scale.setScalar(w);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,c.set(pickOf(color,tint)))})
+   m.receiveShadow=true;m.frustumCulled=false;m.userData.yardPlants=true;scene.add(m);tileProp(m)}
+ const pickOf=(a,t)=>a[Math.floor(t*a.length)]
+ // One tuft: thin blades that arch outward, dark at the foot.
+ const tuft=(n,tall,lean,w)=>{const pos=[],nor=[],col=[],idx=[]
+   for(let i=0;i<n;i++){const a=rnd()*tau,h=tall*rr(.6,1),l=lean*rr(.3,1),bx=rr(-.09,.09),bz=rr(-.09,.09),dx=Math.sin(a),dz=Math.cos(a),b0=pos.length/3
+     for(const [q,W,g] of [[0,1,.42],[.45,.85,.78],[.8,.5,1]])for(const e of [-1,1]){pos.push(bx+dx*l*q*q+dz*e*w*W,h*(q-.16*q*q*l/tall),bz+dz*l*q*q-dx*e*w*W);nor.push(dx*.3,.95,dz*.3);col.push(g,g,g)}
+     pos.push(bx+dx*l,h*(1-.2*l/tall),bz+dz*l);nor.push(dx*.3,.95,dz*.3);col.push(1.1,1.1,1)
+     idx.push(b0,b0+1,b0+2,b0+1,b0+3,b0+2,b0+2,b0+3,b0+4,b0+3,b0+5,b0+4,b0+4,b0+5,b0+6)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);return g}
+ const grass=[],want=snow?1400:330
+ for(let i=0;i<want*6&&grass.length<want;i++){const x=rr(x0,x1),z=rr(z0,z1),q=S(x*.55+1)+S(z*.62+x*.2)+S((x-z)*.31)
+   if(!inside(x,z,p)||edge(x,z)<.16||rockGap(rocks,x,z)<.03||shrubs.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]*.7))continue
+   // Bare patches between: small ones among the snow leopards' grass, wide ones on the Amurs' soil.
+   if(q<(snow?-1.15:-.1)&&rnd()<.9)continue
+   grass.push([x,H(x,z)-.02,z,0,rnd()*tau,0,rr(.7,1.15),rnd()])}
+ many(snow?tuft(11,.38,.26,.0095):tuft(17,.5,.42,.0045),snow?['#6f9a35','#7fa83f','#5f8c30','#8bb04a']:['#8a9a55','#9aa866','#7b8f4b'],grass)
+ // Shrubs: a dark heart, arching twigs covered in small leaves, and flowers toward the tips.
+ const leaf=new T.BufferGeometry();leaf.setAttribute('position',new T.Float32BufferAttribute([0,0,0,.4,.05,.5,0,-.03,1,-.4,.05,.5],3));leaf.setIndex([0,1,2,0,2,3]);leaf.computeVertexNormals()
+ const leaves=[],bells=[],stars=[],month=habitatClock().month+1,share=month>=5&&month<=11?1:.25
+ for(const [x,z,s] of shrubs){const y=H(x,z);B(scene,'#33472a',x,y+s*.46,z,s*.6,s*.46,s*.6,round)
+   const sprig=(X,Y,Z,yaw,pitch,big,tip)=>{leaves.push([X,Y,Z,pitch+rr(-.55,.55),yaw+rr(-1,1),rr(-.6,.6),rr(.06,.1)*big,rnd()])
+     if(snow&&rnd()<tip){const t=[X+Math.sin(yaw)*.03,Y+.03,Z+Math.cos(yaw)*.03,rr(-.6,.6),yaw+rr(-.8,.8),0];stars.push([...t,rr(.032,.046),rnd()]);if(rnd()<share)bells.push([t[0],t[1]+.014,t[2],...t.slice(3),rr(.014,.02),rnd()])}}
+   // A leafy skin all round the heart, down to the ground, lumpy rather than smooth.
+   for(let i=0;i<1050;i++){const v=rnd()*1.5,a=rnd()*tau,q=1+.09*S(a*5+x)+.07*S(v*6+a*3)+rr(-.1,.07),c=Math.cos(v*.98),e=Math.sin(v*.98);sprig(x+Math.sin(a)*s*.86*q*Math.max(c,.05),y+.05+s*1.0*q*e,z+Math.cos(a)*s*.86*q*Math.max(c,.05),a,.95*c,1.45,.16)}
+   // Long young twigs that arch up and over beyond it.
+   for(let i=0;i<18;i++){const a=rnd()*tau,far=s*rr(.75,1.2),up=s*rr(1.15,1.5);for(let j=5;j<=14;j++){const q=j/14,d=far*q;for(const e of [-1,1])sprig(x+Math.sin(a)*d+Math.cos(a)*e*.025,y+up*S(q*2.1)*(1-.12*q),z+Math.cos(a)*d-Math.sin(a)*e*.025,a+e*.9,.1,1,q>.7?.5:.12)}}}
+ many(leaf,snow?['#3f6b2c','#4d7a33','#5b8439','#7a6a3c']:['#4a7a34','#5c8c3c','#6b9a45'],leaves)
+ if(snow){many(leaf,['#b5786a','#a86a5e','#c48d7c'],stars);many(new T.ConeGeometry(1,2.4,5).rotateX(Math.PI/2),['#f6e6ea','#f2d3dc','#fbf1f2'],bells)}
+ return shrubs
+}
 function leopardCage([p],snow,who){
  const first=!northDetails.has(p)
  const post='#2b302c',base=Math.min(...p.map(([x,z])=>H(x,z))),top=Math.max(...p.map(([x,z])=>H(x,z)))+7,net=[];let chute=false
@@ -2095,7 +2141,7 @@ function leopardCage([p],snow,who){
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rp2=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)]
  // Keep the ground cat's first rest position clear of the outcrops.
  const center=p.slice(0,-1).reduce(([a,b],[x,z],_,v)=>[a+x/v.length,b+z/v.length],[0,0])
- const rocks=[],firs=[],rock=snow?['#9a9a94','#86867f','#a9a8a0']:['#8f7f68','#a08e74','#7d6f5c']
+ const rocks=[],firs=[],rock=snow||!who?['#9a9a94','#86867f','#a9a8a0']:['#8f7f68','#a08e74','#7d6f5c']
  for(let i=0,n=0;i<80&&n<5;i++){let [x,z]=rp2();if(!free(x,z))continue;n++;const s=1+R()*1.3;
    if(!who&&Math.hypot(x-center[0],z-center[1])<s+1.35)continue
    // Slide a boulder that would poke through the netting back inside.
@@ -2107,8 +2153,9 @@ function leopardCage([p],snow,who){
    const X=x+Math.cos(a)*l,Z=z+Math.sin(a)*l;Q(scene,'#8a7258',X,y+h+.05,Z,1.6,.12,1.2);ramps.push([x,y,z,X,y+h+.11,Z]);if(!shelf)shelf=[X,y+h+.11,Z,a]}
  for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;const y=H(x,z)
    if(snow&&i%5===0){if(rockGap(rocks,x,z)<.3)continue;firs.push([x,z]);L(scene,'#5a4636',[x,y,z],[x,y+1,z],.08);L(scene,'#2f5a3c',[x,y+.6,z],[x,y+3.6,z],.9,cone)}
-   else for(let k=0;k<3;k++)L(scene,pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6],.05,cone)}
- if(!who&&shelf){leapingCats(p,shelf,snow?'snow':'leopard',{start:center,rocks,firs,ramps,chute:chute&&LEOPARD_CHUTE});return}
+   else for(let k=0;k<3;k++){const c=pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),tip=[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6];if(who||cpu)L(scene,c,[x,y,z],tip,.05,cone)}}
+ const shrubs=who?[]:leopardPlants(p,snow,rocks,ramps,[center,LEOPARD_CHUTE.base,...firs])
+ if(!who&&shelf){leapingCats(p,shelf,snow?'snow':'leopard',{start:center,rocks:[...rocks,...shrubs.map(([x,z,r])=>[x,z,r*.8])],firs,ramps,chute:chute&&LEOPARD_CHUTE});return}
  if(who&&who.life){who.life(p,ramps,free);return}
  // Even if a shelf could not be placed, use the same animated ground animal.
  const put=who||((x,y,z,a)=>bigCats([[x,z,a,snow?'snow':'leopard',.85]],p,{speed:.8,pause:[10,30]}))

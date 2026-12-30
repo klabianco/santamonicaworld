@@ -789,6 +789,20 @@
     ]
   },
   {
+    "habitat": "Africa Rocks · West African Forest",
+    "species": "West African dwarf crocodile",
+    "variants": [
+      "West African dwarf crocodile"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "2026-12-29",
+    "notes": "The Zoo's Africa Rocks page, read 2026-12-29, lists the dwarf crocodile in the West African Forest. It does not say which pool. This pool's place, size, plants and number of animals are estimates.",
+    "tests": [
+      "zoo-dwarf-crocodile.cjs"
+    ]
+  },
+  {
     "habitat": "Reptile Walk · Mixed-species pool",
     "species": "Narrow-headed softshell turtle",
     "variants": [

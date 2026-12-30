@@ -38,4 +38,4 @@ Notes for `fallMist` in `wild-walk/areas.js`. The falls, the rocks and the path 
   - The first version left one turtle waiting for ever at the water's edge, which kept the others ashore. Fixed before shipping.
 - Verified: both species share the falls habitat (RF3, from 2018), and the pool's outline (RF5).
 - Estimates: that they are still there today, how many there are, the beach and log, where they bask, their sizes, speeds and timings.
-- Not shown: the dwarf crocodiles (RF4). No source found says exactly where their pool is.
+- The dwarf crocodile (RF4) now has a small swamp by the footbridges, not in this pool: see dwarf-crocodile.md. No source found says exactly where its real pool is.

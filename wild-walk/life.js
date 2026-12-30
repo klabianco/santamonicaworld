@@ -10571,19 +10571,20 @@ AREA_HOOKS.push([-180,162,function slothTree(){
 // Sources and guesses are in habitats/siamese-crocodile.md.
 const SIAMESE_YARD=[[80.9,317.6],[80.6,322.2],[80.2,326.2],[84,327.2],[88.2,326.4],[89.2,321.8],[87.6,317.4],[80.9,317.6]]
 const SIAMESE_WATER=82.64,SIAMESE_POOL=[84.95,322.6,1.85,3.3],SIAMESE_TAIL=[[.25,.085,.08],[.25,.07,.072],[.24,.054,.062],[.22,.037,.05],[.2,.021,.034],[0,.004,.006]]
-function siameseCrocodileActor(x,y,z,a){
- const g=group(scene,x,y,z,a),u=g.userData,dk='#42453c',c='#5a5b4a',side='#7d785c',pale='#b7ab82'
+function siameseCrocodileActor(x,y,z,a,dwarf=false){
+ const g=group(scene,x,y,z,a),u=g.userData,[dk,c,side,pale,plate,blot,band2,crest]=dwarf?['#26261f','#4a4739','#5f5844','#8a7d5e','#343329','#2c2b24','#746a4e','#2d2c25']:['#42453c','#5a5b4a','#7d785c','#b7ab82','#4d4f43','#6a664e','#6b674f','#55564a']
  u.body=limb(g,0,0,0,b=>{
    const rows=[[-.63,.1,.083,.079],[-.5,.112,.12,.094],[-.25,.124,.185,.113],[0,.128,.208,.119],[.25,.126,.186,.111],[.42,.125,.14,.096],[.56,.125,.116,.084]]
    stockProfile(b,c,rows);stockProfile(b,side,rows.map(([z,y,w,d])=>[z,y-.014,w*1.012,d*.9]));stockProfile(b,pale,rows.map(([z,y,w,d])=>[z,y-.03,w*.95,d*.765]))
    // Six rows of raised plates down the back; the outer ones are smaller.
    for(let i=0;i<13;i++){const Z=-.6+.084*i,k=Math.min(1,.55+1.6*Math.min(i+1,14-i)/14),w=.055+.15*Math.sqrt(Math.max(0,1-(Z/.72)**2))
      for(const s of [-1,1])for(const [f,q] of [[.17,1],[.5,.95],[.8,.7]]){const X=s*w*f,Y=.126+.121*Math.sqrt(1-f*f*.93)*(1-.32*Math.abs(Z)**1.4)
-       B(b,(i+(f>.4))%2?dk:'#4d4f43',X,Y-.006,Z,.0165*q*k,.0165*q*k,.036,round).rotation.z=-s*f*.75}}
+       B(b,(i+(f>.4))%2?dk:plate,X,Y-.006,Z,.0165*q*k,.0165*q*k,.036,round).rotation.z=-s*f*.75}}
    for(const [X,Z] of [[.03,.47],[.085,.462],[.035,.52]])for(const s of [-1,1])B(b,dk,s*X,.207-.018*(X>.05),Z,.021,.017,.027,round)
    // Dark blotches on the paler flanks.
-   for(let i=0;i<9;i++)for(const s of [-1,1]){const Z=-.46+.104*i,w=.2*Math.sqrt(1-(Z/.78)**2);B(b,i%2?dk:'#6a664e',s*w*.985,.115+.02*Math.sin(i*2.3+s),Z,.014,.036,.03,round)}})
+   for(let i=0;i<9;i++)for(const s of [-1,1]){const Z=-.46+.104*i,w=.2*Math.sqrt(1-(Z/.78)**2);B(b,i%2?dk:blot,s*w*.985,.115+.02*Math.sin(i*2.3+s),Z,.014,.036,.03,round)}})
  u.head=limb(g,0,.125,.5,h=>{
+   if(dwarf){dwarfCrocodileHead(h,dk,c,side);return}
    stockProfile(h,c,[[-.05,0,.118,.086],[.08,.012,.116,.08],[.17,.03,.118,.06],[.25,.036,.108,.052],[.31,.026,.086,.042],[.38,.016,.07,.031],[.46,.013,.062,.027],[.52,.014,.063,.027],[.56,.011,.047,.022],[.575,.008,.012,.008]])
    B(h,'#d3ab88',0,-.012,.345,.056,.011,.2,round);B(h,'#c99d80',0,-.022,.2,.082,.02,.06,round)
    for(const s of [-1,1]){
@@ -10593,26 +10594,27 @@ function siameseCrocodileActor(x,y,z,a){
      L(h,dk,[s*.058,.095,.215],[s*.07,.076,.14],.0135,cone);B(h,dk,s*.052,.1,.24,.012,.009,.032,round)
      B(h,dk,s*.018,.04,.535,.012,.0085,.015,round);for(let i=0;i<4;i++)B(h,dk,s*(.02+.006*(i%2)),.062-.0105*i,.33+.047*i,.012,.005,.014,round)
      for(let i=0;i<11;i++){const Z=.235+.03*i,X=s*(Z<.3?.084:Z<.4?.071-.1*(Z-.3):.06),n=i===7||i===9?.026:.016+.004*(i%2);L(h,'#ece4cb',[X,-.006,Z],[X*1.02,-.006-n,Z+.002],.0052,cone)}}})
- u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])B(h,'#5f5f4c',s*.083,.087,.254,.0152)})
+ u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])dwarf?B(h,side,s*.079,.103,.165,.0215):B(h,'#5f5f4c',s*.083,.087,.254,.0152)})
  u.lids.visible=false
+ const zk=dwarf?.66:1,xk=dwarf?1.16:1,fit=rows=>rows.map(([z,y,w,d])=>[z*zk,y,w*xk,d])
  u.jaw=limb(u.head,0,-.026,.17,j=>{
-   stockProfile(j,pale,[[-.02,-.012,.096,.034],[.08,-.014,.09,.029],[.16,-.013,.066,.022],[.27,-.012,.054,.018],[.345,-.012,.053,.018],[.38,-.01,.034,.013],[.39,-.008,.008,.004]])
-   stockProfile(j,side,[[0,-.007,.1,.018],[.08,-.008,.094,.017],[.16,-.007,.07,.014],[.27,-.007,.057,.012],[.345,-.007,.0555,.012],[.38,-.007,.034,.008]])
+   stockProfile(j,pale,fit([[-.02,-.012,.096,.034],[.08,-.014,.09,.029],[.16,-.013,.066,.022],[.27,-.012,.054,.018],[.345,-.012,.053,.018],[.38,-.01,.034,.013],[.39,-.008,.008,.004]]))
+   stockProfile(j,side,fit([[0,-.007,.1,.018],[.08,-.008,.094,.017],[.16,-.007,.07,.014],[.27,-.007,.057,.012],[.345,-.007,.0555,.012],[.38,-.007,.034,.008]]))
    // Pale mouth lining, the flat tongue, and the flap that shuts the throat off from water.
-   B(j,'#d6b08e',0,.004,.17,.052,.01,.19,round);B(j,'#dcae93',0,.011,.13,.04,.01,.13,round);B(j,'#cf9f86',0,.02,.015,.066,.034,.018,round)
-   for(const s of [-1,1])for(let i=0;i<10;i++){const Z=.07+.031*i,X=s*(Z<.13?.08:Z<.2?.066:.05);L(j,'#ece4cb',[X,.002,Z],[X*1.02,i===7?.027:.017,Z],.005,cone)}})
+   B(j,'#d6b08e',0,.004,.17*zk,.052,.01,.19*zk,round);B(j,'#dcae93',0,.011,.13*zk,.04,.01,.13*zk,round);B(j,'#cf9f86',0,.02,.015,.066,.034,.018,round)
+   for(const s of [-1,1])for(let i=0;i<10;i++){const Z=.07+.031*i,X=s*(Z<.13?.08:Z<.2?.066:.05)*(dwarf?1.08:1);L(j,'#ece4cb',[X,.002,Z*zk],[X*1.02,i===7?.027:.017,Z*zk],.005,cone)}})
  let par=g,at=[0,.1,-.6];u.tail=[]
  for(let k=0;k<5;k++){const [len,w0,d0]=SIAMESE_TAIL[k],[,w1,d1]=SIAMESE_TAIL[k+1],drop=k?d0-d1:.1-d1
    const seg=limb(par,...at,p=>{const n=k<4?3:2,row=(q,grow=1,dy=0)=>[-len*q,-drop*q+dy,(w0+(w1-w0)*q)*grow,(d0+(d1-d0)*q)*grow]
-     for(let i=0;i<n;i++){const q0=i/n,q1=(i+1)/n,band=(k*3+i)%2;stockProfile(p,band?dk:side,[row(Math.min(1,q1+.02)),row(q0)]);stockProfile(p,band?'#6b674f':pale,[row(Math.min(1,q1+.02),.9,-.012*(1-k/6)),row(q0,.9,-.012*(1-k/6))])}
+     for(let i=0;i<n;i++){const q0=i/n,q1=(i+1)/n,band=(k*3+i)%2;stockProfile(p,band?dk:side,[row(Math.min(1,q1+.02)),row(q0)]);stockProfile(p,band?band2:pale,[row(Math.min(1,q1+.02),.9,-.012*(1-k/6)),row(q0,.9,-.012*(1-k/6))])}
      // A double crest that joins into one tall row towards the tip.
-     for(let i=0;i<4;i++){const q=(i+.4)/4,w=w0+(w1-w0)*q,d=d0+(d1-d0)*q,tall=.026+.012*Math.min(2,k)*(k<4?1:.6);for(const s of k<3?[-1,1]:[0]){const X=s*w*(k<2?.62:.38),Y=-drop*q+d*(k<2?.76:.9);L(p,i%2?dk:'#55564a',[X,Y-.012,-len*q],[X*1.25,Y+tall,-len*q-.022],.0165,cone)}}})
+     for(let i=0;i<4;i++){const q=(i+.4)/4,w=w0+(w1-w0)*q,d=d0+(d1-d0)*q,tall=.026+.012*Math.min(2,k)*(k<4?1:.6);for(const s of k<3?[-1,1]:[0]){const X=s*w*(k<2?.62:.38),Y=-drop*q+d*(k<2?.76:.9);L(p,i%2?dk:crest,[X,Y-.012,-len*q],[X*1.25,Y+tall,-len*q-.022],.0165,cone)}}})
    u.tail.push(seg);par=seg;at=[0,-drop,-len]}
  u.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*(d>0?.135:.13),.1,d>0?.33:-.43,p=>{
    const f=d>0,el=[s*.105,.012,f?-.06:.075],an=[s*.18,-.078,f?.012:-.035],r=f?.036:.046
    L(p,c,[-s*.03,.005,0],el,r);B(p,c,...el,r*.86,r*.86,r*.86,round);L(p,side,el,an,r*.72);B(p,dk,...an,.03,.02,.033,round)
    const n=f?5:4;for(let i=0;i<n;i++){const t=(f?-.2:-.1)+(i/(n-1))*1.35,len=f?.052:.066,E=[an[0]+s*Math.sin(t)*len,-.0935,an[2]+Math.cos(t)*len];L(p,dk,[an[0],-.084,an[2]],E,.0085);L(p,'#23221d',E,[E[0]+s*Math.sin(t)*.017,-.097,E[2]+Math.cos(t)*.017],.0052,cone)}
-   if(!f)B(p,'#565643',an[0]+s*.024,-.091,an[2]+.03,.032,.004,.036,round)}))
+   if(!f)B(p,dwarf?c:'#565643',an[0]+s*.024,-.091,an[2]+.03,.032,.004,.036,round)}))
  // Height of the shoulders over the ground sets how far each leg is straightened, so the feet stay down.
  u.pose=(rise,wet,phase,go,scull)=>{const R=.206,base=Math.asin(.1/R),reach=Math.asin(Math.min(.93,(.1+rise)/R))-base
    u.legs.forEach((l,i)=>{const s=i%2?1:-1,q=((phase+(i===0||i===3?0:.5))%1+1)%1,air=q>.5,A=.43*go,swing=air?-Math.cos((q-.5)*2*Math.PI)*A:A*(1-4*q),up=air?Math.sin((q-.5)*2*Math.PI)*go*.3:0
@@ -10694,6 +10696,99 @@ function siameseYard(){
  siameseCrocodile()
 }
 AREA_HOOKS.push([84,322,siameseYard])
+// The West African dwarf crocodile in a small log-filled swamp below the West African Forest footbridges. It lies stretched out
+// along a low limb with its feet hanging either side, slips off into dark water, floats with only its eyes and nostrils
+// showing, sometimes sinks out of sight, and climbs back up the submerged end of the limb.
+// Sources and guesses are in habitats/dwarf-crocodile.md.
+const DWARF_SCALE=.53,DWARF_WATER=72,DWARF_POOL=[-29.4,-31.3,2.05,1.3],DWARF_LIMB=[-29.4,-31.85,1.35,.17]
+function dwarfCrocodileHead(h,dk,c,side){
+ // Short, deep and blunt, with a steep brow, big dark eyes and a turned-up nose.
+ stockProfile(h,c,[[-.05,.005,.125,.1],[.06,.018,.128,.1],[.13,.034,.122,.082],[.19,.032,.11,.064],[.25,.016,.092,.045],[.32,.01,.081,.038],[.38,.016,.076,.038],[.415,.014,.054,.03],[.43,.009,.026,.017],[.437,.008,.003,.002]])
+ B(h,'#a98a6d',0,-.016,.2,.06,.01,.13,round)
+ for(const s of [-1,1]){
+   B(h,side,s*.1,-.004,.14,.022,.028,.08,round);B(h,side,s*.07,.0,.31,.014,.018,.09,round)
+   B(h,c,s*.062,.098,.158,.032,.034,.046,round);B(h,'#33210f',s*.078,.103,.165,.0195);B(h,'#0b0907',s*.0925,.104,.169,.0075,.0135,.0075,round);B(h,'#d8d2c0',s*.0965,.111,.172,.0028)
+   B(h,dk,s*.052,.122,.15,.017,.011,.044,round);L(h,dk,[s*.066,.112,.12],[s*.085,.07,.02],.017,cone)
+   B(h,dk,s*.022,.05,.392,.016,.011,.02,round)
+   for(let i=0;i<4;i++)B(h,dk,s*(.022+.007*(i%2)),.08-.0125*i,.225+.036*i,.013,.006,.014,round)
+   for(let i=0;i<9;i++){const Z=.175+.026*i,X=s*(Z<.24?.1:Z<.31?.086:.073),n=i===6||i===3?.024:.015;L(h,'#e4dcc3',[X,-.008,Z],[X*1.02,-.008-n,Z+.002],.005,cone)}
+   // Fine yellowish flecks on the snout and cheeks.
+   for(let i=0;i<16;i++){const Z=.03+.37*((i*7%16)/16),W=Z<.15?.124:Z<.25?.1:.079,f=.35+.55*((i*5%16)/16);B(h,'#7d6b45',s*W*Math.cos(f*.9)*1.0,.012+(Z<.18?.085:.036)*Math.sin(f*.9),Z,.0055,.0045,.0065,round)}}
+ // The big plates on the nape.
+ for(const [X,Z] of [[.034,-.045],[.088,-.05],[.034,-.09]])for(const s of [-1,1])B(h,dk,s*X,.097-.014*(X>.05),Z,.026,.022,.03,round)
+}
+function dwarfCrocodileActor(x,y,z,a){const g=siameseCrocodileActor(x,y,z,a,true);g.scale.setScalar(DWARF_SCALE);g.userData.species='West African dwarf crocodile';return g}
+function dwarfCrocodileGround(x,z){const [cx,cz,rx,rz]=DWARF_POOL,q=1-Math.hypot((x-cx)/rx,(z-cz)/rz),w=DWARF_WATER,sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ return Math.max(H(x,z)+.07,q<0?w+.07*sm(-q/.16)+.01*Math.sin(x*5)*Math.sin(z*4)*Math.min(1,-q*8):w-.38*sm(q/.42))}
+// The top of the limb, which sags into the water at both ends.
+function dwarfCrocodileLimb(x,z){const [cx,cz,half,r]=DWARF_LIMB,k=(x-cx)/half,d=Math.abs(z-cz);return Math.abs(k)>1.1||d>=r?-99:DWARF_WATER+.2-.36*k*k-(r-Math.sqrt(r*r-d*d))}
+// Along the limb heading west, round to the other side of the pool, and back to the sunken end.
+const DWARF_TRACK=(()=>{const [cx,cz]=DWARF_LIMB,l=.95,r=.62,A=Math.PI*r,len=4*l+2*A
+ return {len,spot(s){s=((s+l)%len+len)%len
+   if(s<2*l)return [cx+l-s,cz];s-=2*l;if(s<A){const t=s/r;return [cx-l-r*Math.sin(t),cz+r-r*Math.cos(t)]}
+   s-=A;if(s<2*l)return [cx-l+s,cz+2*r];const t=(s-2*l)/r;return [cx+l+r*Math.sin(t),cz+r+r*Math.cos(t)]}}})()
+function dwarfCrocodile(){
+ const w=DWARF_WATER,K=DWARF_TRACK,L0=K.len,M=DWARF_SCALE,rnd=(a,b)=>a+Math.random()*(b-a),[sx,sz]=K.spot(0)
+ return actor(()=>dwarfCrocodileActor(sx,dwarfCrocodileLimb(sx,sz),sz,-Math.PI/2),g=>{const u=g.userData,p=g.position
+   let s=rnd(-.08,.12),goal=null,v=0,mode='limb',left=rnd(70,170),rise=0,phase=0,blink=rnd(4,9),shut=0,wet=0,drape=1,look=0,lt=0,ln=4,deep=0,dive=0,dt0=rnd(15,35)
+   const hgt=s=>{const [x,z]=K.spot(s);return Math.max(dwarfCrocodileGround(x,z),dwarfCrocodileLimb(x,z),w-.094-.165*deep)}
+   return (A,t,dt)=>{const h=habitatClock().hour,day=h>=7&&h<18,e=k=>Math.min(1,dt*k);left-=dt
+     // By day mostly on the limb, with spells in the water; at night in the water.
+     if(goal===null&&left<=0){if(mode==='limb'){mode='swim';goal=(Math.floor(s/L0+.5)+.5)*L0+rnd(-.35,.35);dt0=rnd(12,30)}
+       else if(day&&Math.random()<.75){mode='limb';goal=Math.ceil(s/L0)*L0+rnd(-.08,.12);dive=0}else left=rnd(25,60)}
+     const room=goal===null?0:goal-s,go=goal!==null&&deep<.05,top=.075+.065*wet
+     v+=((go?Math.min(top,.02+room*.6):0)-v)*e(1.6);s+=v*dt
+     if(goal!==null&&goal-s<.008){goal=null;left=mode==='limb'?rnd(130,260):rnd(50,110)}
+     // Now and then it lets itself sink to the bottom, then drifts up again.
+     if(goal===null&&mode==='swim'&&(dt0-=dt)<=0){dive=dive?0:1;dt0=dive?rnd(12,28):rnd(25,60)}
+     deep+=Math.max(-dt*.16,Math.min(dt*.2,(dive&&goal===null?1:0)-deep))
+     const [x,z]=K.spot(s),near=Math.max(dwarfCrocodileGround(x,z),dwarfCrocodileLimb(x,z)),limb=dwarfCrocodileLimb(x,z)>w-.1
+     wet+=(Math.max(0,Math.min(1,(w-near)/.09))-wet)*e(3);drape+=((limb?1:0)-drape)*e(2.2)
+     rise+=((goal!==null&&go?.03*(1-wet):0)-rise)*e(2.2)
+     const f=K.spot(s+.24),b=K.spot(s-.29),yf=hgt(s+.24),yb=hgt(s-.29),yaw=Math.atan2(f[0]-b[0],f[1]-b[1]),pit=-Math.atan2(yf-yb,.53)-.11*wet*(1-deep),bobs=wet*(1-deep)*.004*Math.sin(t*.9)
+     let Y0=-99;for(const k of [-.29,-.16,-.05,.05,.16,.24])Y0=Math.max(Y0,hgt(s+k)-k*(yf-yb)/.53)
+     p.set(x,Y0+rise*(1-wet)+bobs-.024*wet*(1-deep),z);g.rotation.set(pit,yaw,0)
+     phase+=v*dt/.18;const scull=Math.sin(t*2.1),swim=wet*Math.min(1,v/.12);u.pose(rise/M,wet,phase,Math.min(1,v/.05),scull*swim)
+     u.legs.forEach((l,i)=>{const q=i%2?1:-1;l.rotation.z-=q*drape*(1-wet)*(.62+.12*Math.sin(i*2.1))})
+     u.body.scale.set(1+.008*Math.sin(t*.8),1,1)
+     // Each joint of the tail follows the line the body has already taken.
+     let Y=yaw,P=pit,a=K.spot(s-.6*M),back=.6*M,hq=p.y+back*Math.sin(pit)
+     u.tail.forEach((l,k)=>{const n=SIAMESE_TAIL[k][0]*M;back+=n;const c=K.spot(s-back),hc=hgt(s-back)-.05*wet*(1-deep)*(k+1)/5*Math.max(0,Math.min(1,(w-.02-dwarfCrocodileLimb(...c))/.1)),wy=Math.atan2(a[0]-c[0],a[1]-c[1])+swim*(.05+.055*k)*Math.sin(t*2.1-k*.8)+(1-wet)*drape*.05*k*Math.sin(t*.13+k*.5),wp=-Math.atan2(hq-hc,n)
+       l.rotation.set(wp-P,wrapA(wy-Y),0,'YXZ');Y=wy;P=wp;a=c;hq=hc})
+     const n1=K.spot(s+.26),n2=K.spot(s+.5),hy=Math.atan2(n2[0]-n1[0],n2[1]-n1[1]),hp=-Math.atan2(hgt(s+.5)-hgt(s+.26),.24)
+     // It turns its head slowly, now and then, mostly towards the walkway on its left.
+     if((ln-=dt)<=0){ln=rnd(10,28);lt=goal===null?rnd(-.12,.42):0}
+     look+=((goal===null?lt:0)-look)*e(.7);u.head.rotation.y=wrapA(hy-yaw)*(.35+.5*Math.min(1,v/.06))+look
+     u.pit=Math.max(-.4,Math.min(.4,hp-pit))*(1-.6*wet)+.11*wet*(1-deep);u.gape(0)
+     if((blink-=dt)<=0){shut=goal===null&&mode==='limb'&&Math.random()<.4?rnd(3,12):.25;blink=shut+rnd(5,14)}shut-=dt;u.lids.visible=shut>0
+     u.mode=mode;u.wet=wet;u.goal=goal;u.v=v;u.deep=deep;u.drape=drape}})}
+function dwarfCrocodileSwamp(){
+ const w=DWARF_WATER,[cx,cz,rx,rz]=DWARF_POOL,[lx,lz,half,lr]=DWARF_LIMB,stone=new T.IcosahedronGeometry(1,1)
+ // Mud bed and rim in one piece, laid over the ground.
+ const P=[],ix=[],n=72,m=20;for(let i=0;i<n;i++)for(let j=0;j<=m;j++){const t=i/n*2*Math.PI,q=j/m*1.24,x=cx+rx*q*Math.cos(t),z=cz+rz*q*Math.sin(t);P.push(x,dwarfCrocodileGround(x,z)+(j===m?-.03:0),z);if(j<m){const a=i*(m+1)+j,b=(i+1)%n*(m+1)+j;ix.push(a,b,a+1,b,b+1,a+1)}}
+ const bed=new T.BufferGeometry();bed.setAttribute('position',new T.Float32BufferAttribute(P,3));bed.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap((q,i)=>i%3?[]:[q,P[i+2]]),2));bed.setIndex(ix);bed.computeVertexNormals();add(scene,bed,'#5b5343',0,0,0,1,1,1)
+ const oval=[];for(let i=0;i<48;i++){const t=i/48*2*Math.PI;oval.push(new T.Vector2(cx+rx*1.05*Math.cos(t),-(cz+rz*1.05*Math.sin(t))))}
+ const pool=new T.ShapeGeometry(new T.Shape(oval));pool.rotateX(-Math.PI/2)
+ if(cpu)add(scene,pool,'#2f3423',0,w,0,1,1,1)
+ else{const q=new T.Mesh(pool,new T.MeshLambertMaterial({color:'#2f3522',transparent:true,opacity:.8,depthWrite:false}));q.position.y=w;q.receiveShadow=true;scene.add(q)}
+ // Boulders hold the rim up where the ground falls away under the bridges.
+ for(let i=0;i<24;i++){const t=i/24*2*Math.PI,x=cx+rx*1.23*Math.cos(t),z=cz+rz*1.27*Math.sin(t),lo=H(x,z)-.15,hi=w+.1+.07*Math.sin(i*2.3);if(lo>w-.12)continue;B(scene,['#6f675a','#7d7466','#625b4f'][i%3],x,(lo+hi)/2,z,.34,(hi-lo)/2+.05,.27,stone).rotation.y=i*1.3}
+ // The limb: a bent trunk with bark ridges and moss, both ends under water. A second log lies half sunk behind it.
+ const top=k=>w+.2-.36*k*k,at=k=>[lx+k*half,top(k)-lr*(1-.12*k*k),lz];for(let i=0;i<10;i++){const a=-1.1+.22*i,b=a+.22,A=at(a),C=at(b);A[0]-=.012;C[0]+=.012;L(scene,i%2?'#635847':'#685d4b',A,C,lr*(1-.1*((a+b)/2)**2))
+   for(let q=0;q<9;q++){const R=lr*.985,g0=-1.75+.44*q+.07*Math.sin(i*1.9+q*2.6),g1=-1.75+.44*q+.07*Math.sin(i*1.9+1.9+q*2.6);if((i*3+q*5)%7<2)continue;L(scene,q%2?'#4d4437':'#776b57',[A[0],A[1]+Math.cos(g0)*R,lz+Math.sin(g0)*R],[C[0],C[1]+Math.cos(g1)*R,lz+Math.sin(g1)*R],.0065)}
+   if(i%3!==1)B(scene,'#57693a',(A[0]+C[0])/2,(A[1]+C[1])/2+lr*.3,lz-lr*.86,.1,.05,.03,round)}
+ L(scene,'#5f5444',[lx+.75,top(.55)-.1,lz-.05],[lx+.95,w+.42,lz-.42],.045);L(scene,'#5f5444',[lx+.95,w+.42,lz-.42],[lx+.9,w+.62,lz-.5],.028)
+ L(scene,'#564c3d',[cx-1.55,w-.12,cz+.98],[cx-.55,w+.0,cz+1.17],.1);L(scene,'#625745',[cx+1.05,w+.03,cz+.95],[cx+1.75,w+.12,cz+.3],.085)
+ // Duckweed and a few fallen leaves, clear of the lane the crocodile swims.
+ const leaf=new T.CircleGeometry(1,6).rotateX(-Math.PI/2),lane=[];for(let i=0;i<60;i++)lane.push(DWARF_TRACK.spot(DWARF_TRACK.len*i/60))
+ for(let i=0;i<230;i++){const t=i*2.39996,q=.99*Math.sqrt((i+.5)/230),x=cx+rx*q*Math.cos(t)+.05*Math.sin(i*3.1),z=cz+rz*q*Math.sin(t)+.05*Math.sin(i*4.7);if(lane.some(([a,b])=>Math.hypot(a-x,b-z)<.2)||Math.sin(x*2.3+1)+Math.sin(z*3.1)<-.3||dwarfCrocodileGround(x,z)>w-.02)continue
+   const big=i%29===4,r=big?.06:.014+.008*(i%4);B(scene,big?['#a8752f','#8a9440'][i%2]:['#6f8f35','#83a03f','#5d7d30'][i%3],x,w+.004+.0006*(i%5),z,r,1,r*(big?.55:.9),leaf).rotation.y=i}
+ // Arching broad leaves on the bank behind the water, below the rail.
+ for(const [x,z,q] of [[-27.35,-32.05,1],[-26.95,-31.2,.85],[-28.6,-32.75,.75]]){const y=dwarfCrocodileGround(x,z);for(let k=0;k<9;k++){const a=k*2.4,r=.32+.2*((k*5%9)/9),hh=.42+.34*((k*7%9)/9),X=x+r*q*Math.cos(a),Z=z+r*q*Math.sin(a);L(scene,'#4c6b35',[x,y-.03,z],[X,y+hh*q,Z],.011)
+   B(scene,['#3f7a38','#4f8a3f','#356b33'][k%3],X+.12*q*Math.cos(a),y+hh*q-.01,Z+.12*q*Math.sin(a),.2*q,.012,.085*q,round).rotation.set(0,-a,-.35)}}
+ dwarfCrocodile()
+}
+AREA_HOOKS.push([-29,-31,dwarfCrocodileSwamp])
 // The African crested porcupine by the Animals in Action court. It snuffles about a small pen and gnaws a corn cob. Now and
 // then, more readily with a visitor close by, it stops and puts up its crest, back quills and "skirt", stamps, and rattles its tail.
 // Sources and guesses are in habitats/crested-porcupine.md.

@@ -1,4 +1,13 @@
 // Measure actual baked vertices in metres, with the same pivots the walk uses.
+// The long simulations run as separate processes side by side. ZOO_PART=main, zebra or peccary runs one alone.
+const PARTS=['main','zebra','peccary'],PART=process.env.ZOO_PART,part=p=>PART===p
+if(!PART){
+ const {spawn}=require('node:child_process')
+ for(const p of PARTS){let out='';const c=spawn(process.execPath,[__filename],{env:{...process.env,ZOO_PART:p}});c.stdout.on('data',d=>out+=d);c.stderr.on('data',d=>out+=d)
+   c.on('close',(code,signal)=>{process.stdout.write(out);if(code!==0){console.log('FAILED part '+p,code,signal||'');process.exitCode=1}})}
+ return
+}
+if(!PARTS.includes(PART))throw Error('Unknown ZOO_PART '+PART)
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const read=f=>fs.readFileSync(path.join(__dirname,'../wild-walk',f+'.js'),'utf8')
@@ -12,7 +21,7 @@ ${walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal('))}
 ${read('life')}
 ${areas.slice(areas.indexOf('const tamarinTailPath='),areas.indexOf('// Parker Aviary ('))}
 `,context)
-vm.runInContext(`
+if(part('main'))vm.runInContext(`
 function measure(label,g,ground=true){
  bake(g)
  const box=new T.Box3().setFromObject(g,true),size=box.getSize(new V())
@@ -218,9 +227,11 @@ check(measure('standing',gorilla).height,1.50,1.76)
 context.map=require('../wild-walk/map.json')
 vm.runInContext(`
 const EarthMotion={wall(){},addPackSolid(){}},trailSolids=[]
+${walk.slice(walk.indexOf('function inside('),walk.indexOf('// Reject distant segments'))}
+`,context)
+if(part('main'))vm.runInContext(`
 ${areas.slice(areas.indexOf('function koalaCenter('),areas.indexOf('function koala('))}
 ${areas.match(/const GORILLA_YARD=.*/)[0]}
-${walk.slice(walk.indexOf('function inside('),walk.indexOf('// Reject distant segments'))}
 for(const [x,z] of [...gorillaStarts,...gorillaBrowse])assert.ok(insideBy(x,z,GORILLA_YARD,1),'outside gorilla bank '+x+' '+z)
 const prior=new Set(ACTORS)
 const koalaStart=koalaLife,perches=new Map()
@@ -315,7 +326,7 @@ vm.runInContext('globalThis.REAL_YARD=[inside,insideBy]',context)
 const seedRandom=n=>vm.runInContext(`{let k=${n};Math.random=()=>((k=k*16807%2147483647)/2147483647)}`,context)
 seedRandom(+process.env.ZOO_SEED||2718)
 // Geladas graze sitting down on their lawn and shuffle along without standing up. They never walk through each other.
-vm.runInContext(`{
+if(part('main'))vm.runInContext(`{
  for(const a of [...ACTORS])ACTORS.delete(a)
  trunkGap=()=>9;inside=(x,z)=>Math.hypot(x,z)<12;insideBy=inside;lifeCam=null
  const lawn=[0,0,4.6,2.9],yard=[[-12,-12],[12,-12],[12,12],[-12,12],[-12,-12]]
@@ -344,7 +355,7 @@ vm.runInContext(`{
 }`,context)
 seedRandom(+process.env.ZOO_SEED||2718)
 // Snow leopards go round the boulders, spring onto the big one and leap about 6 m down from it, over and over.
-vm.runInContext(`{
+if(part('main'))vm.runInContext(`{
  for(const a of [...ACTORS])ACTORS.delete(a)
  inside=(x,z)=>Math.abs(x)<13&&Math.abs(z)<5;insideBy=(x,z,p,m)=>Math.abs(x)<13-m&&Math.abs(z)<5-m;globalThis.nearest=()=>({d:3})
  const yard=[[-13,-5],[13,-5],[13,5],[-13,5],[-13,-5]],rocks=[[0,.4,2.26],[-8,-2,1.2]]
@@ -364,9 +375,9 @@ vm.runInContext(`{
 }`,context)
 seedRandom(+process.env.ZOO_SEED||2718)
 // Zebras rest in pairs, head to tail, each with its chin just over the other's back.
-vm.runInContext(`{
+if(part('zebra'))vm.runInContext(`{
  for(const a of [...ACTORS])ACTORS.delete(a)
- inside=(x,z)=>Math.abs(x)<12&&Math.abs(z)<12;insideBy=inside;trunkGap=()=>9;stir=()=>{}
+ inside=(x,z)=>Math.abs(x)<12&&Math.abs(z)<12;insideBy=inside;trunkGap=()=>9;stir=()=>{};globalThis.nearest=()=>({d:3})
  plainsHerd([[-12,-12],[12,-12],[12,12],[-12,12],[-12,-12]],[['zebra',3]],inside,[[0,0,0]])
  const Z=[...ACTORS].filter(a=>a.g.scale.x===1);assert.equal(Z.length,3)
  const last=Z.map(a=>a.g.position.clone()),head=new V(),chin=[],was=[0,0,0];let rests=0,on=0,rolls=0,overs=0,deep=9,float=-9,skyward=9
@@ -392,7 +403,7 @@ vm.runInContext(`{
 }`,context)
 // Peccaries hop, bound round in a circle and settle. They stay in the yard, clear of each other and off the ground only in hops.
 seedRandom(+process.env.ZOO_SEED||2718)
-vm.runInContext('{'+(()=>{
+if(part('peccary'))vm.runInContext('{'+(()=>{
  ;[inside,insideBy]=REAL_YARD;trunkGap=()=>9
  if(insideBy(.5,8,[[0,0],[14,0],[14,16],[0,16],[0,0]],1)||!insideBy(1.5,8,[[0,0],[14,0],[14,16],[0,16],[0,0]],1))throw Error('fence margin not tested')
  habitatClock=()=>({hour:9,month:11,second:1}) // Midday naps are in zoo-peccary.

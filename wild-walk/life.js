@@ -14763,3 +14763,89 @@ function giantSalamander(){
  giantSalamander.actor.far=20
 }
 AREA_HOOKS.push([192,466,giantSalamander])
+// Aykroyd and Belushi, the "Blues Brothers": two blue-eyed black lemurs on what their keeper calls their party rock, at the end of
+// the Madagascar Forest nearest the waterfall. They sit about, scent-mark the rock together and nap on top of each other.
+// Sources and guesses: habitats/blue-eyed-black-lemur.md.
+// Poses in metres from a point on the rock under the chest: hips up and along, body tilt, head tilt, foot x,z, hand x,y,z, tail bends.
+const BLUES={names:['Aykroyd','Belushi'],
+ stand:{b:[.2,-.1,.03,0],f:[.036,-.1],h:[.033,0,.115],tx:[2.3,.35,.1,-.3,-.45,-.4],tz:[0,.03,.03,0,0,0]},
+ sit:{b:[.085,-.06,-1,.02],f:[.05,.045],h:[.046,.125,.1],tx:[1.3,.14,.05,.03,0,0],tz:[.1,.2,.25,.25,.2,.1]},
+ lie:{b:[.078,-.1,.1,.12],f:[.078,-.02],h:[.05,.004,.2],tx:[1.52,.02,0,0,0,0],tz:[.35,.62,.62,.6,.5,.35]},
+ drape:{b:[.08,-.1,-.6,.42],f:[.075,-.02],h:[.088,.1,.2],tx:[1.52,.02,0,0,0,0],tz:[-.3,-.5,-.55,-.5,-.4,-.3]},
+ rub:{b:[.205,-.1,.36,-.12],f:[.045,-.1],h:[.04,.004,.165],tx:[2.5,.35,.1,-.35,-.45,-.4],tz:[0,.05,.05,0,0,0]}}
+function blueLemurActor(x,y,z,a,who=0){
+ const g=group(scene,x,y,z,a),u=g.userData,coal='#27252a',soot='#302e34',ink='#17161a',tinge='#352b27'
+ const body=limb(g,0,0,0,b=>{mammalContour(b,coal,[[-.1,0,0,0],[-.096,0,.024,.026],[-.08,.002,.052,.056],[-.05,.004,.067,.074],[0,.006,.07,.077],[.07,.008,.066,.074],[.13,.012,.061,.07],[.185,.018,.052,.06],[.225,.028,.04,.046],[.245,.034,0,0]],true)
+   mammalContour(b,tinge,[[-.07,-.018,0,0],[-.05,-.022,.034,.05],[.05,-.024,.043,.053],[.14,-.016,.038,.05],[.2,.002,0,0]],true)
+   for(let i=0;i<54;i++){const q=(i%9-4)*.34+.1*Math.sin(i*2.7),v=-.035+Math.floor(i/9)*.034+.009*Math.sin(i*4.1);L(b,[soot,'#1f1d22','#2b292e'][i%3],[Math.sin(q)*.0635,.009+Math.cos(q)*.0705,v+.02],[Math.sin(q)*.0655,.008+Math.cos(q)*.0715,v-.022],.0075,cone)}})
+ const head=limb(body,0,.052,.235,h=>{B(h,coal,0,.004,.018,.041,.04,.046,round);mammalContour(h,ink,[[.035,-.004,.031,.03],[.06,-.009,.022,.021],[.085,-.013,.015,.0145],[.1,-.014,.0095,.0095],[.105,-.014,0,0]],true);B(h,'#0b0a0b',0,-.0095,.1025,.0078,.0062,.0055,round)
+   for(const s of [-1,1]){B(h,soot,s*.038,.024,-.004,.012,.017,.008,round);B(h,'#3b3336',s*.0395,.024,.001,.0075,.011,.005,round);for(let i=0;i<4;i++)L(h,soot,[s*.034,.012-i*.013,.012],[s*(.041-.003*i),.004-i*.013,-.02],.0125,cone)}
+   // The crest of hair on a male's forehead.
+   B(h,coal,0,.036,.014,.024,.017,.026,round);for(let i=0;i<9;i++){const s=(i-4)/4;L(h,i%2?soot:coal,[s*.019,.034-.004*s*s,.032],[s*.022,.0575-.009*s*s,.012+.004*(i%2)],.0098,cone)}})
+ const eyes=[-1,1].map(s=>limb(head,s*.0225,.0115,.0535,p=>{B(p,'#0c0c0e',0,0,-.0012,.0112,.0108,.0062,round);B(p,'#4ea3d6',s*.001,0,.0006,.0088,.0086,.0058,round);B(p,'#08090c',s*.0018,0,.0048,.0044,.005,.0022,round);B(p,'#f2fbff',s*.0018-.0022,.003,.0066,.0011,.0011,.0007,round)}))
+ const LEN=[[.107,.118],[.138,.148]],legs=[];for(const f of [0,1])for(const s of [-1,1]){const [A,Bn]=LEN[f]
+   legs.push({f,s,A,Bn,up:limb(g,0,0,0,p=>{L(p,coal,[0,-.008,0],[0,A*.6,0],f?.039:.027);B(p,coal,0,A*.22,0,f?.04:.028,A*.42,f?.046:.03,round);L(p,coal,[0,A*.55,0],[0,A,0],f?.025:.019)}),lo:limb(g,0,0,0,p=>{L(p,soot,[0,0,0],[0,Bn*.6,0],f?.0205:.016);L(p,ink,[0,Bn*.5,0],[0,Bn,0],.0125)}),foot:limb(g,0,0,0,p=>{B(p,ink,0,.004,.004,.0145,.0085,.021,round);for(const q of [-1,0,1,2])L(p,ink,[q*.0065-.003,.003,.016],[q*.0098-.005,-.001,.038],.0046)})})}
+ const tail=[];for(let i=0;i<6;i++)tail.push(limb(i?tail[i-1]:g,0,i?-.095:0,0,p=>{const r=[.021,.026,.03,.032,.031,.027][i];L(p,coal,[0,.006,0],[0,-.099,0],r*.92);B(p,i%2?coal:soot,0,-.048,0,r,.074,r,round);B(p,coal,0,-.095,0,r*.95,i===5?r*1.5:r*.95,r*.95,round)}))
+ const up=new V(0,1,0),hp=new V(),ft=new V(),kn=new V(),side=new V(),dir=new V(),mix=(p,q,k)=>p+(q-p)*k
+ // o: a and b are pose names, k 0-1 between them; gait and go drive the walk; rub 0-1 slides the wrists; doze 0-1 shuts the eyes.
+ u.pose=o=>{const {a:from='sit',b:to='sit',k=0,t=0,gait=0,go=0,rub=0,look=0,nod=0,doze=0,seed=0}=o,P=BLUES[from],R0=BLUES[to],m=(n,i)=>mix(P[n][i],R0[n][i],k),arc=from===to?0:Math.sin(Math.PI*k),breath=Math.sin(t*(1.9-.6*doze)+seed),sway=rub*Math.sin(t*3.4+seed)
+   const hy=m('b',0)+.0015*breath+.006*go*Math.sin(gait*tau*2)+.02*arc,hz=m('b',1),pitch=m('b',2)+.05*rub*Math.sin(t*1.7+seed),c=Math.cos(pitch),s=Math.sin(pitch)
+   body.position.set(.012*sway,hy,hz);body.rotation.set(pitch,.12*sway,0,'YXZ');body.scale.set(1+.008*breath,1+.014*breath,1);head.rotation.set(-pitch+m('b',3)+nod-.1*rub*Math.sin(t*1.7+seed),look-.18*sway,.12*sway,'YXZ')
+   for(const e of eyes)e.scale.z=mix(1,-.35,Math.max(0,Math.min(1,doze)))
+   legs.forEach((l,i)=>{const {f,s:q,A,Bn}=l;hp.set(q*(f?.04:.036)+(f?0:.03*sway),f?hy-.014:hy-.008-.18*s,f?hz:hz+.18*c)
+     const p=((gait+[0,.5,.5,0][i])%1+1)%1,stand=p<.6,off=(stand?.0675-.135*p/.6:-.0675+.135*(p-.6)/.4)*go,lift=stand?0:.035*Math.sin((p-.6)/.4*Math.PI)*go
+     if(f)ft.set(q*m('f',0),.011+lift+.02*arc,m('f',1)+off);else ft.set(q*m('h',0)+.048*sway,m('h',1)+.011+lift+.045*arc,m('h',2)+off+.018*rub*Math.cos(t*3.4+seed+q))
+     if(f)side.set(q*.5,.35,1);else side.set(q*.4,-.1,-.8);katydidKnee(hp,ft,A,Bn,side,kn);l.up.position.copy(hp);l.up.quaternion.setFromUnitVectors(up,dir.copy(kn).sub(hp).normalize());l.lo.position.copy(kn);l.lo.quaternion.setFromUnitVectors(up,dir.copy(ft).sub(kn).normalize());l.stretch=ft.distanceTo(kn)/Bn;l.lo.scale.y=Math.max(1,l.stretch)
+     l.foot.position.copy(ft);l.foot.rotation.set(!f?m('h',1)*3:0,q*.12,0,'YXZ')})
+   tail[0].position.set(0,hy+.075*s+.012*c,hz-.075*c+.012*s);tail.forEach((e,i)=>{e.rotation.x=m('tx',i)+.035*(1-doze)*Math.sin(t*1.1+seed-i*.5)*(i?1:.4);e.rotation.z=m('tz',i)+(.03+.08*rub)*(1-doze)*Math.sin(t*(.8+rub)+seed*2-i*.5)*(i?1:.3)})
+   Object.assign(u,{hy,hz,pitch})}
+ u.pose({});Object.assign(u,{species:'blue-eyed black lemur',who:BLUES.names[who],limbs:legs,head,eyes,tailSegments:tail});return g}
+// The rock's place: beside the path at the waterfall end, clear of trunks and of the ruffed lemurs' bough.
+function partyRockPlace(spots){
+ const trunks=[...spots.map(([x,z])=>[x,z,.2]),...data.trees.filter(([x,z])=>x>-88&&x<-50&&z>-28&&z<14).map(([x,z])=>[x,z,.45])],R0=ruffedLemurs.at,bough=R0?[0,.25,.5,.75,1].map(k=>[R0.A[0]+(R0.E[0]-R0.A[0])*k,R0.A[1]+(R0.E[1]-R0.A[1])*k]):[];let best=null
+ for(let x=-76;x<=-58;x+=.5)for(let z=-18;z<=2;z+=.5){const n=nearest(x,z);if(!n?.s)continue;const e=n.d-n.s.width/2;if(e<1.75||e>4)continue
+   const gap=Math.min(...trunks.map(([u,v,r])=>Math.hypot(u-x,v-z)-r)),dx=n.X-x,dz=n.Z-z,l=Math.hypot(dx,dz);if(gap<1.35||bough.some(([u,v])=>Math.hypot(u-x,v-z)<2.6))continue
+   let see=9;for(const [u,v,r] of trunks){const k=Math.max(0,Math.min(1,((u-x)*dx+(v-z)*dz)/(l*l)));see=Math.min(see,Math.hypot(x+dx*k-u,z+dz*k-v)-r)}if(see<.7)continue
+   let clear=true;for(let q=0;q<12;q++){const m=nearest(x+Math.cos(q*tau/12)*1.35,z+Math.sin(q*tau/12)*1.35);if(m?.s&&m.d-m.s.width/2<.35)clear=false}if(!clear)continue
+   const h=n.Y+.62-H(x,z);if(h<.3||h>3.2)continue;const score=-Math.hypot(x+105,z-8.6)*.35-h*.8-Math.abs(e-2)*.6;if(!best||score>best.score)best={score,x,z,h,e,a:Math.atan2(dx,dz),view:[n.X,n.Y,n.Z],top:n.Y+.62}}
+ return best}
+function partyRock(at){
+ const g=group(scene,at.x,at.top,at.z,at.a),N=40,rows=[[0,0],[.45,0],[.8,0],[.94,-.012],[1.02,-.05],[1.08,-.16],[1.12,-.4],[1.2,-.8],[1.32,-1.5],[1.45,-2.4],[1.55,-3.6]],pos=[],ix=[],wob=q=>1+.07*Math.sin(q*2+.6)+.05*Math.sin(q*3+2)+.025*Math.sin(q*7),floor=Math.min(...Array.from({length:12},(_,i)=>H(at.x+Math.cos(i*tau/12)*1.5,at.z+Math.sin(i*tau/12)*1.5)))-at.top-.3
+ rows.forEach(([k,h],i)=>{for(let j=0;j<=N;j++){const q=j/N*tau,r=k*wob(q)*(1+(i>4?.05*Math.sin(q*5+i*1.7)+.03*Math.sin(q*11+i):0)),y=Math.max(floor,h+(i>5?.05*Math.sin(q*4+i*2.3):0));pos.push(Math.cos(q)*r*1.08,y,Math.sin(q)*r*.72);if(i<rows.length-1&&j<N){const p=i*(N+1)+j,w=p+N+1;ix.push(p,p+1,w,p+1,w+1,w)}}})
+ const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(new Array(pos.length/3*2).fill(0),2));G.setIndex(ix);G.computeVertexNormals();add(g,G,'#a3988a',0,0,0,1,1,1)
+ // Low boulders round its foot.
+ for(let i=0;i<7;i++){const q=i*2.4+.5,X=Math.cos(q)*1.45,Z=Math.sin(q)*1.05,c=Math.cos(at.a),s=Math.sin(at.a),y=H(at.x+X*c+Z*s,at.z-X*s+Z*c)-at.top;B(g,['#8f8578','#a89d8d','#7f766b'][i%3],X,y+.08,Z,.3+.1*Math.sin(i*2),.24+.07*Math.sin(i*3),.26,round).rotation.y=i}
+ yardObstacle(at.x,at.z,1.5)}
+function bluesBrothers(spots){
+ const at=bluesBrothers.at=partyRockPlace(spots);if(!at)return
+ partyRock(at);const rr=(p,q)=>p+Math.random()*(q-p),all=[],band={act:'sit',left:rr(12,25),next:null,met:false,naps:0,marks:0},ca=Math.cos(at.a),sa=Math.sin(at.a)
+ // Where each goes on the rock, [along, toward the path, heading], for each thing they do. Belushi waits behind until Aykroyd is down.
+ const GO={sit:[[-.3,.14,.18],[.3,.12,-.2]],mark:[[-.6,.24,-.55],[.6,.24,.55]],nap:[[.04,.04,-Math.PI/2],[-.06,-.38,0]]}
+ BLUES.names.forEach((who,i)=>all.push(actor(()=>{const g=blueLemurActor(at.x,at.top,at.z,at.a,i),[X,Z,w]=GO.sit[i];g.userData.st={x:X,z:Z,yaw:w,turn:0,v:0,gait:0,go:0,a:'sit',b:'sit',k:0,rub:0,look:0,aim:0,doze:0,slide:0,i};return g},g=>{const u=g.userData,s=u.st;Object.assign(u,{band,all})
+   const settled=o=>o.a===o.b,toPose=(n,dt,rate)=>{if(s.a===s.b){if(s.a!==n){s.b=n;s.k=0}else return true}s.raw=(s.k===0?0:s.raw||0)+dt*rate;const k=Math.min(1,s.raw);s.k=Math.max(1e-6,k*k*(3-2*k));if(k===1){s.a=s.b;s.k=0;s.raw=0}return s.a===n&&s.a===s.b}
+   return (A,t,dt)=>{dt=Math.min(dt,.05);const h=habitatClock().hour,night=h<7||h>18,o=all[1-i]?.g.userData.st
+     if(i===0){band.left-=dt;if(!band.met&&typeof lifeCam!=='undefined'&&lifeCam&&Math.hypot(lifeCam.position.x-at.x,lifeCam.position.z-at.z)<9){band.met=true;if(band.act==='sit')band.left=Math.min(band.left,rr(6,10))}
+       if(night&&band.act!=='nap'){band.act='nap';band.left=60;band.naps++}
+       else if(band.left<0){if(night)band.left=60;else if(band.act==='sit'){band.act='mark';band.left=rr(17,23);band.marks++}else if(band.act==='mark'){band.act='nap';band.left=rr(60,100);band.naps++}else{band.act='sit';band.left=rr(20,40)}}}
+     let [X,Z,w]=GO[band.act][i]
+     // Belushi walks round the end of the rock to get behind, and lets Aykroyd move off first when they get up.
+     const wait=i===1&&band.act!=='nap'&&s.z<-.3&&o.x>-.22;if(i===1&&band.act==='nap'&&s.x>.2&&s.z>-.2){X=.52;Z=-.26;w=s.yaw}
+     const away=Math.hypot(X-s.x,Z-s.z)
+     // Belushi climbs on once Aykroyd lies still; Aykroyd stays down until Belushi has climbed off.
+     const over=band.act==='nap'&&i===1&&o&&o.a==='lie'&&settled(o)&&away<.02,pinned=i===0&&o&&(o.slide>0||o.a==='drape'||o.b==='drape'),there=wait||away<.012&&Math.abs(wrapA(w-s.yaw))<.03
+     let want='stand',step=0,spin=0
+     if(wait)want='stand'
+     else if(i===1&&(s.a==='drape'||s.b==='drape'||s.slide>0)&&band.act!=='nap'){want='stand'}
+     else if(pinned)want='lie'
+     else if(there||s.slide>0)want=band.act==='sit'?'sit':band.act==='mark'?'rub':i===0?'lie':over||s.slide>0||s.a==='drape'?'drape':'stand'
+     const ready=toPose(want,dt,want==='drape'||s.a==='drape'?.55:.8)
+     // Climbing on moves the chest forward over the other's back, and climbing off brings it back.
+     if(i===1){const on=(s.b==='drape'?(s.a==='drape'?1:s.k):s.a==='drape'?1-s.k:0);s.slide=on}
+     if(ready&&want==='stand'&&s.slide===0&&!there){const e0=away>.012?Math.atan2(X-s.x,Z-s.z):w,e=wrapA(e0-s.yaw),r=Math.max(-2.2,Math.min(2.2,e*4.5));s.turn+=(r-s.turn)*Math.min(1,dt*9);spin=s.turn*dt;s.yaw+=spin
+       const fast=away>.012&&Math.abs(e)<.12?Math.min(.32,.03+away*1.7):0;s.v+=Math.max(-1.6*dt,Math.min(.8*dt,fast-s.v));step=Math.min(away,Math.max(0,s.v)*dt);if(away>1e-6&&step){s.x+=(X-s.x)/away*step;s.z+=(Z-s.z)/away*step}}else{s.v=0;s.turn=0}
+     s.gait+=(step+Math.abs(spin)*.07)/.225;s.go+=((step||Math.abs(spin)>.002?1:0)-s.go)*Math.min(1,dt*9)
+     const mv=(k,to,q)=>{s[k]+=Math.max(-q*dt,Math.min(q*dt,to-s[k]))},asleep=band.act==='nap'&&settled(s)&&(s.a==='lie'||s.a==='drape');mv('rub',s.a==='rub'&&s.b==='rub'&&band.act==='mark'?1:0,1.6);mv('doze',asleep?1:0,asleep?.25:1.5)
+     if(Math.random()<dt*.35)s.aim=rr(-.75,.75);s.look+=((s.a==='sit'?s.aim:0)*(1-s.doze)-s.look)*Math.min(1,dt*2.5)
+     const push=.25*s.slide,x=s.x+Math.sin(s.yaw)*push,z=s.z+Math.cos(s.yaw)*push;g.position.set(at.x+x*ca+z*sa,at.top,at.z-x*sa+z*ca);g.rotation.y=at.a+s.yaw;u.pose({a:s.a,b:s.b,k:s.k,t,gait:s.gait,go:s.go,rub:s.rub,look:s.look,doze:s.doze,seed:i*1.7})}})))
+ all.forEach(o=>o.far=48);Object.assign(bluesBrothers,{all,band})
+}

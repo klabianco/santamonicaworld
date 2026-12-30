@@ -570,5 +570,19 @@
     "tests": [
       "zoo-ruffed-lemurs.cjs"
     ]
+  },
+  {
+    "habitat": "Africa Rocks · Madagascar Forest",
+    "species": "Blue-eyed black lemur",
+    "variants": [
+      "Blue-eyed black lemur"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2018/10/24/what-a-rockin-year-its-been",
+    "date": "2018-10-24",
+    "notes": "Their keeper describes the pair, their party rock at the waterfall end, scent-marking together and napping on top of each other. The library fact sheet guides the black coat, crest, blue eyes and size. The rock's exact spot and shape and all timings are estimates.",
+    "tests": [
+      "zoo-blues-brothers.cjs"
+    ]
   }
 ]

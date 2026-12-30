@@ -24,7 +24,8 @@ Notes for `ruffedLemurActor`, `ruffedPlace` and `ruffedLemurs` in `wild-walk/lif
 ## Not shown
 
 - The sound. Wild Walk has no audio yet, so the calls are silent.
-- The two blue-eyed black lemurs that shared their home. The lemurs stay on their bough and don't leap between trees.
+- Leaps between trees. The lemurs stay on their bough.
+- The two blue-eyed black lemurs that share their home were added later the same day: see `blue-eyed-black-lemur.md`.
 
 ## Checks
 

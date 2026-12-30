@@ -1128,5 +1128,19 @@
     "tests": [
       "zoo-mang-viper.cjs"
     ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Spineless Marvels",
+    "species": "Golden orb weaver",
+    "variants": [
+      "Golden orb weaver"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/close-encounters",
+    "date": "2021-10-25",
+    "notes": "The story describes an open habitat with no glass and three-foot webs. The display's place and look, two webs and the timings are estimates.",
+    "tests": [
+      "zoo-orb-weavers.cjs"
+    ]
   }
 ]

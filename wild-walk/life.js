@@ -14344,3 +14344,129 @@ function mangViper(x,y,z,a){
      st.idle+=dt;if(moved||st.rear>.005||st.idle>.12){st.idle=0;u.lay(st.h,st.rear,0,0,.02*Math.sin(t*1.2+a.seed))}
    }});one.far=24;return one
 }
+// Golden orb weavers in Spineless Marvels: no glass, just branches, webs a metre wide and the spiders hanging head down.
+// Sources and guesses are in habitats/golden-orb-weaver.md. Metres; a web lies in its group's xy plane with +z to the visitor.
+const ORB_LEGS=[[.0035,.0065,.015,.05,.062],[.0046,.004,.036,.034,.054],[.0046,.0005,.0245,.0015,.031],[.0035,-.0025,.021,-.041,.056]] // hip x,z; foot x,z; length
+const ORB_WALL={x:167.075,z:455.82,a:-Math.PI/2,y:87.93,wide:1.86,deep:.7,web:.46}
+const ORB_WEBS=[{u:-.82,h:1.6,r:.46,hub:.1,seed:1},{u:.82,h:1.56,r:.45,hub:.09,seed:5}]
+function orbWeaverParts(){
+ const make=f=>{const keep=parts.splice(0),g=new T.Group();f(g);bake(g);parts.push(...keep);return g.children.find(c=>c.isMesh).geometry}
+ const body=make(g=>{
+   mammalContour(g,'#d9d8cf',[[-.005,.0002,0,0],[-.0042,.0003,.0034,.0021],[-.0005,.0008,.0049,.0031],[.0035,.0011,.0043,.0033],[.0072,.0007,.003,.0028],[.0084,.0003,0,0]],true)
+   for(const s of [-1,1]){B(g,'#3a332a',s*.0021,.0033,.0015,.0011,.0009,.0014,round);B(g,'#241d18',s*.0012,.0024,.0077,.0006,.0006,.0006,round);L(g,'#5a4022',[s*.0012,-.0003,.0075],[s*.0011,-.0032,.0092],.0011);L(g,'#8d7434',[s*.002,-.0005,.0076],[s*.0038,-.0016,.0135],.00055)}
+   mammalContour(g,'#9c7a2b',[[-.0295,.0018,0,0],[-.0285,.002,.0026,.0027],[-.025,.0026,.0043,.0044],[-.018,.0031,.0049,.005],[-.011,.0028,.0046,.0047],[-.006,.0018,.0032,.0032],[-.0045,.0014,0,0]],true)
+   // A pale bar across the front, then pairs of cream spots down the back, and a darker tip.
+   B(g,'#eee3b0',0,.0055,-.0077,.0034,.001,.0007,round)
+   for(let i=0;i<5;i++)for(const s of [-1,1])B(g,'#f0e6b4',s*.0024,.0069-.00012*(i-1.5)**2,-.0112-i*.0031,.0008,.0007,.0009,round)
+   B(g,'#4d3518',0,.0021,-.0287,.0021,.0022,.0014,round)})
+ // Unit-long legs: amber, with the dark brushes of the first, second and fourth pairs.
+ const leg=(rows)=>make(g=>{for(const [y0,y1,r0,r1,k] of rows)add(g,new T.CylinderGeometry(r1,r0,y1-y0,7),k,0,(y0+y1)/2,0,1,1,1)})
+ const thigh=leg([[0,.72,.00085,.0007,'#b98a35'],[.72,.8,.0008,.0016,'#3a2a1a'],[.8,.97,.0016,.0013,'#2b2018'],[.97,1,.0013,.0008,'#8d6a2c']])
+ const plain=leg([[0,.93,.0008,.00065,'#b98a35'],[.93,1,.00075,.0007,'#5b431f']])
+ const shin=leg([[0,.24,.00075,.0007,'#c39a45'],[.24,.3,.0007,.0014,'#3a2a1a'],[.3,.45,.0014,.0011,'#2b2018'],[.45,.7,.0006,.0005,'#a47a30'],[.7,1,.0005,.0003,'#33271b']])
+ return {body,thigh,plain,shin}
+}
+// One spider: rig.lay(x,y,angle,high,feet) puts its body over the web, head down at angle 0, with each foot at [x,y,lift].
+function orbWeaverRig(parent,q,size=1){
+ const mat=new T.MeshLambertMaterial({vertexColors:true,emissive:'#231f16'}),up=new V(0,1,0),X=new V(),Y=new V(0,0,1),Z=new V(),W=new T.Matrix4(),M=new T.Matrix4(),sc=new V(),quat=new T.Quaternion(),h=new V(),f=new V(),k=new V(),side=new V(),e=new V()
+ const mk=(o,n)=>{const m=new T.InstancedMesh(o,mat,n);m.frustumCulled=false;m.castShadow=false;m.raycast=()=>{};parent.add(m);return m},body=mk(q.body,1),thigh=mk(q.thigh,6),plain=mk(q.plain,2),shin=mk(q.shin,8),knees=ORB_LEGS.flatMap(()=>[new V(),new V()])
+ const bone=(m,i,a,b)=>{const l=b.distanceTo(a);quat.setFromUnitVectors(up,e.copy(b).sub(a).normalize());m.setMatrixAt(i,M.compose(a,quat,sc.set(size,l,size)))}
+ const home=(i,s,x,y,th)=>{const [,,fx,fz]=ORB_LEGS[i],c=Math.cos(th),n=Math.sin(th);return [x+size*(s*fx*c+fz*n),y+size*(s*fx*n-fz*c)]}
+ const lay=(x,y,th,high,feet,z=0)=>{
+   Z.set(Math.sin(th),-Math.cos(th),0);X.crossVectors(Y,Z);W.makeBasis(X,Y,Z).scale(sc.set(size,size,size)).setPosition(x,y,z+high*size);body.setMatrixAt(0,W);let t=0
+   ORB_LEGS.forEach(([hx,hz,,,l],i)=>{for(const s of [-1,1]){const j=i*2+(s>0?1:0),p=feet[j];h.set(s*hx,-.0004,hz).applyMatrix4(W);f.set(p[0],p[1],z+p[2])
+     side.set(s*(i===2?.5:.3),1,0).transformDirection(W);katydidKnee(h,f,l*.47*size,l*.55*size,side,k);knees[j].copy(k);if(i===2)bone(plain,s>0?1:0,h,k);else bone(thigh,t++,h,k);bone(shin,j,k,f)}})
+   for(const m of [body,thigh,plain,shin])m.instanceMatrix.needsUpdate=true}
+
+ return {lay,home,size,knees,body}
+}
+function orbWeaverActor(x,y,z,a){const g=group(scene,x,y,z,a),w=new T.Group();w.rotation.x=-Math.PI/2;g.add(w);const q=orbWeaverRig(w,orbWeaverParts());q.lay(0,0,0,.0115,ORB_LEGS.flatMap((l,i)=>[-1,1].map(s=>[...q.home(i,s,0,0,0),.0004])))
+ // The catalogue measures plain meshes, so unpack the instanced legs.
+ for(const m of [...w.children]){for(let i=0;i<m.count;i++){const e=new T.Mesh(m.geometry,m.material);m.getMatrixAt(i,e.matrix);e.matrix.decompose(e.position,e.quaternion,e.scale);w.add(e)}w.remove(m);m.dispose()}
+ g.userData.species='Golden orb weaver';return g}
+// How far the web reaches from its hub in a direction; it bellies out most in the middle.
+function orbReach(w,q){const c=Math.cos(q),s=Math.sin(q),R=w.r*(1+.05*Math.sin(q*3+w.seed)+.03*Math.sin(q*7+w.seed*2)),b=s*w.hub;return -b+Math.sqrt(Math.max(0,b*b-w.hub*w.hub+R*R))}
+function orbBelly(w,x,y){const k=Math.min(1,Math.hypot(x,y)/orbReach(w,Math.atan2(y,x)));return 1-k*k}
+// Threads as line pairs round the hub: radii, the fine spiral, a tangled hub and the guy lines to the branches.
+function orbWeb(w){
+ const p=[],c=[],gold=new T.Color('#e8cf7c'),pale=new T.Color('#c9c3a4'),k=new T.Color(),seg=(a,b,m)=>{k.copy(pale).lerp(gold,m).multiplyScalar(.75+.25*Math.sin(a[0]*61+a[1]*47));for(const q of [a,b]){p.push(q[0],q[1],orbBelly(w,q[0],q[1]));c.push(k.r,k.g,k.b)}}
+ const N=44,rows=36,on=(i,k)=>{const q=i/N*tau+.05*Math.sin(i*2.3+w.seed),r=orbReach(w,q)*k;return [Math.cos(q)*r,Math.sin(q)*r]}
+ for(let i=0;i<N;i++)for(let j=0;j<8;j++)seg(on(i,j/8),on(i,(j+1)/8),.3)
+ for(let j=0;j<rows;j++)for(let i=0;i<N;i++){const g=k=>.13+.86*k/rows,a=on(i,g(j+i/N)),b=on((i+1)%N,g(j+(i+1)/N)),m=[(a[0]+b[0])/2*.994,(a[1]+b[1])/2*.994+.0006];if(Math.sin(j*12.9+i*78.2+w.seed)>.965)continue;seg(a,m,.9);seg(m,b,.9)}
+ for(let j=0;j<7;j++)for(let i=0;i<22;i++){const at=k=>{const q=k/22*tau,r=.008+.006*j+.0022*Math.sin(k%22*2.7+j*4);return [Math.cos(q)*r,Math.sin(q)*r]};if(Math.sin(i*5.1+j*3.3)<.8)seg(at(i),at(i+1),.4)}
+ // Guy lines run on until they meet the branches that frame the web.
+ for(let i=0;i<N;i+=3){const q=on(i,1),a=Math.atan2(q[1],q[0]),dx=Math.cos(a),dy=Math.sin(a),l=Math.min(dx>0?.81/dx:dx<0?-.81/dx:9,dy>0?.72/dy:dy<0?-.8/dy:9);seg(q,[dx*l,dy*l],.2)}
+ for(let i=0;i<N;i++)seg(on(i,1),on((i+1)%N,1),.2)
+ const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setAttribute('color',new T.Float32BufferAttribute(c,3));return o
+}
+function orbWall(){
+ const {x,y,z,a,wide:w,deep:d,web}=ORB_WALL,g=group(scene,x,y,z,a),bark=['#6d5638','#5d4a31','#7a6242'],green=['#4f7d33','#6b9a3f','#3d6529','#7dab4a']
+ Q(g,'#17211a',0,1.5,.06,w*2,2.2,.05);for(const e of [-1,1])Q(g,'#936f44',e*(w+.04),1.28,.2,.1,2.7,.36);Q(g,'#936f44',0,2.61,.22,w*2+.18,.12,.4);Q(g,'#fff1a8',0,2.54,.32,w*2-.3,.02,.05)
+ Q(g,'#264239',0,.18,d/2,w*2,.56,d);Q(g,'#cda274',0,.475,d-.02,w*2+.06,.05,.1);Q(g,'#46331f',0,.46,d/2-.03,w*2-.04,.05,d-.1)
+ const vine=(pts,r,k)=>{for(let i=1;i<pts.length;i++)L(g,bark[k%3],pts[i-1],pts[i],r)}
+ // The branches the webs hang from.
+ for(const [i,W] of ORB_WEBS.entries()){const h=W.h+W.hub,l=W.u-.82,r=W.u+.82
+   for(const [e,q] of i?[[r,-1]]:[[l,1]])vine([[e+.03*q,.46,web-.05],[e,.95,web],[e-.012*q,h,web],[e,h+.74,web],[e+.05*q,2.56,web-.1]],.02,i+(q>0?1:0))
+   if(!i)vine([[r+.02,.46,web-.05],[r+.01,.95,web],[r,h,web],[r+.01,h+.74,web],[r-.02,2.56,web-.1]],.02,2)
+   vine([[l-.02,h+.73,web],[W.u,h+.735,web],[r+.02,h+.73,web]],.017,i+1);vine([[l-.02,h-.81,web],[W.u,h-.815,web],[r+.02,h-.81,web]],.015,i)}
+ // Leaves behind and below the webs, never through them.
+ const leaf=(u,h,v,yaw,tilt,s,k)=>{const m=w-.02-s*(.3+Math.abs(Math.sin(yaw)));u=Math.max(-m,Math.min(m,u));B(g,green[k%4],u,h,Math.min(web-.09,Math.max(.1,v)),s*.3,s*.045,s,round).rotation.set(tilt,yaw,0,'YXZ')}
+ for(const e of [-1,1])for(let j=0;j<4;j++){const at=h=>[e*(w-.05-.075*j-.035*Math.sin(h*3+j*2)),h,.17+.05*(j%2)+.03*Math.sin(h*4+j)];for(let i=0;i<9;i++)L(g,bark[j%3],at(.46+i*.23),at(.69+i*.23),.006)
+   for(let i=0;i<17-j*2;i++){const [u,h,v]=at(.6+i*.113+j*.03),q=i*2.4+j,s=.095+.03*Math.sin(i*1.3+j);leaf(u+Math.sin(q)*s*.8,h-.02,v+Math.cos(q)*s*.5,q,.35+.25*Math.sin(i*3.1),s,i+j)}}
+ for(let i=0;i<64;i++){const u=-w+.15+i*(2*w-.3)/63,h=.53+.14*Math.abs(Math.sin(i*2.7)),v=.2+.1*Math.sin(i*4.3);leaf(u,h,v,i*2.4,-.6+.4*Math.sin(i*1.9),.11+.03*Math.sin(i),i);L(g,green[2],[u+.02,.46,v],[u,h,v],.004);if(i%2)leaf(u,2.46+.05*Math.sin(i*3),.2,i*1.9,.7,.1,i+1)}
+ for(let i=0;i<9;i++){const u=-w+.3+i*.4;for(let j=0;j<7;j++){const q=j*.9+i,r=.13+.04*Math.sin(i+j);L(g,green[(i+j)%4],[u,.47,.52],[u+Math.cos(q)*r,.56+.05*Math.sin(j*2+i),Math.min(d-.06,.52+Math.sin(q)*r)],.006,cone)}}
+ if(!orbWall.built){const c=Math.cos(a),s=Math.sin(a),at=(u,v)=>[x+u*c+v*s,z-u*s+v*c],q=[at(-w-.09,0),at(-w-.09,d),at(w+.09,d),at(w+.09,0)];for(let i=1;i<4;i++)EarthMotion.wall(trailSolids,...q[i-1],...q[i],y-.4,y+3);orbWall.built=true}
+}
+// A spider at home on its web. It hangs still until a fly blunders in, then hurries over, wraps it and carries it to the hub.
+function orbWeavers(){
+ orbWall();const wrapAt=new V(),rr=(p,q)=>p+Math.random()*(q-p),K=ORB_WALL
+ ORB_WEBS.forEach((w,n)=>{
+   let web,she,he,fly,wrap,wings
+   const one=actor(()=>{const g=group(scene,K.x,K.y,K.z,K.a),h=new T.Group();h.position.set(w.u,w.h+w.hub,K.web);g.add(h)
+     web=new T.LineSegments(orbWeb(w),new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.5,depthWrite:false}));web.raycast=()=>{};h.add(web)
+     const q=orbWeaverParts();she=orbWeaverRig(h,q,n?.92:1);if(!n)he=orbWeaverRig(h,q,.27)
+     fly=limb(h,0,0,0,p=>{B(p,'#3c3a36',0,0,0,.0017,.0016,.0026,round);B(p,'#4b4840',0,-.0002,-.0035,.0018,.0017,.0028,round);B(p,'#7d2f22',0,.0002,.0028,.0014,.0012,.001,round)})
+     wings=[-1,1].map(s=>limb(fly,s*.001,.0013,-.0005,p=>{B(p,'#b9b7a8',s*.0022,0,-.0026,.0014,.0002,.0032,round)}));wrap=limb(fly,0,0,-.001,p=>{B(p,'#e9e4d2',0,0,0,.0036,.0036,.0068,round);for(let i=0;i<4;i++)B(p,'#cfc7ac',0,0,-.0036+i*.0024,.0035,.0035,.0004,round)})
+     fly.traverse(m=>{m.castShadow=false});Object.assign(g.userData,{species:'golden orb weaver',she,he,fly,hang:h});return g},g=>{
+     const st=g.userData.st={x:0,y:-.004,th:0,v:0,job:'rest',wait:rr(25,70)+n*40,feet:[],to:null,shake:0,ring:0,wrap:0,meals:0,sway:0,left:0,prey:null,from:null,pluck:0,arm:0,next:rr(8,20)},stand=()=>ORB_LEGS.flatMap((l,i)=>[-1,1].map(s=>({p:she.home(i,s,st.x,st.y,st.th),a:null,b:null,k:1,i,s})));st.feet=stand();fly.visible=false
+     const his=he&&{x:.012,y:.092,th:.25},hisFeet=he&&ORB_LEGS.flatMap((l,i)=>[-1,1].map(s=>[...he.home(i,s,his.x,his.y,his.th),0]))
+     return (a,t,dt)=>{dt=Math.min(dt,.05)
+       st.shake*=Math.exp(-dt*1.1);st.ring+=dt*38;const belly=.006+.0025*Math.sin(t*.8+n*2)+.004*st.shake*Math.sin(st.ring);web.scale.z=belly;const deep=(x,y)=>belly*orbBelly(w,x,y)
+       // Moves toward a spot at up to a speed, head first; true on arrival.
+       const go=(x,y,top)=>{const dx=x-st.x,dy=y-st.y,d=Math.hypot(dx,dy);if(d<.0015){st.v=0;return true}const want=Math.atan2(dx,-dy),e=Math.atan2(Math.sin(want-st.th),Math.cos(want-st.th));st.th+=Math.max(-dt*3,Math.min(dt*3,e));const aim=Math.abs(e)<.5?Math.min(top,.01+d*3):0;st.v+=Math.max(-dt*.6,Math.min(dt*.35,aim-st.v));const m=Math.min(d,st.v*dt);st.x+=dx/d*m;st.y+=dy/d*m;return false}
+       if(st.job==='rest'){
+         if((st.next-=dt)<0){st.pluck=1;st.arm=Math.random()<.5?0:1;st.next=rr(12,40)}
+         if((st.wait-=dt)<0){let q=rr(-2.9,.25);if(Math.random()<.5)q=-Math.PI-q;const r=orbReach(w,q)*rr(.42,.72);st.prey=[Math.cos(q)*r,Math.sin(q)*r];st.from=[Math.cos(q)*.6,.93,-.1];fly.position.set(...st.from);st.job='fly';st.k=0;st.wrap=0;fly.visible=true}
+       }else if(st.job==='fly'){
+         // The fly wanders in the open space before the web, and hits it.
+         st.k=Math.min(1,st.k+dt/4.5);const k=st.k,e=k*k*(3-2*k),o=1-k,x=st.from[0]+(st.prey[0]-st.from[0])*e+.09*Math.sin(k*17+n)*o*k*2,y=st.from[1]+(st.prey[1]-st.from[1])*e+.06*Math.sin(k*23)*o*k*2
+         fly.position.set(x,y,st.from[2]*(1-e)+.75*e*(1-e)+.0025+deep(x,y)*k);fly.rotation.set(0,Math.sin(k*17)*1.2*o,0);if(k===1){st.job='caught';st.wait=rr(.6,1.4);st.shake=1}
+       }else if(st.job==='caught'){if(Math.random()<dt*2.2&&st.shake<.7)st.shake=1;if((st.wait-=dt)<0)st.job='run'}
+       else if(st.job==='run'){const dx=st.prey[0]-st.x,dy=st.prey[1]-st.y,d=Math.hypot(dx,dy),reach=.0165*she.size;if(d<reach+.002||go(st.prey[0]-dx/d*reach,st.prey[1]-dy/d*reach,.11)){st.v=0;st.job='wrap';st.wait=7;st.shake=.4}}
+       else if(st.job==='wrap'){st.wrap=Math.min(1,st.wrap+dt/6);if((st.wait-=dt)<0){st.job='home';st.lift=0}}
+       else if(st.job==='home'){if(go(0,-.004,.055)){st.job='turn'}}
+       else if(st.job==='turn'){const e=Math.atan2(Math.sin(-st.th),Math.cos(st.th)),m=dt*1.6;if(Math.abs(e)<=m){st.th=0;st.job='rest';st.wait=rr(130,260);st.left=80;st.meals++}else st.th+=Math.sign(e)*m}
+       const c=Math.cos(st.th),s=Math.sin(st.th),R=.0165*she.size
+       if(st.job==='home'||st.job==='turn'||st.job==='rest'&&st.left>0){st.lift=Math.min(1,(st.lift??1)+dt*1.5);const mx=st.x+s*R,my=st.y-c*R;fly.position.lerp(wrapAt.set(mx,my,deep(mx,my)+.0045*st.lift+.0025),1-Math.exp(-dt*30))}
+       else if(st.job==='run'||st.job==='wrap'||st.job==='caught')fly.position.z=deep(...st.prey)+.0025
+       // The parcel dwindles as she feeds.
+       if(st.job==='rest'&&st.left>0){st.left-=dt;if(st.left<=0)fly.visible=false}const small=st.job==='rest'?Math.max(.02,Math.min(1,st.left/40)):1;fly.scale.setScalar(small)
+       const buzz=st.job==='fly'?1:st.job==='caught'||st.job==='run'?st.shake:0;wings.forEach((o,i)=>{o.rotation.z=(i?1:-1)*(.2+.9*buzz*Math.sin(t*90));o.visible=st.wrap<.5})
+       wrap.visible=st.wrap>.02;wrap.scale.set(.4+.6*st.wrap,.4+.6*st.wrap,.3+.7*st.wrap);if(st.job==='wrap')fly.rotation.z+=dt*5*Math.min(1,st.wait);else if(st.job==='home'||st.job==='turn')fly.rotation.z*=Math.exp(-dt*2)
+       // Feet stay on their threads, and step in two alternating sets.
+       const moving=st.v>.002||st.job==='turn'||st.job==='run',busy=[0,1].map(q=>st.feet.some(f=>f.k<1&&((f.i+(f.s>0?1:0))%2)===q)),vx=s*st.v,vy=-c*st.v
+       st.pluck=Math.max(0,st.pluck-dt/1.4);st.sway+=((st.job==='wrap'?1:0)-st.sway)*Math.min(1,dt*4)
+       const feet=st.feet.map((f,j)=>{const set=(f.i+(f.s>0?1:0))%2,h=she.home(f.i,f.s,st.x,st.y,st.th),d=Math.hypot(h[0]-f.p[0],h[1]-f.p[1])
+         if(f.k===1&&d>(moving?.007:.0025)&&(!busy[1-set]||d>.02)){f.a=[...f.p];f.k=0;busy[set]=true}
+         if(f.k<1){f.k=Math.min(1,f.k+dt/(moving?.09:.22));const b=[h[0]+vx*.05,h[1]+vy*.05],e=f.k*f.k*(3-2*f.k);f.p=[f.a[0]+(b[0]-f.a[0])*e,f.a[1]+(b[1]-f.a[1])*e]}
+         let [x,y]=f.p,z=deep(x,y)+.0004+(f.k<1?.0055*Math.sin(Math.PI*f.k):0)
+         // Third legs turn the parcel; now and then a front foot plucks a radius.
+         if(f.i===2&&st.sway>.001){const q=t*9+f.s*1.57,px=st.prey[0]+.004*Math.cos(q),py=st.prey[1]+.004*Math.sin(q),e=st.sway;x+=(px-x)*e;y+=(py-y)*e;z+=(.0055-z+deep(x,y))*e}
+         if(j===st.arm&&st.pluck>0)z+=.004*Math.sin(Math.PI*st.pluck)*Math.abs(Math.sin(st.pluck*Math.PI*3))
+         return [x,y,z]})
+       she.lay(st.x,st.y,st.th,.0115+.0004*Math.sin(t*1.7+n),feet,deep(st.x,st.y));st.now=feet
+       if(he){const z=deep(his.x,his.y);he.lay(his.x,his.y,his.th+.03*Math.sin(t*.23),.0115,hisFeet.map(p=>[p[0],p[1],0]),z)}
+     }});one.far=13
+ })
+}
+AREA_HOOKS.push([167,455.8,orbWeavers])

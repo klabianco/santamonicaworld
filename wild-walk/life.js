@@ -14221,7 +14221,7 @@ const RATTLERS={
  pacific:{name:'Southern Pacific rattlesnake',len:.98,r:.0215,base:'#5f5342',mark:'#372f26',edge:'#83755b',head:'#4f4536',sun:[1.36,.16],den:[1.42,-.54]}}
 // Low flat rocks to lie on: [x, z, half width, half depth, height].
 const RATTLER_ROCKS=[[-1.12,.2,.52,.42,.2],[.3,.42,.44,.36,.12],[1.36,.16,.5,.42,.26]]
-function rattlerRock(x,z){let y=0;for(const [u,v,a,b,h] of RATTLER_ROCKS){const q=Math.atan2(z-v,x-u),d=Math.hypot((x-u)/a,(z-v)/b)*(1+.05*Math.sin(3*q+u*4)+.03*Math.sin(5*q+u)),k=Math.max(0,Math.min(1,(1-d)/.3));y=Math.max(y,h*k*k*(3-2*k))}return y}
+function rattlerRock(x,z,rocks=RATTLER_ROCKS){let y=0;for(const [u,v,a,b,h] of rocks){const q=Math.atan2(z-v,x-u),d=Math.hypot((x-u)/a,(z-v)/b)*(1+.05*Math.sin(3*q+u*4)+.03*Math.sin(5*q+u)),k=Math.max(0,Math.min(1,(1-d)/.3));y=Math.max(y,h*k*k*(3-2*k))}return y}
 function rattlerFloor(x,z){return Math.max(rattlerRock(x,z),.012*Math.sin(x*3.1+z*2)+.008*Math.sin(z*6.3-x*2.2))}
 // A snake's body follows its head, so its whole round is one closed line: a coil on the sunny rock, over its own back and
 // across the sand, a coil in the den, and back. The body lies along it from the head backwards.
@@ -14245,7 +14245,7 @@ function rattlerRound(k,ground){
  return {L,N,pts,stops:stops.map(i=>at[i])}
 }
 function rattlesnakeActor(x,y,z,a,kind='red',ground=()=>0){
- const k=RATTLERS[kind],g=group(scene,x,y,z,a),way=rattlerRound(k,ground),n=96,m=9,geo=new T.BufferGeometry(),pos=new Float32Array((n+1)*(m+1)*3),nor=new Float32Array(pos.length),col=[],idx=[],c=new T.Color(),tint=(a,b,t)=>c.set(a).lerp(new T.Color(b),t)
+ const k=typeof kind==='string'?RATTLERS[kind]:kind,g=group(scene,x,y,z,a),way=rattlerRound(k,ground),n=k.moss?180:96,m=k.moss?13:9,geo=new T.BufferGeometry(),pos=new Float32Array((n+1)*(m+1)*3),nor=new Float32Array(pos.length),col=[],idx=[],c=new T.Color(),tint=(a,b,t)=>c.set(a).lerp(new T.Color(b),t)
  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
    // Diamonds down the back, a pale belly, and the black and white bands before the rattle.
    const t=i/n,s=t*k.len,up=Math.cos(tau*j/m),cell=(s/(k.len/27))%1,d=Math.abs(cell-.5)*2+Math.max(0,.95-up)*.85
@@ -14254,6 +14254,7 @@ function rattlesnakeActor(x,y,z,a,kind='red',ground=()=>0){
    else if(d<.62)tint(k.mark,k.base,Math.max(0,d-.3)*.7)
    else if(d<.95)c.set(k.edge);else c.set(k.base)
    if(kind==='speckled'&&t>=.075&&up>-.35){const q=Math.sin(i*12.9898+j*78.233)*43758.5453;c.offsetHSL(0,0,((q-Math.floor(q))-.5)*.16)}
+   if(k.moss){const q=Math.sin(Math.floor(i*.7)*12.9898+Math.floor(j*.8)*37.719)*43758.5453,v=q-Math.floor(q);if(t<.035)c.set('#a3a184');else if(up<-.6)c.set('#7f8350');else c.set(v<.36?k.mark:v<.8?k.base:k.edge)}
    col.push(c.r,c.g,c.b);if(i<n&&j<m){const q=i*(m+1)+j;idx.push(q,q+1,q+m+1,q+1,q+m+2,q+m+1)}}
  geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(nor,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx)
  const skin=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));skin.frustumCulled=false;g.add(skin)
@@ -14261,9 +14262,11 @@ function rattlesnakeActor(x,y,z,a,kind='red',ground=()=>0){
    // Broad at the jaw, narrow at the neck, with a pale-edged dark stripe through the eye.
    B(h,k.head,0,.002,.012,.021*w,.0125*w,.024*w,round);B(h,k.head,0,.001,.034*w+.004,.0145*w,.0105*w,.02*w,round);B(h,'#d8c9ae',0,-.005*w,.022*w,.0165*w,.007*w,.029*w,round)
    for(const e of [-1,1]){B(h,k.mark,e*.0162*w,.0025*w,.016*w,.0045*w,.0035*w,.017*w,round).rotation.y=e*.24;B(h,'#c9a860',e*.0128*w,.0068*w,.036*w,.0033*w,.0033*w,.0036*w,round);B(h,'#14110e',e*.0149*w,.0068*w,.0366*w,.0014*w,.0028*w,.0012*w,round)
-     B(h,k.head,e*.0112*w,.0105*w,.034*w,.0048*w,.002*w,.0075*w,round);B(h,'#1c1713',e*.0096*w,.0008*w,.0475*w,.0015*w,.0015*w,.0015*w,round)}})
+     B(h,k.head,e*.0112*w,.0105*w,.034*w,.0048*w,.002*w,.0075*w,round);B(h,'#1c1713',e*.0096*w,.0008*w,.0475*w,.0015*w,.0015*w,.0015*w,round)
+     // The viper's head is a mosaic of dark and pale green like its body.
+     if(k.moss)for(let i=0;i<9;i++)B(h,i%3?k.edge:k.mark,e*(.003+.0135*((i*.37)%1))*w,(.0135-.0045*((i*.37)%1)**2)*w,(-.004+.0055*i)*w,.0032*w,.0016*w,.0034*w,round)}})
  const tongue=limb(head,0,-.003,.05*w,q=>{L(q,'#2b1a22',[0,0,0],[0,0,.022],.0011);for(const e of [-1,1])L(q,'#2b1a22',[0,0,.022],[e*.0055,.001,.034],.0008)});tongue.visible=false
- const rattle=limb(g,0,0,0,q=>{for(let i=0;i<7;i++)B(q,i%2?'#b9a483':'#a48d6c',0,0,.004+i*.0066,(.0068-.0005*i)*w,.0052*w,.0046,round)})
+ const rattle=limb(g,0,0,0,q=>{if(!k.moss)for(let i=0;i<7;i++)B(q,i%2?'#b9a483':'#a48d6c',0,0,.004+i*.0066,(.0068-.0005*i)*w,.0052*w,.0046,round)})
  const P=[],D=new V(),U=new V(),W=new V(),UP=new V(0,1,0),M=new T.Matrix4(),u=g.userData
  for(let i=0;i<=n;i++)P.push(new V())
  const spot=(s,out,h)=>{const q=(((s%way.L)+way.L)%way.L)/way.L*way.N,i=Math.floor(q),f=q-i,a=way.pts[i%way.N],b=way.pts[(i+1)%way.N]
@@ -14277,7 +14280,7 @@ function rattlesnakeActor(x,y,z,a,kind='red',ground=()=>0){
    for(let i=0;i<=n;i++){const t=i/n;spot(h-k.len*(1-t),P[i],h);const nk=Math.max(0,(t-.84)/.16),tl=Math.max(0,(.085-t)/.085)
      P[i].y+=rear*.075*nk*nk*(3-2*nk)+.012*nk+shake*.062*tl*tl*(3-2*tl)}
    for(let i=0;i<=n;i++){
-     const t=i/n,r=k.r*(t<.2?.36+.64*Math.sin(Math.PI/2*t/.2):t>.8?1-.44*((t-.8)/.2)**1.5:1)*(1+breath*Math.max(0,Math.sin(Math.PI*t)))
+     const t=i/n,r=k.r*(t<.2?(k.moss?.06+.94*Math.sin(Math.PI/2*t/.2):.36+.64*Math.sin(Math.PI/2*t/.2)):t>.8?1-.44*((t-.8)/.2)**1.5:1)*(1+breath*Math.max(0,Math.sin(Math.PI*t)))
      D.subVectors(P[Math.min(n,i+1)],P[Math.max(0,i-1)]).normalize();U.crossVectors(D,UP).normalize();W.crossVectors(U,D)
      for(let j=0;j<=m;j++){const q=tau*j/m,s=Math.sin(q),e=Math.cos(q),o=(i*(m+1)+j)*3
        pos[o]=P[i].x+(U.x*s+W.x*e*.88)*r;pos[o+1]=P[i].y+r*.86+(U.y*s+W.y*e*.88)*r;pos[o+2]=P[i].z+(U.z*s+W.z*e*.88)*r
@@ -14319,4 +14322,25 @@ function rattlesnakes(x,y,z,a){
        st.idle=(st.idle||0)+dt;if(moved||st.shake>0||st.rear>.005||Math.abs(st.look)>.005||st.idle>.12){st.idle=0;u.lay(st.h,st.rear,st.shake,st.look,.022*Math.sin(t*1.5+a.seed),st.shake*.42*Math.sin(t*150))}
      }});one.far=26}
  return den
+}
+// The Mang Mountain pit viper opposite the giant pandas, in a planted case. It lies on a mossy rock or in its cave and now
+// and then crawls between them over the leaf litter. Sources and guesses are in habitats/mang-mountain-viper.md.
+const MANG_VIPER={name:'Mang Mountain pit viper',len:1.42,r:.0315,base:'#444b1f',mark:'#22250f',edge:'#626d33',head:'#3b4219',sun:[-.56,.07],den:[.55,-.1],moss:true}
+const MANG_ROCKS=[[-.56,.05,.5,.37,.17]]
+function mangFloor(x,z){return Math.max(rattlerRock(x,z,MANG_ROCKS),.014*Math.sin(x*4.1+z*3)+.01*Math.sin(z*8.3-x*3.2))}
+function mangViperActor(x,y,z,a,ground=()=>0){return rattlesnakeActor(x,y,z,a,MANG_VIPER,ground)}
+function mangViper(x,y,z,a){
+ const one=actor(()=>mangViperActor(x,y,z,a,mangFloor),g=>{
+   const u=g.userData,L=u.way.L,st=u.crawl={at:0,to:null,h:u.way.stops[0],v:0,wait:60+Math.random()*80,rear:0,flick:4+Math.random()*8,lick:0,idle:0,moves:0}
+   return (a,t,dt)=>{
+     let moved=false;const p=habitatClock().hour,night=p<7||p>18
+     // It shelters in the cave after dark.
+     if(st.to===null&&(st.wait-=dt)<=0){if(!night||st.at===0){st.to=1-st.at;st.moves++}st.wait=100+Math.random()*140}
+     if(st.to!==null){const left=(((u.way.stops[st.to]-st.h)%L)+L)%L;st.v+=(Math.min(.05,.006+left*.25)-st.v)*Math.min(1,dt);st.h+=Math.min(left,st.v*dt);moved=true
+       if(left<.0015){st.h=u.way.stops[st.to];st.at=st.to;st.to=null;st.v=0}}
+     st.rear+=((st.to!==null?.2:0)-st.rear)*Math.min(1,dt*2)
+     if((st.flick-=dt)<=0){st.lick=.6;st.flick=st.to!==null?1.5+Math.random()*2:9+Math.random()*16}
+     st.lick=Math.max(0,st.lick-dt);u.tongue.visible=st.lick>0;if(st.lick>0){u.tongue.scale.z=Math.sin(Math.PI*st.lick/.6)+.05;u.tongue.rotation.x=.5*Math.sin(st.lick*30)}
+     st.idle+=dt;if(moved||st.rear>.005||st.idle>.12){st.idle=0;u.lay(st.h,st.rear,0,0,.02*Math.sin(t*1.2+a.seed))}
+   }});one.far=24;return one
 }

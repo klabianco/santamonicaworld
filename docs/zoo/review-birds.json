@@ -1114,5 +1114,19 @@
     "tests": [
       "zoo-rattlesnakes.cjs"
     ]
+  },
+  {
+    "habitat": "Panda Ridge · Viper case",
+    "species": "Mang Mountain pit viper",
+    "variants": [
+      "Mang Mountain pit viper"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2025/01/23/snake-and-seek",
+    "date": "2025-01-23",
+    "notes": "The story puts the vipers opposite the giant pandas, resting in caves and under ledges. The case, its exact place, one snake, its size and its timing are estimates.",
+    "tests": [
+      "zoo-mang-viper.cjs"
+    ]
   }
 ]

@@ -3379,7 +3379,42 @@ AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
 // head). Guesses: the aviary height and the number of birds.
 const CAL_CONDOR=[[-64.8,-175.2],[-62.3,-178.9],[-60.4,-181.8],[-58.8,-184.1],[-55.5,-186.3],[-48,-187.4],[-43.5,-185.3],[-40.8,-189.1],[-40.2,-197.1],[-47.5,-199.3],[-65.4,-203.8],[-72.8,-203],[-79.4,-202],[-89.3,-188.4],[-78.6,-181.3],[-74.5,-182.1],[-64.8,-175.2]]
 AREA_HOOKS.push([-62,-190,()=>eagleTrail([[CAL_CONDOR,'cal']],[-60,-172])])
-// The rattlesnake case beside it (OpenStreetMap node "Rattlesnake" at (-74,-175)). Its front stands nearer the path, whose
+// A planted case for the Mang Mountain pit viper, across the visitor path from the pandas' glass. Sources and guesses are in
+// habitats/mang-mountain-viper.md.
+const MANG_CASE={x:-128.86,z:287.43,a:Math.atan2(-.8,-.6),wide:1.22,deep:.46,floor:.78,top:2.02}
+function mangViperCase(){
+ const K=MANG_CASE,{wide:w,deep:d,floor:f,top}=K,c=Math.cos(K.a),s=Math.sin(K.a),out=(u,v)=>[K.x+u*c+v*s,K.z-u*s+v*c]
+ const ends=[[-w,-d],[w,-d],[w,d],[-w,d]].map(q=>out(...q)),lows=ends.map(q=>H(...q)),y=Math.max(...lows),dig=y-Math.min(...lows)+.3,g=group(scene,K.x,y,K.z,K.a),frame='#2f4a3a',stone=['#75665a','#867562','#5f5448']
+ Q(g,'#6f6659',0,(f-.06-dig)/2,0,w*2+.1,f-.06+dig,d*2+.1);Q(g,frame,0,f-.03,d+.03,w*2+.16,.07,.1)
+ Q(g,'#5e5347',0,(f+top)/2,-d-.02,w*2+.08,top-f,.08);for(const e of [-1,1]){Q(g,'#66594b',e*(w+.01),(f+top)/2,0,.08,top-f,d*2);Q(g,frame,e*(w+.01),(f+top)/2,d+.02,.09,top-f+.08,.06)}
+ Q(g,frame,0,top+.04,0,w*2+.24,.1,d*2+.2)
+ // Leaf-mould floor and the mossy rock the snake lies on.
+ const soil=[],rock=[],nx=44,nz=18,at=(i,j)=>{const u=-w+.02+i*(2*w-.04)/nx,v=-d+.02+j*(2*d-.04)/nz;return [u,rattlerRock(u,v,MANG_ROCKS)>.02?-.02:mangFloor(u,v),v]}
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const q=[at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j)];soil.push(...q[0],...q[1],...q[2],...q[0],...q[2],...q[3])}
+ for(const [u,v,a,b] of MANG_ROCKS){const on=(i,j)=>{const r=(i/11)**.8*1.07,t=j*tau/40,X=u+Math.cos(t)*a*r,Z=v+Math.sin(t)*b*r;return [X,i===11?-.03:rattlerRock(X,Z,MANG_ROCKS)+.004,Z]}
+   for(let i=0;i<11;i++)for(let j=0;j<40;j++){const q=[on(i,j),on(i,j+1),on(i+1,j+1),on(i+1,j)];rock.push(...q[0],...q[1],...q[2],...q[0],...q[2],...q[3])}}
+ for(const [p,k] of [[soil,'#7a6446'],[rock,'#77654f']]){const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.computeVertexNormals();add(g,G,k,0,f,0,1,1,1)}
+ // A cave under a ledge on the right, and rockwork up the back.
+ const slab=Q(g,stone[1],.58,f+.36,-.27,.95,.1,.44);slab.rotation.set(.08,.06,.03);B(g,stone[0],.5,f+.45,-.32,.4,.12,.19,round);Q(g,'#1c1713',.56,f+.16,-d+.03,.86,.34,.02)
+ for(const [u,v,r] of [[.08,-.36,.13],[1.1,-.3,.14],[-1.05,-.4,.16],[-.7,-.44,.14],[-.3,-.44,.12]])B(g,stone[Math.round(r*100)%3],u,f+r*.7,v,r,r*1.1,r*.8,round)
+ for(let i=0;i<9;i++)B(g,stone[i%3],-1.05+i*.26,f+.62+.16*Math.sin(i*2.3),-d+.02,.19,.17+.05*Math.sin(i*1.7),.09,round)
+ for(const [u,h,v,r] of [[-.98,.02,.28,.13],[-.1,.01,.32,.12],[.98,.02,.3,.12],[.4,.49,-.28,.12],[.75,.42,-.2,.1],[-.96,.16,-.02,.06],[-.3,.12,.33,.07]])B(g,'#53672f',u,f+h,v,r,.022,r*.7,round)
+ // Bamboo leaning in, its leaves hanging over the rock, ferns, and fallen leaves.
+ for(const [i,[u,v,h]] of [[-1.1,-.3,1.1],[-.92,-.42,1.15],[-.36,-.4,.85],[-1.0,.02,.75],[1.12,-.1,1.05]].entries()){L(g,i%2?'#7c8f45':'#69803c',[u,f,v],[u+.05,f+h,v+.05],.009)
+   for(let j=0;j<11;j++){const q=j*2.4+i,h2=f+.3+j*.075,r=.17+.05*Math.sin(j*1.9),X=u+.03,Z=v+.03,tx=Math.max(-w+.04,Math.min(w-.04,X+Math.cos(q)*r)),tz=Math.min(d-.03,Math.max(-d+.02,Z+Math.sin(q)*r)),l=Math.hypot(tx-X,tz-Z)
+     // A long flat blade, drooping from the stem.
+     B(g,['#5e8a35','#77a345','#4a7430'][(i+j)%3],(X+tx)/2,h2-.045,(Z+tz)/2,.017,.0025,Math.hypot(l,.1)/2+.02,round).rotation.set(Math.atan2(.1,l),Math.atan2(tx-X,tz-Z),0,'YXZ')}}
+ for(const [u,v] of [[-.02,-.2],[1.08,.12],[-1.1,.05]])for(let j=0;j<9;j++){const q=j*.7,r=.15+.03*Math.sin(j*3);L(g,j%2?'#4f7a34':'#3f6a2c',[u,f,v],[Math.max(-w+.04,Math.min(w-.04,u+Math.cos(q)*r)),f+.13+.04*Math.sin(j*2.1),Math.max(-d+.03,Math.min(d-.04,v+Math.sin(q)*r))],.008,cone)}
+ for(let i=0;i<70;i++){const q=i*2.39996,r=Math.sqrt((i+.5)/70),u=Math.cos(q)*r*(w-.09),v=Math.sin(q)*r*(d-.07),h=mangFloor(u,v);if(Math.hypot((u+.56)/.4,(v-.08)/.3)<1&&i%4)continue
+   B(g,['#8a7a45','#6d5a34','#748036','#9b8a55'][i%4],u,f+h+.007,v,.034,.0025,.0085,round).rotation.y=i*1.7}
+ if(!mangViperCase.built)for(const [i,j] of [[0,1],[1,2],[2,3],[3,0]])EarthMotion.wall(trailSolids,...ends[i],...ends[j],y-.6,y+top)
+ mangViperCase.built=true
+ if(!cpu&&!viewingGlass.has(mangViperCase)){viewingGlass.add(mangViperCase)
+   const pane=new T.Mesh(new T.PlaneGeometry(w*2,top-f),new T.MeshBasicMaterial({color:'#a0ddd9',transparent:true,opacity:.06,depthWrite:false,side:T.DoubleSide}));pane.position.set(K.x+d*s,y+(f+top)/2,K.z+d*c);pane.rotation.y=K.a;scene.add(pane)}
+ mangViper(K.x,y+f,K.z,K.a)
+}
+AREA_HOOKS.push([-129,287,mangViperCase])
+// The rattlesnake case beside the condors (OpenStreetMap node "Rattlesnake" at (-74,-175)). Its front stands nearer the path, whose
 // paving here is narrower than the real plaza. Sources and guesses are in habitats/rattlesnake.md.
 const RATTLER_CASE={x:-70.15,z:-171.65,a:.899,wide:2.12,deep:.98,floor:.72,top:2.13}
 function rattlesnakeCase(){

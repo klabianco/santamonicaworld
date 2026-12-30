@@ -371,6 +371,20 @@
     ]
   },
   {
+    "habitat": "Animals in Action court",
+    "species": "African crested porcupine",
+    "variants": [
+      "African crested porcupine"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/12/29/close-and-personally-inspiring",
+    "date": "2026-12-29",
+    "notes": "The Zoo's December 2026 story introduces Ikwezi, a 15-year-old African crested porcupine, in the Animals in Action area. OpenStreetMap node 6496518349 marks a Cape porcupine there. The pen's place, shape and furnishings are estimates.",
+    "tests": [
+      "zoo-crested-porcupine.cjs"
+    ]
+  },
+  {
     "habitat": "Africa Rocks · Kopje",
     "species": "Meerkat",
     "variants": [

@@ -9515,7 +9515,7 @@ function squirrelPose(u,t,up,mode,flick){
 }
 function squirrels(ax,az){
  // They stay out of the gharials' yard, which is mostly under water.
- const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)}
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)&&!inside(x,z,PORCUPINE_PEN)}
  const dry=p=>{for(let k=0;k<=24;k++)if(typeof GHARIAL_YARD!=='undefined'&&inside(p.x+(burrow[0]-p.x)*k/24,p.z+(burrow[1]-p.z)*k/24,GHARIAL_YARD))return false;return true}
  const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
  const burrow=pick();if(!burrow)return
@@ -10492,3 +10492,98 @@ function siameseYard(){
  siameseCrocodile()
 }
 AREA_HOOKS.push([84,322,siameseYard])
+// The African crested porcupine by the Animals in Action court. It snuffles about a small pen and gnaws a corn cob. Now and
+// then, more readily with a visitor close by, it stops and puts up its crest, back quills and "skirt", stamps, and rattles its tail.
+// Sources and guesses are in habitats/crested-porcupine.md.
+const PORCUPINE_PEN=[[-31.4,47],[-31.2,51.2],[-35.6,54.8],[-38.2,51.2],[-31.4,47]],PORCUPINE_CORN=[-33.5,51.75]
+function crestedPorcupineActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,fur='#1c1817',face='#2b2321',ivory='#ece6d6',ink='#191615'
+ const thin=new T.CylinderGeometry(.92,1,1,4),tip=new T.ConeGeometry(1,1,4)
+ // One quill: from o, elevation e above the back, turned s to the side, banded black and ivory, bending over a little.
+ const quill=(p,o,len,r,e,s,bend=.12,bands=[[.12,ink],[.3,ivory],[.5,ink],[.64,ivory],[.8,ink],[1,ivory]])=>{let q=0,at=o
+   for(const [k,c] of bands){const E=e-bend*(q+k)/2*2,n=(k-q)*len,to=[at[0]+Math.sin(s)*Math.cos(E)*n,at[1]+Math.sin(E)*n,at[2]-Math.cos(s)*Math.cos(E)*n];L(p,c,at,to,r*(1-.55*q),k===1?tip:thin);q=k;at=to}}
+ const skin=Z=>{const rows=[[-.33,.15,.055,.07],[-.26,.168,.125,.122],[-.12,.19,.162,.147],[.05,.197,.15,.138],[.18,.193,.118,.118],[.27,.19,.088,.096]];let i=0;while(i<4&&rows[i+1][0]<Z)i++;const f=(Z-rows[i][0])/(rows[i+1][0]-rows[i][0]);return rows[i].map((v,k)=>v+(rows[i+1][k]-v)*f)}
+ u.body=limb(g,0,0,0,b=>{stockProfile(b,fur,[-.33,-.26,-.12,.05,.18,.27].map(skin));B(b,fur,0,.15,-.335,.05,.06,.03,round)
+   // Coarse bristles break up the outline of the shoulders and sides.
+   for(let i=0;i<54;i++){const Z=-.2+.44*((i*7%54)/54),f=-1.35+2.7*((i*13%54)/54),[,Y,w,d]=skin(Z);quill(b,[w*.96*Math.sin(f),Y+d*.96*Math.cos(f),Z],.06+.02*(i%3),.0028,.22,f*.28,.3,[[.6,ink],[1,i%5?'#2e2825':'#8f877a']])}
+   // The pale half collar on the throat.
+   for(const s of [-1,1])for(let i=0;i<5;i++)quill(b,[s*(.05+.008*i),.125+.014*i,.262-.004*i],.045,.0032,-.3,s*.5,.1,[[1,'#cfc8b8']])})
+ u.head=limb(g,0,.19,.265,h=>{
+   stockProfile(h,face,[[-.05,.004,.083,.092],[.035,.006,.077,.085],[.09,-.004,.065,.071],[.13,-.017,.055,.058],[.16,-.026,.049,.05],[.18,-.03,.037,.038],[.189,-.03,.008,.01]])
+   B(h,'#5b443b',0,-.02,.152,.047,.042,.032,round);B(h,'#17100e',0,-.013,.184,.018,.011,.008,round)
+   for(const s of [-1,1]){B(h,'#6a4a3d',s*.074,.035,.012,.009,.022,.02,round).rotation.z=-s*.35;B(h,'#0c0a0a',s*.0605,.018,.08,.01);B(h,'#dfe6ee',s*.0685,.0215,.083,.0023);B(h,'#0d0a09',s*.009,-.009,.191,.0035)
+     for(let i=0;i<6;i++)L(h,i%2?'#8c8278':'#241d1b',[s*.044,-.028+.006*i,.148-.006*i],[s*(.115+.008*i),-.05+.02*i,.128-.018*i],.0011,thin)}
+   B(h,'#d9a65a',0,-.058,.17,.0085,.012,.005)})
+ u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])B(h,'#3a2e2a',s*.062,.018,.08,.011)});u.lids.visible=false
+ // The mane: long, fine and white-ended, on the head, nape and shoulders.
+ u.crest=[[u.head,.088,.03,.06,0,13,.26],[u.head,.09,-.03,.07,0,15,.33],[g,.303,.175,.092,0,15,.35],[g,.325,.1,.108,0,13,.32]].map(([p,Y,Z,w,o,n,len],k)=>limb(p,0,Y,Z,b=>{
+   for(let i=0;i<n;i++){const f=-1.05+2.1*i/(n-1);for(const j of [0,1])quill(b,[w*Math.sin(f),-.05*(1-Math.cos(f)),(j?-.022:0)+.008*Math.sin(i*2.4)],len*(.8+.2*Math.cos(f))*(j?.9:1),.0024,.3+.1*Math.sin(i*1.7+j),f*.34+.05*Math.sin(i*3.1),.75,[[.22,ink],[.45,k<2?'#6e675e':ink],[.72,'#d8d1c1'],[1,ivory]])}}))
+ // Back quills in five rows. Each row has a middle that lifts and two sides that flare out as the skirt.
+ u.rows=[.03,-.045,-.12,-.19,-.26].map((Z,k)=>{const [,Y,w,d]=skin(Z),len=[.27,.32,.34,.31,.24][k],part=(s)=>limb(g,s*w*.78,Y+(s?d*.35:d*.86),Z,b=>{
+     const n=s?7:10;for(let i=0;i<n;i++)for(const j of [0,1]){const f=s?s*(.78+1*i/(n-1)):-.82+1.64*(i+.5*j)/(n-1),X=w*.97*Math.sin(f)-s*w*.78,H0=d*.97*Math.cos(f)-(s?d*.35:d*.86)
+       quill(b,[X,H0,-.034*j+.01*Math.sin(i*2.7+k)],len*(.86+.14*Math.sin(i*1.9+k*2+j)),.0047,s?.14-.12*i/n:.24+.05*Math.sin(i*2.2+j),f*(s?.2:.3)+.04*Math.sin(i*4.1),.16)}});return {top:part(0),left:part(-1),right:part(1)}})
+ // Short pale quills over the rump, and the hollow ones on the tail that rattle.
+ u.tail=limb(g,0,.17,-.315,b=>{for(let i=0;i<34;i++){const f=-1.9+3.8*((i*11%34)/33),R=.028+.032*((i*7%34)/34);quill(b,[R*Math.sin(f)*1.4,R*Math.cos(f),.02-.02*(i%3)],.085+.03*(i%4)/3,.0044,.1+.5*Math.cos(f)*.6,Math.sin(f)*.45,.1,[[.25,'#a79b86'],[1,ivory]])}
+   for(let i=0;i<9;i++)L(b,'#f3eddd',[.012*Math.sin(i*2.4),-.01+.01*Math.cos(i*2.4),-.04],[.03*Math.sin(i*2.4),-.02+.022*Math.cos(i*2.4),-.115],.0062,thin)})
+ const h=.12;u.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*(d>0?.062:.074),h,d>0?.17:-.17,p=>{smallPaw(p,fur,h,d>0?.032:.036,d<0);for(let i=-1;i<=1;i++)L(p,'#6b5f52',[i*.012,-h*.93,.045+(d<0?.01:0)],[i*.014,-h*.985,.062+(d<0?.01:0)],.004,cone)}))
+ // 0: quills folded back along the body. 1: everything up.
+ u.flare=(q,shake=0)=>{u.crest.forEach((c,k)=>c.rotation.x=.42+[.88,.78,.68,.45][k]*q+.02*shake*Math.sin(k*2))
+   u.rows.forEach((r,k)=>{r.top.rotation.x=[1.02,.9,.72,.48,.2][k]*q+shake*.03*Math.sin(k*1.7);for(const [l,s] of [[r.left,-1],[r.right,1]]){l.rotation.y=-s*[.5,.5,.46,.4,.3][k]*q;l.rotation.x=[.42,.36,.27,.16,.05][k]*q}})}
+ u.flare(0);g.scale.setScalar(1.15);u.species='African crested porcupine';return g}
+function crestedPorcupine(poly){
+ const A=poly[3],B2=poly[4],dl=Math.hypot(B2[0]-A[0],B2[1]-A[1]),back=(x,z)=>Math.abs((x-A[0])*(B2[1]-A[1])-(z-A[1])*(B2[0]-A[0]))/dl
+ const [cx,cz]=PORCUPINE_CORN,den=(x,z)=>Math.hypot(x+35.7,z-50.75),free=(x,z)=>insideBy(x,z,poly,.88)&&back(x,z)>1.7&&den(x,z)>1.5,rnd=(a,b)=>a+Math.random()*(b-a)
+ // A straight walk there has to pass clear of the den.
+ const way=(p,x,z)=>{for(let k=1;k<8;k++)if(den(p.x+(x-p.x)*k/8,p.z+(z-p.z)*k/8)<1.42)return false;return true}
+ const spot=p=>{for(let i=0;i<90;i++){const x=rnd(-38,-31.3),z=rnd(47,54.7);if(free(x,z)&&(!p||way(p,x,z))&&Math.hypot(x-cx,z-cz)>.6)return [x,z]}return [-34.4,52.4]}
+ const st=spot();return actor(()=>crestedPorcupineActor(st[0],H(...st),st[1],rnd(0,6.3)),g=>{const u=g.userData,p=g.position
+   let mode='sniff',left=rnd(4,9),goal=null,v=0,ph=0,up=0,k=0,next=rnd(25,60),dip=0,look=0,lt=0,ln=2,blink=rnd(2,6),shut=0,stamp=0,hold=0
+   const go=(q,then)=>{goal=q;mode='walk';u.then=then}
+   return (a,t,dt)=>{const e=n=>Math.min(1,dt*n);left-=dt;next-=dt;k+=dt
+     const cam=typeof lifeCam!=='undefined'&&lifeCam?Math.hypot(lifeCam.position.x-p.x,lifeCam.position.z-p.z):99
+     if(cam<5.5)next=Math.min(next,18)
+     if(mode!=='show'&&next<=0){mode='show';k=0;hold=rnd(6,10);goal=null}
+     let want=0,dt1=0,shake=0
+     if(mode==='walk'){const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y),stop=u.then==='gnaw'?.53:.06
+       g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,off));want=d<stop?0:Math.min(.32,.08+d*.8)*Math.max(0,Math.cos(off))**2
+       if(d<stop&&Math.abs(off)<.12||d<.03){mode=u.then;k=0;left=mode==='gnaw'?rnd(14,30):rnd(4,12);goal=null}}
+     else if(mode==='show'){
+       // Stop, put everything up, stamp and rattle, take a few stiff steps, then settle.
+       const on=k<hold;up+=((on?1:0)-up)*e(on?4.4:1.1);const beat=(k%2.6);shake=on&&k>.5&&beat<1.5?1:0
+       stamp=on&&k>.6&&beat>.2&&beat<1.1?Math.max(0,Math.sin((beat-.2)*7*Math.PI/.9*1)):0
+       if(on&&k>2.6&&beat>1.6){const x=p.x+Math.sin(g.rotation.y)*.35,z=p.z+Math.cos(g.rotation.y)*.35;if(free(x,z)&&Math.hypot(x-cx,z-cz)>.55)want=.12;else g.rotation.y+=.7*dt}
+       if(!on&&up<.04){mode='sniff';left=rnd(5,10);next=rnd(60,130)}}
+     else if(left<=0){const r=Math.random();if(r<.3&&mode!=='gnaw'&&way(p,cx,cz))go([cx,cz],'gnaw');else go(spot(p),'sniff')}
+     if(mode!=='show')up+=(0-up)*e(1.1)
+     v+=(want-v)*e(5);const nx=p.x+Math.sin(g.rotation.y)*v*dt,nz=p.z+Math.cos(g.rotation.y)*v*dt;p.x=nx;p.z=nz
+     p.y=H(p.x,p.z)+.012+.003*Math.sin(t*2.2);ph+=v*dt/.2*Math.PI*2*.5;const w=v>.015,A=.42*Math.min(1,v/.12),L4=u.legs
+     L4.forEach((l,i)=>l.rotation.x=A*Math.sin(ph+(i===0||i===3?0:Math.PI)));mammalStep(L4,w,.43,.02,.012);L4[2].position.y+=.022*stamp
+     // The head stays low, nosing along the ground; it lifts for the display.
+     const nose=mode==='show'?.02:mode==='gnaw'?.66+.03*Math.sin(t*11):mode==='sniff'?.42+.07*Math.sin(t*3.1):.2;dip+=(nose-dip)*e(4)
+     if((ln-=dt)<=0){ln=rnd(1.2,4);lt=mode==='gnaw'?rnd(-.08,.08):rnd(-.35,.35)}look+=(lt*(1-up)-look)*e(2.5)
+     u.head.rotation.set(dip,look,0);u.body.rotation.z=.03*Math.min(1,v/.1)*Math.sin(ph)
+     u.flare(up*up*(3-2*up),shake*Math.sin(t*50));u.tail.rotation.set(.35*up,shake*.2*Math.sin(t*47),0)
+     if((blink-=dt)<=0){shut=.18;blink=rnd(3,8)}shut-=dt;u.lids.visible=shut>0;u.mode=mode;u.up=up;u.rattle=shake;u.v=v}})}
+function porcupinePen(){
+ const P=PORCUPINE_PEN,first=!porcupinePen.built,pane=[],stone=new T.IcosahedronGeometry(1,1),mid=[-34.1,51.05]
+ // Trodden earth, laid just over the ground.
+ const v=[],ix=[],n=48,m=8,edge=t=>{const dx=Math.cos(t),dz=Math.sin(t);let r=9;for(let j=1;j<P.length;j++){const [x,z]=P[j-1],ex=P[j][0]-x,ez=P[j][1]-z,D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)continue;const a=((x-mid[0])*ez-(z-mid[1])*ex)/D,k=((x-mid[0])*dz-(z-mid[1])*dx)/D;if(a>0&&k>=-1e-6&&k<=1+1e-6)r=Math.min(r,a)}return r}
+ for(let i=0;i<n;i++){const t=i/n*2*Math.PI,r=edge(t);for(let j=0;j<=m;j++){const x=mid[0]+Math.cos(t)*r*j/m,z=mid[1]+Math.sin(t)*r*j/m;v.push(x,H(x,z)+.014,z);if(j<m){const q=i*(m+1)+j,b=(i+1)%n*(m+1)+j;ix.push(q,b,q+1,b,b+1,q+1)}}}
+ const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(v,3));s.setAttribute('uv',new T.Float32BufferAttribute(v.flatMap((q,i)=>i%3?[]:[q,v[i+2]]),2));s.setIndex(ix);s.computeVertexNormals();add(scene,s,'#8d7a5c',0,0,0,1,1,1)
+ // A log kerb with clear panels above on the visitors' sides, and boulders against the mesh behind.
+ for(let j=1;j<P.length;j++){const [x,z]=P[j-1],[u,w]=P[j],a=H(x,z),b=H(u,w),len=Math.hypot(u-x,w-z)
+   if(j<4){L(scene,'#6d5540',[x,a+.09,z],[u,b+.09,w],.1);L(scene,'#7c6349',[x,a+.235,z],[u,b+.235,w],.075)
+     pane.push(x,a+.3,z,u,b+.3,w,u,b+.86,w,x,a+.3,z,u,b+.86,w,x,a+.86,z);L(scene,'#6f7a76',[x,a+.86,z],[u,b+.86,w],.012);const c=Math.ceil(len/1.7);for(let k=0;k<=c;k++){const X=x+(u-x)*k/c,Z=z+(w-z)*k/c,y=H(X,Z);L(scene,'#4a3b2d',[X,y-.1,Z],[X,a+(b-a)*k/c+.88,Z],.03)}}
+   else for(let k=0;k<8;k++){const f=(k+.5)/8,X=x+(u-x)*f-.12*Math.sin(k*3),Z=z+(w-z)*f+.22,h=.2+.12*Math.abs(Math.sin(k*2.3));B(scene,['#8c867b','#7b766b','#989286'][k%3],X,H(X,Z)+h*.55,Z,.46,h,.36,stone).rotation.y=k}
+   if(first)EarthMotion.wall(trailSolids,x,z,u,w,Math.min(a,b)-.3,Math.max(a,b)+1.6)}
+ if(first&&!cpu){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pane,3));scene.add(new T.Mesh(q,new T.MeshBasicMaterial({color:'#bededc',transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide})))}
+ porcupinePen.built=true
+ // A rock den at the back, grass along the edges, and the corn.
+ const [dx,dz]=[-35.7,50.75],y=H(dx,dz);for(const [X,Y,Z,a,b,c,r] of [[-.52,.16,-.1,.3,.3,.42,.3],[.5,.15,-.12,.27,.28,.4,-.4],[0,.5,-.16,.78,.15,.5,.1]])B(scene,'#8a8479',dx+X,y+Y,dz+Z,a,b,c,stone).rotation.y=r
+ B(scene,'#2a231d',dx,y+.17,dz-.16,.3,.2,.24,round)
+ for(let i=0;i<46;i++){const j=i%4,f=((i*17)%46+.5)/46,[x,z]=P[j],[u,w]=P[j+1],q=.13+.07*(i%4),X0=x+(u-x)*f,Z0=z+(w-z)*f,X=X0+(mid[0]-X0)*q,Z=Z0+(mid[1]-Z0)*q,g=H(X,Z);if(Math.hypot(X-dx,Z-dz)<.75)continue;for(let k=0;k<4;k++){const a=i*1.3+k*1.6;L(scene,['#7d9446','#96a456','#6a853c'][(i+k)%3],[X,g,Z],[X+.09*Math.cos(a),g+.13+.05*((i+k)%3),Z+.09*Math.sin(a)],.009,cone)}}
+ {const [x,z]=PORCUPINE_CORN,g=H(x,z)+.03,a=.7,q=[Math.cos(a),Math.sin(a)];L(scene,'#e8c44a',[x-q[0]*.075,g,z-q[1]*.075],[x+q[0]*.06,g,z+q[1]*.06],.023);B(scene,'#e8c44a',x+q[0]*.065,g,z+q[1]*.065,.022);L(scene,'#b9c27a',[x-q[0]*.07,g,z-q[1]*.07],[x-q[0]*.17,g+.03,z-q[1]*.15],.02,cone)
+   for(let i=0;i<5;i++)B(scene,i%2?'#6f9a3f':'#d98a3c',x+.16*Math.cos(i*2.1+1),g-.012,z+.13*Math.sin(i*2.1+1),.03,.008,.018,round).rotation.y=i}
+ crestedPorcupine(P)
+}
+AREA_HOOKS.push([-34,51,porcupinePen])

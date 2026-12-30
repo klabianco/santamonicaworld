@@ -1084,5 +1084,19 @@
     "tests": [
       "zoo-palm-cockatoo.cjs"
     ]
+  },
+  {
+    "habitat": "Terrace Lagoon",
+    "species": "Koi",
+    "variants": [
+      "Koi"
+    ],
+    "status": "documented",
+    "source": "https://web.archive.org/web/20171206052402/http://zoonooz.sandiegozoo.org/zoonooz/koi-story/",
+    "date": "2017-11-21",
+    "notes": "Ten koi in the pond by the footbridge, gathering below it at feeding time. Colours other than the orange ogon, the sizes and coming to any visitor are estimates.",
+    "tests": [
+      "zoo-koi.cjs"
+    ]
   }
 ]

@@ -9595,6 +9595,117 @@ for(const [i,n,x,z] of [[0,3,143,186],[3,3,215,469],[4,2,104,268]])AREA_HOOKS.pu
    ducks(data.marshPools[1],lvl,1,true)
  }else ducks(poly,lvl,n,false,i===0&&typeof ZooLagoon!=='undefined'?ZooLagoon.swim:null)
 }])
+// The ten koi of Terrace Lagoon. They cruise the pond round its islands, and gather below a visitor who stops on the
+// footbridge, mouths at the surface. Sources and guesses: habitats/koi.md.
+// The pond's water is not see-through, so each fish is drawn just above it and fades with depth and with a low view.
+const KOI=[
+ // [length in metres, variety, pattern seed]: white with red, orange ogon, black-red-white, yellow and so on.
+ [.72,'kohaku',1],[.68,'orenji',2],[.6,'sanke',3],[.64,'showa',4],[.56,'yamabuki',5],[.7,'kohaku',6],[.52,'platinum',7],[.62,'asagi',8],[.66,'chagoi',9],[.5,'tancho',10]]
+const KOI_POOL=87.53,KOI_DECK=[[144.5,179.21],[145.08,188.89]]
+const koiHalf=z=>{const q=[[-.38,.024],[-.3,.036],[-.18,.066],[-.04,.094],[.1,.107],[.24,.104],[.36,.086],[.43,.064],[.475,.041],[.5,.016]];for(let i=1;i<q.length;i++)if(z<=q[i][0]){const [a,b]=q[i-1],[c,d]=q[i];return b+(d-b)*(z-a)/(c-a)}return .016}
+function koiColour(kind,seed,x,z){
+ const n=(a,b)=>{const f=(i,j)=>Math.abs(Math.sin(i*127.1+j*311.7+seed*74.7)*43758.5453)%1,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,s=q=>q*q*(3-2*q);return (f(i,j)*(1-s(u))+f(i+1,j)*s(u))*(1-s(v))+(f(i,j+1)*(1-s(u))+f(i+1,j+1)*s(u))*s(v)}
+ const red='#d9421f',white='#f3eee2',black='#1d1c20',patch=n(x*9+5,z*6.5+9),ink=n(x*16+31,z*13+3),side=Math.abs(x)/koiHalf(z)
+ if(kind==='kohaku')return patch>.5&&z<.42&&z>-.33?red:white
+ if(kind==='sanke')return ink>.74&&z<.3?black:patch>.5&&z<.4?red:white
+ if(kind==='showa')return ink>.53?black:patch>.46?red:white
+ if(kind==='orenji')return z>.36?'#f08a3a':ink>.6?'#ea7422':'#e2661a'
+ if(kind==='yamabuki')return ink>.55?'#e8c24a':'#dcae33'
+ if(kind==='platinum')return ink>.6?'#f4f2ea':'#e6e4da'
+ if(kind==='asagi')return side>.74?'#c9622f':z>.34?'#aebbc4':(Math.floor(z*44)+Math.floor(side*5))%2?'#5f7d95':'#7f9bb0'
+ if(kind==='chagoi')return ink>.55?'#8a6338':'#775330'
+ return Math.hypot(x*1.1,z-.36)<.062?red:white
+}
+// One mesh for all the fish given: body, fins, eyes, mouth and a ripple each. set(i,…) writes one fish into the buffers.
+function koiMesh(list){
+ const base=[],index=[],colour=[],fish=[],C=new T.Color(),push=(o,c,a=1)=>{base.push(o);C.set(c);colour.push(C.r,C.g,C.b,a);return base.length-1}
+ for(const [,kind,seed] of list){const from=base.length,fin={kohaku:'#f1e9de',sanke:'#efe8de',showa:'#55525a',orenji:'#f0a25c',yamabuki:'#ecd27a',platinum:'#f3f1ea',asagi:'#b98a72',chagoi:'#8f6c46',tancho:'#f1ede4'}[kind]
+   // Tail and side fins first, so the body lies over their roots.
+   const fan=(root,pts,kind2,s=0)=>{const a=push({k:kind2,s,x:root[0],z:root[1],h:0},fin,.95),q=pts.map(p=>push({k:kind2,s,x:p[0],z:p[1],h:0},fin,.55));for(let i=1;i<q.length;i++)index.push(a,q[i-1],q[i],a,q[i],q[i-1])}
+   fan([0,-.33],[[-.026,-.36],[-.062,-.45],[-.078,-.52],[-.05,-.5],[-.012,-.445],[.012,-.445],[.05,-.5],[.078,-.52],[.062,-.45],[.026,-.36]],'tail')
+   for(const s of [-1,1]){fan([s*.09,.27],[[s*.1,.31],[s*.165,.285],[s*.205,.235],[s*.2,.19],[s*.16,.175],[s*.098,.215]],'fin',s);fan([s*.075,-.02],[[s*.085,.005],[s*.125,-.03],[s*.13,-.065],[s*.09,-.06]],'fin',s*.5)}
+   const nz=34,nx=8,g0=base.length;for(let j=0;j<=nz;j++){const z=-.38+.88*j/nz,w=koiHalf(z);for(let i=0;i<=nx;i++){const u=i/nx*2-1,x=w*Math.sin(u*Math.PI/2);push({k:'body',x,z,h:w*.55*Math.cos(u*Math.PI/2)},koiColour(kind,seed,x,z),Math.abs(u)===1?.75:1)}}
+   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=g0+j*(nx+1)+i;index.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2)}
+   // The low dorsal fin, folded along the back.
+   const d0=base.length;for(let j=0;j<=8;j++){const z=.12-.3*j/8,w=.0075*Math.sin(Math.PI*(.12+.88*j/8))+.002;for(const s of [-1,1])push({k:'top',x:s*w,z,h:.062},fin,.85)}for(let j=0;j<8;j++){const a=d0+j*2;index.push(a,a+1,a+2,a+1,a+3,a+2)}
+   for(const s of [-1,1]){const e=push({k:'top',x:s*.064,z:.402,h:.05},'#15130f'),q=[];for(let j=0;j<6;j++)q.push(push({k:'top',x:s*.064+.0095*Math.cos(j*Math.PI/3),z:.402+.0125*Math.sin(j*Math.PI/3),h:.05},'#15130f'));for(let j=0;j<6;j++)index.push(e,q[(j+1)%6],q[j])}
+   // Round lips, lifted out of the water only while it gulps.
+   const m=push({k:'mouth',r:0,a:0},'#3a1613'),ring=[];for(const [r,c] of [[.6,'#3a1613'],[.72,'#e9b7a2'],[1,'#f0cbb8'],[1.25,'#e2b39f']])ring.push(Array.from({length:12},(_,j)=>push({k:'mouth',r,a:j*Math.PI/6},c)));for(let j=0;j<12;j++){const k=(j+1)%12;index.push(m,ring[0][k],ring[0][j]);for(let q=1;q<4;q++)index.push(ring[q-1][j],ring[q-1][k],ring[q][j],ring[q-1][k],ring[q][k],ring[q][j])}
+   const w0=base.length;for(const r of [0,.5,1])for(let j=0;j<24;j++)push({k:'wave',r,a:j*Math.PI/12},'#dfeae4',0);for(let q=0;q<2;q++)for(let j=0;j<24;j++){const k=(j+1)%24,a=w0+q*24;index.push(a+j,a+k,a+24+j,a+k,a+24+k,a+24+j)}
+   fish.push([from,base.length])}
+ const geo=new T.BufferGeometry(),pos=new Float32Array(base.length*3),nor=new Float32Array(base.length*3),col=new Float32Array(colour),own=Float32Array.from(colour)
+ geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(nor,3));geo.setAttribute('color',new T.BufferAttribute(col,4));geo.setAttribute('uv',new T.BufferAttribute(new Float32Array(base.length*2),2));geo.setIndex(index)
+ const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));mesh.receiveShadow=true;mesh.renderOrder=1
+ // o: x, z, yaw, phase (tail beat), beat (its strength), curve (turning), deep 0..1, gulp 0..1, open 0..1, wave 0..1, see 0..1.
+ const water=new T.Color('#2f5a55'),set=(i,o)=>{const l=list[i][0],[a,b]=fish[i],c=Math.cos(o.yaw),s=Math.sin(o.yaw),lay=.012+.0012*i+(1-o.deep)*.012,cos=Math.cos,sin=Math.sin
+   const bend=z=>{const b_=.5-z;return o.beat*(.012+.085*b_*b_)*sin(o.phase-z*5.2)+o.curve*(z-.15)*(z-.15)}
+   const vis=o.see*(.9-.55*o.deep),mix=.1+.5*o.deep,nose=bend(.5)
+   for(let v=a;v<b;v++){const q=base[v],p=v*3,k=v*4;let x,z,y=lay,al=vis*own[k+3],nx=0,ny=1
+     if(q.k==='mouth'){const g=o.gulp;x=nose+q.r*.034*g*cos(q.a);z=.482+q.r*.034*g*sin(q.a)*(.75+.25*o.open);y=lay+(q.r>.65&&q.r<1.2?.03:q.r<.65?.03-.03*o.open:.004)*g;al=g>.03?Math.min(1,g*1.5)*o.see:0}
+     else if(q.k==='wave'){const r=.05+.42*o.wave*q.r+.05*q.r;x=nose+r*cos(q.a);z=.48+r*sin(q.a);y=.008;al=q.r===.5?.32*(1-o.wave)*Math.min(1,o.wave*8)*o.see:0}
+     else{x=q.x;z=q.z;if(q.k==='fin'){const f=.82+.18*sin(o.phase*.5+q.s);z-=.05*Math.abs(q.x-q.s*.09)*(1-f)*8*Math.abs(q.s)}x+=bend(z)+(q.k==='tail'?o.beat*.03*(-.33-z)*4*sin(o.phase+1.1):0);y+=q.h*l*.35;if(q.k==='body'){nx=q.x*5;ny=1}}
+     const X=x*l,Z=z*l;pos[p]=o.x+X*c+Z*s;pos[p+1]=y;pos[p+2]=o.z-X*s+Z*c;const L_=Math.hypot(nx,ny);nor[p]=nx/L_*c;nor[p+1]=ny/L_;nor[p+2]=-nx/L_*s
+     const t=q.k==='mouth'||q.k==='wave'?0:mix;col[k]=own[k]+(water.r-own[k])*t;col[k+1]=own[k+1]+(water.g-own[k+1])*t;col[k+2]=own[k+2]+(water.b-own[k+2])*t;col[k+3]=al}}
+ const done=()=>{for(const n of ['position','normal','color'])geo.attributes[n].needsUpdate=true}
+ return {mesh,set,done,geo,fish,pos}
+}
+const koiPose=()=>({x:0,z:0,yaw:0,phase:0,beat:.4,curve:0,deep:0,gulp:0,open:0,wave:0,see:1})
+function koiActor(i=0){const g=group(scene,0,0,0,0),m=koiMesh([KOI[i]]);m.set(0,koiPose());m.done();m.geo.computeBoundingSphere();g.add(m.mesh);g.userData.species='Koi';return g}
+function koiWater(x,z){
+ // Open water for a whole fish: off the banks, the islands, the two rooted trunks, the spray and the cascade's basin.
+ if(!insideBy(x,z,data.water[0][0],.62)||Math.hypot(x-134.5,z-190.7)<.45||Math.hypot(x-132.7,z-191)<1.15||Math.hypot(x-132,z-186)<1.15)return false
+ for(const [a,b,r,s] of [[138.25,192,2.05,1.69],[138.1,186.2,1.13,1.57],[138.21,181.35,1.88,2.27]])if(Math.hypot((x-a)/(r+.45),(z-b)/(s+.45))<1)return false
+ const c=Math.cos(-1.19),s=Math.sin(-1.19),dx=x-151.23,dz=z-181.5,u=dx*c-dz*s,w=dx*s+dz*c;return Math.hypot(u/2.35,(w-.6)/2.5)>1
+}
+// Where a visitor on the footbridge is, as [distance along, side of the middle], or null.
+function koiGuest(){if(!lifeCam)return null;const p=lifeCam.position,[a,b]=KOI_DECK,l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,w=(b[1]-a[1])/l,dx=p.x-a[0],dz=p.z-a[1],s=dx*u+dz*w,q=dx*w-dz*u;return s>1.4&&s<l-1.2&&Math.abs(q)<1.25&&p.y>88.6&&p.y<91.5?{s,q,u,w}:null}
+function koiPond(){
+ const rnd=(a,b)=>a+Math.random()*(b-a),clear=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.22);for(let i=0;i<=n;i++)if(!koiWater(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true}
+ const spots=[];for(let x=131;x<151;x+=.55)for(let z=177;z<198;z+=.55)if(koiWater(x,z))spots.push([x,z])
+ const any=()=>spots[Math.floor(Math.random()*spots.length)]
+ // Straight there if the way is clear, or round the islands from node to node, with the corners cut where they can be.
+ const next=spots.map((a,i)=>spots.flatMap((b,j)=>j!==i&&Math.hypot(a[0]-b[0],a[1]-b[1])<.8&&clear(a,b)?[j]:[])),nearby=p=>{let j=-1,b=1e9;spots.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<b&&(d<.4||clear(p,q))){b=d;j=i}});return j}
+ const route=(p,to)=>{if(clear(p,to))return [to];const a=nearby(p),b=nearby(to);if(a<0||b<0)return null;const from=new Map([[a,-1]]),q=[a];for(let i=0;i<q.length&&!from.has(b);i++)for(const j of next[q[i]])if(!from.has(j)){from.set(j,q[i]);q.push(j)}
+  if(!from.has(b))return null;const w=[to];for(let j=b;j>=0;j=from.get(j))w.unshift(spots[j]);const out=[];let at=p,k=0;while(k<w.length){let m=w.length-1;while(m>k&&!clear(at,w[m]))m--;at=w[m];out.push(at);k=m+1}return out}
+ const g=()=>{const q=group(scene,0,KOI_POOL,0,0);q.userData.species='Koi';return q}
+ const one=actor(g,G=>{const m=koiMesh(KOI);m.geo.boundingSphere=new T.Sphere(new V(141,0,187),17);G.add(m.mesh)
+   const fish=KOI.map(([l],i)=>{const [x,z]=any();return Object.assign(koiPose(),{l,x,z,yaw:rnd(-3,3),v:.1,way:null,wait:rnd(0,3),cruise:rnd(.16,.3),dive:rnd(.1,.8),spot:null,clock:rnd(0,9),stuck:0})})
+   const st={guest:0,away:0,at:null,keen:rnd(55,95)};G.userData.fish=fish;G.userData.st=st
+   // Two rings of places round the water just off the rail, all facing it.
+   const seats=k=>{const [a]=KOI_DECK,side=k.q>=0?1:-1,at=(s,q)=>[a[0]+k.u*s+k.w*q,a[1]+k.w*s-k.u*q],P=at(k.s,side*1.8),out=Math.atan2(k.w*side,-k.u*side),list=[]
+     for(const [r,n,w] of [[.62,5,2.5],[1.5,7,2.3]])for(let i=0;i<n;i++){const an=out+(i/(n-1)-.5)*w,q=[P[0]+Math.sin(an)*r,P[1]+Math.cos(an)*r];if(koiWater(...q))list.push({q,face:Math.atan2(P[0]-q[0],P[1]-q[1])})}return {P,list,s:k.s,side}}
+   return (a,t,dt)=>{const hr=habitatClock().hour,night=hr<6.5||hr>=18.5,k=night?null:koiGuest()
+     if(k){st.guest+=dt;st.away=0}else{st.away+=dt;if(st.away>2)st.at=null;if(st.away>30)st.guest=0}
+     // They come a moment after someone stops, and lose interest in the end.
+     const call=k&&st.guest>1.5&&st.guest<st.keen
+     if(!call&&st.at)st.at=null
+     if(call&&(!st.at||Math.abs(st.at.s-k.s)>.8||st.at.side!==(k.q>=0?1:-1))){st.at=seats(k);const free=st.at.list.slice(),near=fish.slice().sort((p,q)=>Math.hypot(p.x-st.at.P[0],p.z-st.at.P[1])-Math.hypot(q.x-st.at.P[0],q.z-st.at.P[1]));for(const f of near){f.spot=null;f.way=null;if(!free.length)continue;let j=0,b=1e9;free.forEach((q,i)=>{const d=Math.hypot(q.q[0]-f.x,q.q[1]-f.z)+(st.at.list.indexOf(q)>4?1:0);if(d<b){b=d;j=i}});f.spot=free.splice(j,1)[0]}}
+     if(!st.at)for(const f of fish)if(f.spot){f.spot=null;f.way=null;f.wait=rnd(.2,3)}
+     for(const [i,f] of fish.entries()){f.clock+=dt
+       const there=f.spot&&Math.hypot(f.spot.q[0]-f.x,f.spot.q[1]-f.z)<(f.held?.5:.3);f.held=!!there
+       let want=f.yaw,speed=0
+       if(there){want=f.spot.face;const e=Math.min(1,dt*.9),mx=(f.spot.q[0]-f.x)*e,mz=(f.spot.q[1]-f.z)*e;f.x+=mx;f.z+=mz}
+       else{if(!f.way){f.wait-=dt;if(f.wait<=0||f.spot){f.way=route([f.x,f.z],f.spot?f.spot.q:any());f.stuck=0;if(!f.way)f.wait=.6}}
+         if(f.way){const [X,Z]=f.way[0],d=Math.hypot(X-f.x,Z-f.z);f.stuck+=dt;if(d<.32||f.stuck>30){f.way.shift();f.stuck=0;if(!f.way.length){f.way=null;f.wait=night?rnd(8,40):rnd(0,5)}}else{want=Math.atan2(X-f.x,Z-f.z);speed=(f.spot?.46:f.cruise)*(night&&!f.spot?.25:1)}}}
+       // Keep a little apart, side by side.
+       let sx=0,sz=0;for(const o of fish)if(o!==f){const dx=f.x-o.x,dz=f.z-o.z,d=Math.hypot(dx,dz)||.01,R=.42;if(d<R){sx+=dx/d*(R-d);sz+=dz/d*(R-d)}}
+       if(sx||sz){const c=Math.min(1,.09*dt/(Math.hypot(sx,sz)||1)*3),nx=f.x+sx*c,nz=f.z+sz*c;if(koiWater(nx,nz)){f.x=nx;f.z=nz}}
+       const off=wrapA(want-f.yaw),turn=Math.max(-1.15,Math.min(1.15,off*2.2));f.w=(f.w||0)+(turn-(f.w||0))*Math.min(1,dt*4);f.yaw+=f.w*dt
+       speed*=Math.max(.15,Math.cos(Math.min(1.5,Math.abs(off))));f.v+=(speed-f.v)*Math.min(1,dt*1.4)
+       const nx=f.x+Math.sin(f.yaw)*f.v*dt,nz=f.z+Math.cos(f.yaw)*f.v*dt;if(koiWater(nx,nz)||!koiWater(f.x,f.z)){f.x=nx;f.z=nz}else{
+         // Slide along the edge rather than stop against it.
+         let ok=false;for(const b of [.6,-.6,1.2,-1.2,1.55,-1.55]){const X=f.x+Math.sin(want+b)*f.v*dt*.7,Z=f.z+Math.cos(want+b)*f.v*dt*.7;if(koiWater(X,Z)){f.x=X;f.z=Z;ok=true;break}}if(!ok)f.v*=Math.max(0,1-dt*6);if((f.pin=(f.pin||0)+dt)>1.5){f.pin=0;f.way=null;f.wait=0}}
+       f.phase+=dt*(2.2+f.v*15);f.beat+=((there?.3:.32+f.v*1.9)-f.beat)*Math.min(1,dt*3);f.curve+=(-f.w*.42-f.curve)*Math.min(1,dt*5)
+       const deep=there?0:f.spot?.15:night?.8:.12+.6*f.dive*(.5+.5*Math.sin(f.clock*.13+i*2));f.deep+=(deep-f.deep)*Math.min(1,dt*.8)
+       // Each gulp opens the round mouth at the surface and sends out a ring.
+       const up=there&&Math.abs(off)<.5&&f.deep<.2;f.gulp+=((up?1:0)-f.gulp)*Math.min(1,dt*2.2);const cyc=(f.clock*(.85+.05*i))%1;f.open=f.gulp*Math.max(0,Math.sin(cyc*Math.PI*2));f.wave=cyc
+       // A low view across water shows sky, not fish.
+       let see=1;if(lifeCam){const dx=lifeCam.position.x-f.x,dy=lifeCam.position.y-KOI_POOL,dz=lifeCam.position.z-f.z,c=dy/Math.hypot(dx,dy,dz);see=Math.max(0,Math.min(1,(c-.06)/.3))}f.see=see
+       if(f.gulp<=.4)f.wave=1;m.set(i,f)}
+     m.done()}})
+ one.far=45;return one
+}
+AREA_HOOKS.push([143,186,koiPond])
 // Butterflies over the plantings: a few monarchs, painted ladies and cabbage whites, all common in San Diego gardens,
 // flutter near you in the bouncy, wandering flight butterflies have (wings beating about 8-10 times a second, the body
 // bobbing with each beat), land on a plant for a few seconds with the wings slowly opening and closing, then flutter

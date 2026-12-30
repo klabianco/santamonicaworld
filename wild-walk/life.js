@@ -8255,24 +8255,103 @@ function cormorantActor(x,y,z,a,parent=scene){
    L(h,bill,[0,.012,.045],[0,.008,.128],.0068);B(h,bill,0,.009,.056,.012,.011,.024,round);L(h,bill,[0,.011,.124],[0,-.008,.134],.006,cone);for(const s of [-1,1]){B(h,'#2fae97',s*.03,.022,.034,.0075);B(h,'#0d0f10',s*.0345,.022,.036,.0044)}})
  u.stick=limb(u.head,0,.006,.112,p=>{L(p,'#8b7a5e',[-.17,.004,0],[.15,-.006,.012],.0065);L(p,'#74885a',[.08,0,.006],[.17,.03,.01],.005);B(p,'#8d7bb4',.18,.034,.011,.012,.009,.009,round)});u.stick.visible=false
  // One pose: body lean, lower and upper neck, neck sway, look, bill tilt, open wings, waving wings.
- const q=u.q={b:.3,l:.25,p:-.3,r:0,y:0,h:0,o:0,w:0};u.want={...q}
+ const q=u.q={b:.3,l:.25,p:-.3,r:0,y:0,h:0,o:0,w:0,fly:0};u.want={...q}
  u.pose=(dt,rate=3)=>{const e=Math.min(1,dt*rate);for(const k in q)q[k]+=(u.want[k]-q[k])*e
    body.rotation.x=q.b;neck.rotation.set(q.l,q.y*.35,q.r);up.rotation.set(q.p,q.y*.3,q.r*.2);u.head.rotation.set(q.h-q.b-q.l-q.p,q.y*.6,-q.r*.9)
-   const open=q.o>.04;u.open.forEach((w,i)=>{const s=i?1:-1;w.visible=open;w.rotation.set(-q.b*.6,s*(1-q.o)*1.35,s*(.1+(q.f||0)));w.scale.setScalar(.35+.65*q.o)})
+   const open=q.o>.04;u.open.forEach((w,i)=>{const s=i?1:-1;w.visible=open;w.rotation.set(-q.b*.6*(1-q.fly),s*((1-q.o)*1.35+q.fly*(u.beat||0)),s*(.1+(q.f||0))*(1-q.fly));w.scale.setScalar((.35+.65*q.o)*(1+.5*q.fly))})
    u.wings.forEach((w,i)=>{w.visible=!open;w.rotation.z=(i?1:-1)*q.w;w.rotation.x=.35*q.w})}
  u.set=o=>Object.assign(u.want,o);u.pose(1,1);u.species='White-breasted cormorant';return g}
 function cormorantNest(x,y,z,seed){
  for(let i=0;i<46;i++){const a=i*2.4+seed,r=.2+.09*((i*7)%5)/5,h=y-.03+.13*(i/46),t=a+1.57+.5*Math.sin(i*5),l=.13+.05*(i%3);L(scene,['#a08d6c','#8b7a5e','#b5a381','#74885a','#7d6f59'][i%5],[x+r*Math.cos(a)-l*Math.cos(t),h+.02*Math.sin(i*3),z+r*Math.sin(a)-l*Math.sin(t)],[x+r*Math.cos(a)+l*Math.cos(t),h-.02*Math.sin(i*3),z+r*Math.sin(a)+l*Math.sin(t)],.0085)}
  B(scene,'#7b6c52',x,y-.01,z,.24,.06,.24,round)
  for(let i=0;i<7;i++){const a=i*.9+seed,r=.27;B(scene,i===3?'#f0a3a0':i%2?'#efece4':'#8d7bb4',x+r*Math.cos(a),y+.08,z+r*Math.sin(a),i%2?.045:.02,.009,.016,round).rotation.set(.2,a,.3)}}
-function cormorantColony({nests,perch,lvl,edge}){
+// A long pink flamingo feather, from its quill along z.
+function pinkFeather(){return limb(scene,0,0,0,p=>{const at=q=>[.012*Math.sin(q*2.2),.05*q*q,.23*q];for(let i=0;i<12;i++){const q=.12+.86*i/11,[x,y,z]=at(q);B(p,i%2?'#f08f93':'#f4a3a4',x,y,z,.021*Math.sin(Math.PI*Math.min(1,.12+q*.93))**.6,.0022,.014,round).rotation.x=-.4*q}
+ L(p,'#f6e4dc',at(0),at(.5),.0022);L(p,'#f6c9c6',at(.5),at(.97),.0016)})}
+// Pink fetches pink feathers for the nest, and Yellow tucks them in. She flies a loop over the pond to the lawn, walks to a
+// feather, picks it up, flies back and hands it over, bill to bill. gift: the two flights and where the feathers lie, in the
+// world. Sources and guesses are in habitats/african-marsh.md.
+function pinkErrand(home,pair,gift){
+ const [him,her]=pair.map(b=>b.userData),bird=pair[1],E={stage:null,k:0,due:12+Math.random()*13,n:0,trips:0,all:gift.spots.map(([x,z],i)=>{const o=pinkFeather();tileProp(o);o.traverse(m=>{m.castShadow=false});o.position.set(x,H(x,z)+.02,z);o.rotation.y=i*1.9;return o})}
+ const v=new V(),w=new V(),rim={p:bird.position.clone(),y:bird.rotation.y},ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ bird.rotation.order='YXZ'
+ // Where the bill tip is for a pose, in the bird's own frame, and the pose that brings it to a point.
+ const tip=(b,o)=>{const u=b.userData,was={...u.q};Object.assign(u.q,o);u.pose(0);u.head.updateWorldMatrix(true,false);b.worldToLocal(u.head.localToWorld(v.set(0,0,.12)));Object.assign(u.q,was);return v}
+ const reach=(b,o,[x,y,z],keys='lpyh')=>{const q={o:0,w:0,fly:0,r:0,...o},c=()=>{tip(b,q);let e=(v.x-x)**2+(v.y-y)**2+(v.z-z)**2;for(const k of keys)e+=.0004*(q[k]-(o[k]||0))**2;return e};let best=c()
+   for(let d=.4;d>.004;d*=.72)for(const k of keys)for(const s of [d,-d]){const was=q[k];q[k]+=s;const e=c();if(e<best)best=e;else q[k]=was}
+   b.userData.pose(0);return q}
+ // Bill to bill, above the nest between them.
+ const meet=[.12,.5,.2],give=reach(pair[1],{b:.55,l:-.2,p:.2,y:-.9,h:.1},[meet[0]-rim.p.x,meet[1]-rim.p.y,meet[2]-rim.p.z]),take=reach(pair[0],{b:1.05,l:-.9,p:0,y:.8,h:-.1},[meet[0],meet[1]+.03,meet[2]+.02])
+ const slots=gift.spots.map((_,i)=>{const a=[-.9,-.4,-1.2,-.1,-.65,-1.05][i%6],p=[.29*Math.sin(a),.09+.008*i,.29*Math.cos(a)];return {a,p,pose:reach(pair[0],{b:1,l:-.3,p:1.2,y:a*.6,h:.9},[p[0],p[1]+.03,p[2]+.02])}})
+ const bow=reach(pair[1],{b:.95,l:.75,p:.7,y:0,h:1.25},[0,.03,.3],'lph');tip(pair[1],bow);const far=v.z
+ // Each flight is a smooth curve, entered from and left at a standstill.
+ const flight=pts=>{const c=new T.CatmullRomCurve3(pts.map(q=>new V(...q)),false,'centripetal');return {c,len:c.getLength(),s:0,v:1.1}}
+ const put=(p,yaw)=>{bird.position.copy(home.worldToLocal(w.copy(p)));bird.rotation.y=wrapA(yaw-home.rotation.y)},to=q=>{E.stage=q;E.k=0},yaw=()=>wrapA(bird.rotation.y+home.rotation.y)
+ const turn=(a,dt,t)=>{const o=wrapA(a-yaw()),d=Math.max(-2.2*dt,Math.min(2.2*dt,o*5*dt));bird.rotation.y+=d;her.legs.forEach((l,i)=>l.rotation.x+=((Math.abs(o)>.06?.3*Math.sin(t*13+i*Math.PI):0)-l.rotation.x)*Math.min(1,dt*14));return Math.abs(o)<.05}
+ const heading=(f,s)=>{const q=f.c.getTangentAt(Math.max(0,Math.min(1,s/f.len)));return Math.atan2(q.x,q.z)}
+ const fly=(f,dt,t)=>{
+   const left=f.len-f.s;f.v+=(Math.min(3.7,1.1+f.s*2.4,.55+left*1.7)-f.v)*Math.min(1,dt*8);f.s=Math.min(f.len,f.s+f.v*dt)
+   const p=f.c.getPointAt(f.s/f.len),q=f.c.getTangentAt(f.s/f.len),a=Math.atan2(q.x,q.z),was=yaw(),level=Math.hypot(q.x,q.z)
+   const on=level>.25?Math.max(-5*dt,Math.min(5*dt,wrapA(a-was)*Math.min(1,dt*9))):0;put(p,was+on)
+   const up=ease(f.s/.9),down=ease(left/1.25),k=Math.min(up,down);bird.rotation.z+=(Math.max(-.75,Math.min(.75,-on/dt*.28))*k-bird.rotation.z)*Math.min(1,dt*6)
+   E.ph=(E.ph||0)+dt*tau*(4.3+1.2*(1-k));her.beat=.1+(.5+.25*(1-k))*Math.sin(E.ph)
+   her.set({b:.5+(.88-.5*q.y)*k,l:-.1*k,p:-.05,y:0,h:0,r:0,o:1,fly:1,w:0});her.legs.forEach(l=>l.rotation.x+=((down<.75&&f.s>1?-.5:1.35*up)-l.rotation.x)*Math.min(1,dt*5));return f.s>=f.len-.004}
+ const rest=dt=>{her.legs.forEach(l=>l.rotation.x-=l.rotation.x*Math.min(1,dt*9));bird.rotation.z-=bird.rotation.z*Math.min(1,dt*7)}
+ // The feather in a bill: held across it near the quill, streaming back a little.
+ const hold=new T.Quaternion().setFromEuler(new T.Euler(.1,1.95,0)),qa=new T.Quaternion(),pa=new V()
+ const inBill=(u,o,k,from)=>{u.head.updateWorldMatrix(true,false);u.head.localToWorld(pa.set(-.03,-.004,.116));u.head.getWorldQuaternion(qa).multiply(hold);if(k>=1){o.position.copy(pa);o.quaternion.copy(qa)}else{o.position.lerpVectors(from.p,pa,k);o.quaternion.slerpQuaternions(from.q,qa,k)}}
+ const mark=o=>({p:o.position.clone(),q:o.quaternion.clone()})
+ E.ready=dt=>(E.due-=dt)<0&&E.n<E.all.length
+ E.start=()=>{const i=E.n,F=E.all[i].position,A=gift.out[gift.out.length-1],dx=F.x-A[0],dz=F.z-A[2],d=Math.hypot(dx,dz),X=dx/d,Z=dz/d,at=e=>[F.x-X*(far+e),0,F.z-Z*(far+e)].map((q,j,a)=>j===1?H(a[0],a[2])+.008:q)
+   home.updateMatrixWorld(true);const rimAt=home.localToWorld(rim.p.clone()).toArray();E.stand=at(0);E.aim=Math.atan2(X,Z);E.out=flight([rimAt,...gift.out,at(.5)]);E.back=flight([E.stand,...gift.back,rimAt]);E.f=E.all[i];to('turn')}
+ // Returns false when it is over. Yellow is posed here too.
+ E.run=(t,dt)=>{
+   const q=E.stage,f=E.f;E.k+=dt;const k=E.k;let rate=4,his=2.6
+   const watch=()=>{home.worldToLocal(w.copy(home.localToWorld(bird.position.clone())));const a=Math.atan2(w.x,w.z);him.set({b:1.2,l:-.85,p:-.4,r:0,y:Math.max(-.95,Math.min(.95,a*.75)),h:0})}
+   her.stick.visible=false;watch()
+   if(q==='turn'||q==='turn2'){const fl=q==='turn'?E.out:E.back;her.set({b:.4,l:.05,p:-.2,y:0,h:0,r:0,w:0,o:0,fly:0});if(turn(heading(fl,.25),dt,t)&&k>.6)to(q==='turn'?'crouch':'crouch2')}
+   else if(q==='crouch'||q==='crouch2'){rest(dt);her.beat=.7*ease(k/.45);her.set({b:.85,l:-.2,p:-.3,o:1,fly:1});rate=9;if(k>.5){E.ph=1.4;to(q==='crouch'?'fly':'fly2')}}
+   else if(q==='fly'||q==='fly2'){rate=8;if(fly(q==='fly'?E.out:E.back,dt,t))to(q==='fly'?'land':'land2')}
+   else if(q==='land'||q==='land2'){rest(dt);her.beat*=1-Math.min(1,dt*6);her.set({b:.35,l:.15,p:-.25,o:0,fly:0});rate=5;if(k>.9)to(q==='land'?'walk':'face')}
+   else if(q==='walk'){
+     home.localToWorld(w.copy(bird.position));const dx=E.stand[0]-w.x,dz=E.stand[2]-w.z,d=Math.hypot(dx,dz),ok=turn(d>.08?Math.atan2(dx,dz):E.aim,dt,t),s=Math.min(d,Math.min(.24,.05+d)*dt)
+     if(d>.004){w.x+=dx/d*s;w.z+=dz/d*s;w.y=H(w.x,w.z)+.008;put(w,yaw());her.legs.forEach((l,i)=>l.rotation.x=.42*Math.sin(t*11+i*Math.PI)*Math.min(1,d*8,k*3))
+       bird.rotation.z=.07*Math.sin(t*11)*Math.min(1,d*8,k*3)}
+     else if(ok&&turn(E.aim,dt,t)){to('pick')}
+     her.set({b:.42,l:.2,p:-.2,y:0,h:.25})}
+   else if(q==='pick'){rest(dt);her.set(bow);rate=3.4;if(k>1.7){E.from=mark(f);to('lift')}}
+   else if(q==='lift'){rest(dt);if(k>.35)her.set({b:.35,l:.1,p:-.2,y:.5*Math.sin(k*2.6),h:0});if(k>2)to('turn2')}
+   else if(q==='face'){if(turn(rim.y+home.rotation.y,dt,t)&&k>1.6)to('give');
+     // Stick-waggling, with a feather.
+     her.set({b:.3,l:.1,p:-.1,y:0,h:-.1});her.q.y+=.045*Math.cos(t*10)*Math.min(1,k)}
+   else if(q==='give'){rest(dt);bird.position.lerp(rim.p,Math.min(1,dt*3));her.set(give);him.set(take);rate=2.6;his=2.4;if(k>2.2){E.from=mark(f);to('swap')}}
+   else if(q==='swap'){her.set(give);him.set(take);if(k>1)to('tuck')}
+   else if(q==='tuck'){
+     // He works it in among the sticks, with small shakes.
+     const S=slots[E.n];him.set(S.pose);if(k>1.6&&k<4)him.q.h+=.05*Math.cos(t*13);his=2.2;her.set({b:.45,l:.1,p:.05,y:-.7,h:.35})
+     if(k>1.7&&!E.down){E.down=true;E.from=mark(f)}
+     if(k>4.4){E.n++;E.trips++;E.down=false;E.due=70+Math.random()*60;E.stage=null}}
+   him.pose(dt,his);her.pose(dt,rate)
+   // Where the feather is.
+   if(E.stage===null||E.down){const S=slots[E.stage===null?E.n-1:E.n],c=E.stage===null?1:ease((k-1.7)/.9);home.localToWorld(pa.set(...S.p));qa.setFromEuler(new T.Euler(-.1,home.rotation.y+S.a-1.45,-.95,'YXZ'));f.position.lerpVectors(E.from.p,pa,c);f.quaternion.slerpQuaternions(E.from.q,qa,c)}
+   else if(E.stage==='swap')inBill(him,f,ease(E.k/.8),E.from)
+   else if(E.stage==='tuck')inBill(him,f,1)
+   else if(E.stage==='lift')inBill(her,f,ease(E.k/.3),E.from)
+   else if(['turn2','crouch2','fly2','land2','face','give'].includes(E.stage))inBill(her,f,1)
+   return E.stage!==null}
+ return E
+}
+function cormorantColony({nests,perch,lvl,edge,gift}){
  const rnd=(a,b)=>a+Math.random()*(b-a),look=()=>{let n=0,y=0;return dt=>{if((n-=dt)<=0){n=rnd(1.5,6);y=rnd(-.9,.9)}return y}}
  nests.forEach(([x,y,z],i)=>{cormorantNest(x,y,z,i*1.7)
    const face=i?-1.1:-.1
    actor(()=>{const g=group(scene,x,y,z,face);g.userData.pair=[cormorantActor(0,-.03,-.02,0,g),cormorantActor(.235,.07,-.05,-.1,g)];g.userData.species='White-breasted cormorant';return g},g=>{
      const [sit,mate]=g.userData.pair.map(b=>b.userData),see=[look(),look()];sit.legs.forEach(l=>l.visible=false);sit.set({b:1.2,l:-.75,p:-.45});sit.pose(1,1);let act='rest',k=0,left=rnd(4,14),last=''
-     const all=['sticks','twine','wave'];g.userData.seen={}
+     const all=['sticks','twine','wave'];g.userData.seen={};g.updateMatrixWorld(true)
+     const errand=gift&&i===gift.nest?g.userData.errand=pinkErrand(g,g.userData.pair,gift):null
      return (A,t,dt)=>{k+=dt;const u=g.userData;u.act=act;u.seen[act]=1
+       if(errand){if(act==='rest'&&errand.ready(dt)){act='errand';k=0;mate.stick.visible=false;errand.start()}
+         if(act==='errand'){if(!errand.run(t,dt)){act='rest';k=0;left=rnd(12,30)}return}}
        if(act==='rest'){sit.set({b:1.2,l:-.75,p:-.45,r:0,y:see[0](dt),h:0});mate.set({b:.3+.03*Math.sin(t*.7),l:.25,p:-.3,r:0,y:see[1](dt),h:0,w:0});mate.stick.visible=false
          if(k>left){act=pick(all.filter(q=>q!==last));last=act;k=0}}
        else if(act==='sticks'){

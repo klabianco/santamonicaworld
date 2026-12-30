@@ -299,6 +299,20 @@
     ]
   },
   {
+    "habitat": "Basecamp Rainforest ambassador habitats",
+    "species": "North American porcupine",
+    "variants": [
+      "North American porcupine"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/07/03/special-delivery",
+    "date": "2026-07-03",
+    "notes": "The article places Maizey in a Basecamp habitat and describes her son Dakota's twirly spins with fully flared quills. The 2022 fact sheet places three ambassador habitats beside the Rainforest bridge. Which habitat, and a porcupine there today, are estimates.",
+    "tests": [
+      "zoo-north-american-porcupine.cjs"
+    ]
+  },
+  {
     "habitat": "Monkey Trail colobus habitat",
     "species": "Northern black-crested mangabey",
     "variants": [

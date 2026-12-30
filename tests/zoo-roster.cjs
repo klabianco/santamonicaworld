@@ -111,7 +111,8 @@ function roster(){
  m('Spotted-necked otter',()=>otterActor(0,0,0))
  r('Galápagos tortoise',()=>tortoiseActor(0,0,0))
  r('Gharial',()=>gharialActor(0,0,0,0))
- m('African crested porcupine',()=>crestedPorcupineActor(0,0,0,0))
+ m('African crested porcupine',()=>crestedPorcupineActor(0,0,0,0)),
+ m('North American porcupine',()=>twirlPorcupineActor(0,0,0,0))
  r('Siamese crocodile',()=>siameseCrocodileActor(0,0,0,0))
  r('Madagascar big-headed turtle',()=>riverTurtleActor(0,0,0,0,true))
  r('West African mud turtle',()=>riverTurtleActor(0,0,0,0,false))

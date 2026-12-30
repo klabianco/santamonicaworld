@@ -11473,3 +11473,85 @@ function coatiYard(){
  const C=coatiShare();for(let i=0;i<3;i++)coati(C,i)
 }
 AREA_HOOKS.push([248,451.5,coatiYard])
+// A North American porcupine on a deck in the middle Rainforest ambassador habitat. It ambles, gnaws corn sitting up, and dozes.
+// Every minute or so it does "the twirly bird": a quick spin in a circle with its quills flared.
+// Sources and guesses are in habitats/north-american-porcupine.md.
+const TWIRL_DECK={x:168.38,z:473.12,a:.36,y:88.7,r:1.1,k:1.35},TWIRL_CORN=[.52,-.52]
+function twirlPorcupineActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,fur='#2a211c',face='#1d1613',pale='#d9cba4',white='#efe8d2',thin=new T.CylinderGeometry(.9,1,1,4),tip=new T.ConeGeometry(1,1,4)
+ // One hair or quill: from o, raised e above the back, turned s to the side, in bands of colour, bending over a little.
+ const hair=(p,o,len,r,e,s,bend,bands)=>{let q=0,at=o;for(const [k,c] of bands){const E=e-bend*(q+k),n=(k-q)*len,to=[at[0]+Math.sin(s)*Math.cos(E)*n,at[1]+Math.sin(E)*n,at[2]-Math.cos(s)*Math.cos(E)*n];L(p,c,at,to,r*(1-.5*q),k===1?tip:thin);q=k;at=to}}
+ const rows=[[-.215,.112,.05,.055],[-.16,.145,.114,.114],[-.05,.172,.132,.141],[.06,.158,.113,.117],[.13,.137,.08,.085],[.175,.13,.058,.062]]
+ const skin=Z=>{let i=0;while(i<4&&rows[i+1][0]<Z)i++;const f=(Z-rows[i][0])/(rows[i+1][0]-rows[i][0]);return rows[i].map((v,k)=>v+(rows[i+1][k]-v)*f)}
+ const long=[[.3,'#4a3b2e'],[.7,pale],[1,white]],dark=[[.6,'#241c17'],[1,'#54463a']],spine=[[.72,white],[1,'#2a211b']]
+ u.body=limb(g,0,0,0,b=>{stockProfile(b,fur,[...rows,[.2,.13,.02,.024]]);B(b,fur,0,.125,-.205,.046,.05,.03,round)
+   // Short woolly hair at the chest and lower sides.
+   for(let i=0;i<70;i++){const Z=-.18+.33*((i*7%70)/70),s=i%2?1:-1,f=s*(1.25+.75*((i*13%70)/70)),[,Y,w,d]=skin(Z);hair(b,[w*.96*Math.sin(f),Y+d*.96*Math.cos(f),Z],.045+.012*(i%3),.0032,-.35,f*.3,.2,dark)}})
+ u.head=limb(g,0,.14,.165,h=>{
+   stockProfile(h,face,[[-.04,.002,.055,.062],[.02,.004,.054,.058],[.06,-.004,.048,.051],[.09,-.009,.041,.043],[.106,-.013,.031,.034],[.115,-.015,.01,.012]])
+   B(h,'#0f0b0a',0,-.007,.112,.016,.011,.007,round);B(h,'#d98a3a',0,-.036,.1,.006,.009,.004)
+   for(const s of [-1,1]){B(h,'#2c221d',s*.05,.03,-.002,.007,.015,.014,round);B(h,'#080606',s*.0405,.014,.052,.0075);B(h,'#e2e8ee',s*.0455,.017,.055,.0018);B(h,'#080606',s*.0065,-.007,.1155,.0025)
+     for(let i=0;i<4;i++)L(h,'#4b4038',[s*.028,-.018+.005*i,.088],[s*(.07+.006*i),-.032+.014*i,.074-.01*i],.0009,thin)}
+   for(let i=0;i<24;i++){const f=-1.5+3*((i*11%24)/23),Z=.035-.06*((i*7%24)/24);hair(h,[.05*Math.sin(f),.004+.054*Math.cos(f),Z],.05,.0026,.3,f*.45,.3,i%3?dark:long)}})
+ u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])B(h,'#30261f',s*.0405,.014,.052,.0092)});u.lids.visible=false
+ // Seven rows across the back. Each has a middle that lifts and two sides that flare out. White quills hide under the long hair.
+ u.rows=[.135,.085,.035,-.015,-.065,-.115,-.165].map((Z,k)=>{const [,Y,w,d]=skin(Z),len=[.09,.115,.13,.135,.13,.115,.095][k],part=s=>limb(g,s*w*.75,Y+(s?d*.3:d*.86),Z,b=>{
+     const n=s?8:11;for(let i=0;i<n;i++)for(const j of [0,1,2]){const f=s?s*(.72+1.05*(i+.33*j)/n):-.8+1.6*(i+.33*j)/n,X=w*.96*Math.sin(f)-s*w*.75,Y0=d*.96*Math.cos(f)-(s?d*.3:d*.86),v=Math.sin(i*2.7+k*1.9+j*2.1)
+       hair(b,[X,Y0,-.016*j+.006*v],j===2?.055:len*(.88+.14*v),j===2?.0036:.0027,j===2?.3:(s?.14-.2*i/n:.24+.07*v)+[.5,.46,.38,.26,.1,-.08,-.18][k]*(s?.4:1),f*(s?.24:.3)+f*[.5,.5,.4,.25,.05,0,0][k]*(s?.55:1)+.06*v,.06,j===2?spine:j||i%4?long:dark)}});return {top:part(0),left:part(-1),right:part(1)}})
+ // The thick tail: dark above, with white quills along its sides.
+ u.tail=limb(g,0,.105,-.2,b=>{stockProfile(b,fur,[[-.15,-.03,.012,.012],[-.12,-.024,.026,.022],[-.05,-.008,.036,.032],[.02,.006,.042,.042]]);for(let i=0;i<44;i++){const Z=-.135+.145*((i*7%44)/44),f=-1.8+3.6*((i*13%44)/43);hair(b,[.036*Math.sin(f),-.012+.18*(Z+.05)+.03*Math.cos(f),Z],.05,.0032,.22,f*.35,.2,i%3?spine:dark)}})
+ const h=.085;u.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*(d>0?.056:.07),h,d>0?.105:-.115,p=>{smallPaw(p,fur,h,d>0?.028:.034,d<0);for(let i=-1.5;i<2;i++)L(p,'#8d7f6b',[i*.009,-h*.9,.036+(d<0?.008:0)],[i*.0105,-h*.985,.056+(d<0?.008:0)],.0028,cone)}))
+ const cob=(p,x,y,z)=>{L(p,'#e8c44a',[x-.055,y,z],[x+.05,y,z],.018);B(p,'#e8c44a',x+.052,y,z,.0175);L(p,'#b9c27a',[x-.05,y,z],[x-.1,y+.012,z],.014,cone)}
+ u.held=limb(g,0,0,0,p=>cob(p,0,.054,.238));u.held.visible=false;u.corn=limb(scene,0,-99,0,p=>cob(p,0,0,0))
+ // 0: hair folded back along the body. 1: everything up.
+ u.flare=(q,shake=0)=>{u.rows.forEach((r,k)=>{r.top.rotation.x=[.95,.95,.9,.8,.68,.5,.3][k]*q+shake*.04*Math.sin(k*1.7);for(const [l,s] of [[r.left,-1],[r.right,1]]){l.rotation.y=-s*[.75,.75,.7,.62,.52,.42,.32][k]*q;l.rotation.x=[.35,.35,.32,.26,.2,.12,.05][k]*q}})}
+ u.flare(0);g.scale.setScalar(TWIRL_DECK.k);u.corn.scale.setScalar(TWIRL_DECK.k);u.species='North American porcupine';return g}
+function twirlPorcupine(){
+ const D=TWIRL_DECK,K=D.k,[cw,cd]=TWIRL_CORN,rnd=(a,b)=>a+Math.random()*(b-a),sa=Math.sin(D.a),ca=Math.cos(D.a),X=(w,d)=>D.x+sa*w+ca*d,Z=(w,d)=>D.z+ca*w-sa*d
+ return actor(()=>twirlPorcupineActor(D.x,D.y,D.z,D.a),g=>{const u=g.userData,p=g.position
+   let w=-.3,d=.1,th=rnd(0,6.3),mode='sniff',then='sniff',left=rnd(4,9),goal=null,v=0,ph=0,up=0,k=0,next=rnd(12,30),sit=0,low=0,dip=0,look=0,lt=0,ln=2,blink=3,shut=0,spin=null,turn=0,fold=0
+   u.corn.position.set(X(cw,cd),D.y+.02*K,Z(cw,cd));u.corn.rotation.y=.9
+   const edge=(a,b)=>D.r-Math.max(Math.abs(a),Math.abs(b)),corn=(a,b)=>Math.hypot(a-cw,b-cd)
+   // Somewhere with room, by a straight walk that doesn't step on the corn.
+   const spot=(room,gap)=>{for(let i=0;i<90;i++){const a=rnd(-.72,.72),b=rnd(-.72,.72);if(edge(a,b)<room||corn(a,b)<gap||Math.hypot(a-w,b-d)<.25)continue;let ok=true;for(let j=1;j<=10&&ok;j++){const f=j/10,c=corn(w+(a-w)*f,d+(b-d)*f);ok=c>.32||c>corn(w,d)}if(ok)return [a,b]}return null}
+   const go=(q,t)=>{if(!q){mode='sniff';left=2;return}goal=q;then=t;mode='walk'}
+   return (a,t,dt)=>{const e=n=>Math.min(1,dt*n);left-=dt;next-=dt;k+=dt;let want=0,shake=0,face=.2,flare=0,sitting=0,lying=0,rate=0
+     if(mode==='walk'){const dw=goal[0]-w,dd=goal[1]-d,q=Math.hypot(dw,dd),off=wrapA(Math.atan2(dd,dw)-th),stop=then==='eat'?.262*K:.03
+       rate=Math.max(-1.7,Math.min(1.7,off*4));want=q<stop?0:Math.min(.2,.05+q*.8)*Math.max(0,Math.cos(off))**3
+       if(q<stop+.006&&(then!=='eat'||Math.abs(off)<.06)){mode=then;k=0;goal=null;left=mode==='eat'?rnd(16,32):mode==='doze'?rnd(18,40):rnd(3,8);if(mode==='twirl')spin=null}}
+     else if(mode==='twirl'){
+       // Quills up, then round and round on quick feet, and a moment to settle.
+       if(!spin&&v<.01){const n=Math.random()<.4?3:2,s=Math.random()<.5?-1:1;spin={s,n,from:th,all:n*2*Math.PI,time:n*.95+.5,w:w-.09*Math.cos(th),d:d-.09*Math.sin(th),k:-.55}}
+       if(spin){spin.k+=dt;const f=Math.max(0,Math.min(1,spin.k/spin.time)),r=.16,A=f<r?f*f/(2*r):f>1-r?1-r-(1-f)**2/(2*r):f-r/2,at=spin.from+spin.s*spin.all*A/(1-r)
+         rate=(at-th)/dt;th=at;w=spin.w+.09*Math.cos(th);d=spin.d+.09*Math.sin(th);flare=spin.k<spin.time+.9?1:0;face=.05
+         if(spin.k>spin.time&&spin.k<spin.time+.6)shake=1;u.turned=spin.all*A/(1-r)
+         if(spin.k>spin.time+2.2){spin=null;mode='sniff';left=rnd(3,7);next=rnd(40,85)}}}
+     else if(left<=0&&sit<.02&&low<.02){const r=Math.random();if(next<=0){if(edge(w,d)>.49&&corn(w,d)>.62){mode='twirl';spin=null}else go(spot(.5,.64),'twirl')}
+       else if(r<.3)go([cw,cd],'eat');else if(r<.42)go(spot(.45,.56),'doze');else go(spot(.42,.42),'sniff')}
+     if(mode==='eat'){sitting=left>1?1:0;face=.75+(sit>.9?.05*Math.sin(t*13):0);if(left<0&&sit<.04)left=0}
+     if(mode==='doze'){lying=left>1.2?1:0;face=.5}
+     if(mode==='sniff')face=.36+.09*Math.sin(t*2.9)
+     if(!spin){const R=rate;turn+=(R-turn)*e(8);th+=turn*dt}else turn=0
+     v+=(want-v)*e(6);w+=Math.cos(th)*v*dt;d+=Math.sin(th)*v*dt
+     sit+=Math.max(-.9*dt,Math.min(.9*dt,sitting-sit));low+=Math.max(-.7*dt,Math.min(.7*dt,lying-low));up+=(flare-up)*e(flare?7:1.6)
+     const s2=sit*sit*(3-2*sit),l2=low*low*(3-2*low),P=.8*s2;g.rotation.set(-P,D.a+th,spin?-spin.s*.05*Math.min(1,Math.abs(rate)/6):.03*Math.min(1,v/.1)*Math.sin(ph))
+     p.set(X(w,d),D.y+K*(.146*Math.sin(P)-.0235*l2+.002*Math.sin(t*2.3)),Z(w,d))
+     const fast=spin&&Math.abs(rate)>.4,pace=fast?Math.min(1,Math.abs(rate)/5):Math.min(1,(v+.05*Math.abs(turn))/.1);ph+=fast?23*dt*pace:(v+.045*Math.abs(turn))*dt/(.13*K)*Math.PI
+     u.legs.forEach((l,i)=>{l.rotation.x=(fast?.26:.32)*pace*Math.sin(ph+(i===0||i===3?0:Math.PI));l.rotation.z=0});mammalStep(u.legs,pace>.1,.33,.016,-.003)
+     fold+=((sit>.55?1:0)-fold)*e(6)
+     if(s2>0||l2>0)u.legs.forEach((l,i)=>{const f=i<2;if(f)l.position.z=.105+.045*fold;l.rotation.x+=f?-1.15*fold-(1-fold)*.35*s2-1.15*l2:P-1.15*l2;l.rotation.z+=f?(i?-1:1)*-.32*fold:0;l.position.y+=f?0:-.007*s2;l.position.y+=.012*l2})
+     dip+=(face-dip)*e(5);if((ln-=dt)<=0){ln=rnd(1.2,4);lt=mode==='sniff'?rnd(-.45,.45):0}look+=(lt*(1-up)-look)*e(3)
+     u.head.rotation.set(dip+(P?.12*s2:0),look,0);u.held.visible=sit>.5;u.corn.visible=!u.held.visible
+     u.flare(up,shake*Math.sin(t*47)*up);u.tail.rotation.set(P+.1*s2+.3*up+.12*l2,mode==='sniff'?.12*Math.sin(t*1.3):shake*.12*Math.sin(t*31),0)
+     if((blink-=dt)<=0){shut=.18;blink=rnd(3,8)}shut-=dt;u.lids.visible=shut>0||low>.9;Object.assign(u,{mode,up,sit,low,v,spin,at:[w,d]})}})}
+function twirlDeck(){
+ const D=TWIRL_DECK,sa=Math.sin(D.a),ca=Math.cos(D.a),at=(w,h,d)=>[D.x+sa*w+ca*d,h,D.z+ca*w-sa*d],R=D.r+.1,bark='#75614b'
+ // A square of sawn planks with a low log edge, on four posts, joined to the branch behind it.
+ for(let k=0;k<13;k++){const d=-R+(k+.5)*2*R/13;const q=at(0,D.y-.022,d);Q(scene,['#a98a64','#9d7f5b','#b3946d','#a2865f'][k*7%4],...q,2*R/13-.008,.044,2*R).rotation.y=D.a}
+ for(const s of [-1,1]){L(scene,bark,at(-R,D.y-.11,s*.82),at(R,D.y-.11,s*.82),.06);L(scene,'#8b7354',at(-R-.03,D.y+.03,s*R),at(R+.03,D.y+.03,s*R),.045);L(scene,'#8b7354',at(s*R,D.y+.03,-R),at(s*R,D.y+.03,R),.045)
+   for(const q of [-1,1]){const f=at(q*.98,0,s*.95);L(scene,bark,[f[0],H(f[0],f[2])-.2,f[2]],at(q*.88,D.y-.1,s*.82),.085);L(scene,bark,at(q*.93,D.y-1,s*.88),at(q*.15,D.y-.12,s*.82),.045)}}
+ // A few leafy cuttings at one corner.
+ for(let k=0;k<9;k++){const c=k*2.4,r=.07+.012*k,A=at(-.92,D.y+.012,.92),q=[A[0]+r*Math.cos(c),D.y+.03+.014*(k%3),A[2]+r*Math.sin(c)];L(scene,'#7b6a43',A,q,.004,cone);B(scene,['#5f8f3e','#77a24c','#4c7a35'][k%3],...q,.045,.006,.022,round).rotation.y=c}
+ twirlPorcupine()
+}
+AREA_HOOKS.push([168.2,473.2,twirlDeck])

@@ -3636,3 +3636,50 @@ function orangYard(){
  spots.forEach(([x,z],i)=>{O.position.set(x,H(x,z)-.01,z);O.rotation.y=rnd()*tau;O.scale.setScalar(rr(.7,1.3));O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,col.set(['#7fa043','#8fae52','#6f9138','#a0b765'][i%4]))})
  m.receiveShadow=true;m.frustumCulled=false;m.userData.yardPlants=true;scene.add(m);tileProp(m)
 }
+// The elephant ears by the hippo pool: a thick bank of big heart-shaped leaves spilling over the stone edge beside the wire
+// deck, and three giants on the deck's other side. The photo and the guesses are in habitats/hippo.md.
+const EAR_BANK=[[-95.4,401],[-90.2,405.8],[-87.1,407.7],[-84.4,408.1]]
+const EAR_GIANTS=[[-84.3,417.7,1.75],[-85.7,418.5,1.6],[-83.2,418.9,1.9]]
+function earLeaf(){
+ // Rows from the back lobes to the tip: how far along, the inner edge (the notch) and the outer edge.
+ const rows=[[-.3,.1,.17],[-.21,.05,.3],[-.06,0,.365],[.11,0,.35],[.28,0,.27],[.45,0,.14],[.62,0,.004]],pos=[],col=[],idx=[],rib=[1.5,1.42,1.3],mid=[.93,.95,.9],rim=[1.05,1.05,1]
+ for(const e of [-1,1]){const b=pos.length/3
+   rows.forEach(([z,a,o],i)=>{[[a,rib],[a+(o-a)*.2,mid],[a+(o-a)*.62,i%2?rim:mid],[o,rim]].forEach(([x,c])=>{pos.push(e*x,.2*x-.34*Math.max(0,z)**2-.9*x*x+.02*S(i*2.2)*(x/.36),z);col.push(...c)})})
+   for(let i=0;i<rows.length-1;i++)for(let j=0;j<3;j++){const q=b+i*4+j;if(e>0)idx.push(q,q+4,q+1,q+1,q+4,q+5);else idx.push(q,q+1,q+4,q+1,q+5,q+4)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g
+}
+// Where each plant stands: [x, z, size, the way it leans]. In rows back from the water, thickest at the edge.
+function earPlants(){
+ let k=4177;const rnd=()=>((k=k*16807%2147483647)/2147483647),out=[],pool=data.water[2][0]
+ for(let i=1;i<EAR_BANK.length;i++){const [x,z]=EAR_BANK[i-1],[u,v]=EAR_BANK[i],l=Math.hypot(u-x,v-z),nx=(v-z)/l,nz=-(u-x)/l
+   for(let row=0;row<4;row++)for(let s=.2+.3*(row%2);s<l;s+=.62){const d=.42+row*.62+(rnd()-.5)*.3,f=s+(rnd()-.5)*.3,X=x+(u-x)*f/l+nx*d,Z=z+(v-z)*f/l+nz*d
+     if(inside(X,Z,pool)||!ZooPaths.clear(X,Z,1.15,data)||out.some(q=>Math.hypot(q[0]-X,q[1]-Z)<.36))continue
+     out.push([X,Z,.82+.3*rnd()+.07*row,Math.atan2(-nx,-nz)])}}
+ for(const [x,z,s] of EAR_GIANTS)out.push([x,z,s,-.7])
+ return out
+}
+function elephantEars(){
+ // The low stone edge that holds the bank.
+ let c=null;for(let i=1;i<EAR_BANK.length;i++){const [x,z]=EAR_BANK[i-1],[u,v]=EAR_BANK[i],l=Math.hypot(u-x,v-z),n=Math.round(l/.7),y=data.water[2][1]+.07
+   for(let j=0;j<n;j++){const f=(j+.5)/n,X=x+(u-x)*f,Z=z+(v-z)*f,q=B(scene,['#b3a78f','#a89b83','#bdb29c'][(i+j*2)%3],X,y-.07+.015*S(j*4+i),Z,.2,.17,l/n*.56,round);q.rotation.y=Math.atan2(u-x,v-z)}}
+ if(cpu)return
+ let k=91;const rnd=()=>((k=k*16807%2147483647)/2147483647),leaves=[],stems=[],O=new T.Object3D(),col=new T.Color(),a=new V(),b=new V(),up=new V(0,1,0)
+ for(const [x,z,s,lean] of earPlants()){const y=H(x,z),n=s>1.5?9:6
+   for(let i=0;i<n;i++){const way=lean+(i-(n-1)/2)*(s>1.5?.72:.62)+(rnd()-.5)*.5,h=s*(.62+.62*((i*.618+rnd()*.3)%1)),r=s*(.2+.28*rnd())
+     a.set(x+S(way)*.04,y-.06,z+C(way)*.04);b.set(x+S(way)*r,y+h,z+C(way)*r)
+     const pale=rnd()<.035,yaw=way+(rnd()-.5)*.5,size=s*(.78+.3*rnd()),pitch=pale?1.5+.3*rnd():.36+.5*rnd()
+     // Every leaf hangs clear of the water, also where the ground beside the pool is lower.
+     const dip=data.water[2][1]+.1-(b.y-size*(.62*S(pitch)+.16*C(pitch)));if(dip>0)b.y+=dip
+     stems.push([a.clone(),b.clone(),.012+.007*s])
+     leaves.push([b.clone(),yaw,pitch,(rnd()-.5)*.5,size,pale?'#b3c49c':['#4c8437','#5a9440','#3f7633','#6aa24a','#528b3e'][Math.floor(rnd()*5)]])}}
+ const time={value:0},sway=q=>{q.uniforms.earTime=time;q.vertexShader='uniform float earTime;\n'+q.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  float ep=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3;transformed.y+=(.035*sin(earTime*1.1+ep)+.018*sin(earTime*2.7+ep*2.))*position.z;transformed.x+=.02*sin(earTime*.9+ep*1.3)*position.z;`)}
+ const leaf=new T.MeshLambertMaterial({color:'#fff',vertexColors:true,side:T.DoubleSide});leaf.onBeforeCompile=sway
+ const m=new T.InstancedMesh(earLeaf(),leaf,leaves.length),st=new T.InstancedMesh(new T.CylinderGeometry(.75,1.15,1,5,1,true),new T.MeshLambertMaterial({color:'#7fa35a'}),stems.length)
+ O.rotation.order='YXZ';leaves.forEach(([p,yaw,pitch,roll,s,c],i)=>{O.position.copy(p);O.rotation.set(pitch,yaw,roll);O.scale.setScalar(s);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,col.set(c))})
+ stems.forEach(([p,q,r],i)=>{const d=q.clone().sub(p),l=d.length();O.position.copy(p).addScaledVector(d,.5);O.quaternion.setFromUnitVectors(up,d.normalize());O.scale.set(r,l,r);O.updateMatrix();st.setMatrixAt(i,O.matrix)})
+ // A light breeze.
+ m.onBeforeRender=()=>{time.value=performance.now()/1000%6283}
+ for(const q of [m,st]){q.castShadow=q.receiveShadow=true;q.frustumCulled=false;q.userData.yardPlants=true;scene.add(q);tileProp(q)}
+}
+AREA_HOOKS.push([-90,404,elephantEars])

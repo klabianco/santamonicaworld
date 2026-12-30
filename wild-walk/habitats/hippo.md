@@ -100,3 +100,15 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
 - Estimates: that they are Funani and Amahle, how often, how long, the way in and out, and that they skip a snack for it.
 - The tigerfish treat the resting pair as one obstacle, and hurry more when a hippo comes close.
 - Not shown: closed eyes.
+
+### 2026-12-30: elephant ears along the pool
+- Source: the photo T2026_0290_005 in H4 (story of 2026-07-01). Beside the wire deck, a thick bank of big heart-shaped leaves spills over a low stone edge, with a few pale undersides showing. A plant with much larger leaves stands at the deck's other end. Satellite imagery was used to line up the pool, the deck and the bank.
+- Before: bare ground.
+- Change (`elephantEars`, `earPlants`, `earLeaf` in areas.js): 80 plants in rows along the east bank, from (-95.4, 401) to the corner by the deck, about 500 leaves; three larger plants south of the deck; a low stone edge. The leaves stir in a light breeze.
+- Check:
+  - Best across the water from the glass on Hippo Trail, near (-105.5, 406), and close by from the wire deck at (-80.3, 413).
+  - `tests/zoo-elephant-ears.cjs`: every leaf hangs at least 9 cm above the water when still, and more than a metre clear of the path.
+  - 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: the bank of leaves, its place beside the deck, the stone edge and the larger plant.
+- Estimates: the kind (they look like taro or a close relative; the zoo doesn't name them), how far the bank runs past the photo's edge, its depth, the leaf sizes, the breeze, and that it stays this full in winter.
+- Not shown: the darker leaf veins, and the deck's floor reaching out over the water as it does in the photo.

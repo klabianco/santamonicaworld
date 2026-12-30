@@ -7924,7 +7924,7 @@ function bateleurPair(perches,eye,fit){
 // round with big ears flicking. Now and then one gathers itself and bounds across to a free boulder top in a single arcing
 // leap, legs tucked, landing neatly with all four hooves together, as they really do. Guesses: two animals, leaps up to
 // 7 m, how often they hop.
-function klipActor(x,y,z,a){
+function klipActor(x,y,z,a,calf=false){
  const g=group(scene,x,y,z,a),c='#9a8058'
  const body=g.userData.body=limb(g,0,0,0,b=>{
    stockProfile(b,c,[[-.277,.506,.013,.027],[-.21,.494,.103,.136],[-.08,.474,.127,.145],
@@ -7940,7 +7940,7 @@ function klipActor(x,y,z,a){
      B(h,'#362720',side*.051,.13,.127,.012,.008,.014)
      B(h,'#342927',side*.087,.207,.057,.039,.016,.009).rotation.z=side*.21
    }
-   for(const s of [-1,1])B(h,'#6e5a3e',s*.07,.2,.04,.05,.03,.015,round);for(const s of [-1,1])L(h,'#2b2622',[s*.03,.186,.06],[s*.04,.31,.03],.016,cone)})
+   for(const s of [-1,1])B(h,'#6e5a3e',s*.07,.2,.04,.05,.03,.015,round);if(!calf)for(const s of [-1,1])L(h,'#2b2622',[s*.03,.186,.06],[s*.04,.31,.03],.016,cone)})
  g.userData.legs=[[-.05,.14],[.05,.14],[-.05,-.14],[.05,-.14]].map(([lx,lz])=>limb(body,lx,.45,lz,l=>{
    const joint=[0,-.23,lz<0?-.046:.012]
    B(l,c,0,-.044,0,.05,.129,lz<0?.078:.048)
@@ -8383,18 +8383,27 @@ function hyraxes(tops,open,boulders=[]){
 // "Hop on Mom": a mother hyrax suns herself flat on a low rock while two half-grown young run round her, hop up on her back
 // and lie there. (x,y,z) is the middle of the rock's flat top. Sources and guesses: habitats/rock-hyrax.md.
 const HYRAX_BACK=[[.012,.174,-.115],[-.012,.166,.095]]
+// A klipspringer calf lies in the sun behind her, and the young also come and lie against its side. Places are across and along.
+const KLIP_CALF=[.02,-.765],HYRAX_SUN=[[-.13,-.635],[.12,-.635]]
 function hyraxFamily(x,y,z,yaw){
  const c=Math.cos(yaw),s=Math.sin(yaw),put=(p,u,h,w)=>p.set(x+c*u+s*w,y+h,z-s*u+c*w),seats=[null,null],kids=[],ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
- const mum={jolt:0,side:0}
+ const mum={jolt:0,side:0},sun=[null,null],calf={near:0,who:0}
  const flat=(u,f)=>{u.legs.forEach((l,j)=>{l.rotation.x=(j<2?-1.5:1.25)*f;l.rotation.z=(j%2?.35:-.35)*f})}
  actor(()=>hyraxActor(x,y,z,yaw),g=>{const u=g.userData;return (a,t,dt)=>{
    // Lying flat, breathing slowly. A landing youngster makes her dip and look round.
    mum.jolt=Math.max(0,mum.jolt-dt*.7);flat(u,1);const n=mum.jolt
    u.body.position.y=-.05+.003*Math.sin(t*1.5)-.012*Math.sin(Math.min(1,(1-n)*5)*Math.PI)*(n>0?1:0)
    const want=n>0?mum.side*1.1:.7*Math.sin(t*.21+a.seed)*(Math.sin(t*.09+a.seed*3)>0?1:.15);u.head.rotation.y+=(want-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.06}})
+ // The calf: legs folded, chewing now and then, nodding off, and sniffing at a youngster that settles beside it.
+ actor(()=>{const g=klipActor(x,y,z,yaw-Math.PI/2,true);g.scale.setScalar(.56);g.userData.head.scale.setScalar(1.2);g.userData.head.rotation.order='YXZ';put(g.position,KLIP_CALF[0],0,KLIP_CALF[1]);return g},g=>{const u=g.userData,h=u.head;let mode='up',left=6,hx=0,hy=0,lt=0,ly=0;return (a,t,dt)=>{
+   rockRest(g,1);u.body.scale.y=1+.006*Math.sin(t*2.1);left-=dt;calf.near=Math.max(0,calf.near-dt);let wx=0,wy=0
+   if(calf.near>0){mode='up';left=Math.max(left,2);wx=(calf.who?.72:.56)+.05*Math.sin(t*7);wy=calf.who?1.95:1.3}
+   else if(mode==='up'){if((lt-=dt)<=0){lt=.8+Math.random()*2.6;ly=(Math.random()-.5)*2}wy=ly;wx=.05+.035*Math.max(0,Math.sin(t*.4))*Math.sin(t*9);if(left<=0){mode='doze';left=12+Math.random()*22}}
+   else{const n=(t*.17)%1;wy=ly*.4;wx=.62-.4*Math.max(0,1-Math.abs(n-.9)*14);if(left<=0){mode='up';left=10+Math.random()*20}}
+   const e=Math.min(1,dt*(calf.near>0?3.5:mode==='up'?6:1.3));const cap=v=>Math.max(-3.4*dt,Math.min(3.4*dt,v*e));hx+=cap(wx-hx);hy+=cap(wy-hy);h.rotation.x=hx;h.rotation.y=hy;u.mode=mode}})
  for(let i=0;i<2;i++)actor(()=>{const g=hyraxActor(x,y,z,yaw);g.scale.setScalar(.52);g.userData.head.scale.setScalar(1.16);return g},g=>{
    // Round her the young keep to an oval ring; th is the place on it, 0 at her nose.
-   const u=g.userData,p=g.position,me={i,th:i*Math.PI+1.2,on:-1,mode:'rest'};kids.push(me)
+   const u=g.userData,p=g.position,me={i,th:i*Math.PI+1.2,on:-1,mode:'rest',tries:0};kids.push(me)
    put(p,.255*Math.sin(me.th),0,.41*Math.cos(me.th))
    let left=1+Math.random()*3,runs=1+Math.random()*3|0,goal=0,dir=1,v=0,ph=0,k=0,from=null,to=null,h0=0,h1=0,low=0
    const ring=th=>[.255*Math.sin(th),.41*Math.cos(th)],mod=v=>((v%6.283)+6.283)%6.283
@@ -8407,12 +8416,17 @@ function hyraxFamily(x,y,z,yaw){
      u.body.position.y=-.045*low;flat(u,low*.95)
      if(me.mode==='hop'){k+=dt/.34;const e=Math.min(1,k),q=[0,1,2].map(j=>from[j]+(to[j]-from[j])*e);put(p,q[0],q[1]+.34*e*(1-e),q[2]);g.rotation.y=h0+(h1-h0)*ease(e*1.3);low*=.7
        u.body.rotation.x=-.45*Math.cos(e*Math.PI);u.legs.forEach((l,j)=>l.rotation.x=Math.sin(e*Math.PI)*(j<2?-.9:.9));u.head.rotation.x=0
-       if(k>=1){u.body.rotation.x=0;me.mode=me.next;if(me.on>=0){mum.jolt=1;mum.side=Math.sign(from[0])||1;left=22+Math.random()*40}else left=.4+Math.random()}
+       if(k>=1){u.body.rotation.x=0;me.mode=me.next;if(me.on>=10){calf.near=3+Math.random()*2;calf.who=me.on-10;left=20+Math.random()*30}else if(me.on>=0){mum.jolt=1;mum.side=Math.sign(from[0])||1;left=22+Math.random()*40}else left=.4+Math.random()}
        return}
      if(me.mode==='ride'){ // Sprawled on her back, head up now and then.
        low+=(1-low)*Math.min(1,dt*3);const q=HYRAX_BACK[me.on];put(p,q[0],q[1]+.002*Math.sin(t*1.5),q[2]);u.head.rotation.y+=(.8*Math.sin(t*.5+a.seed+i)*Math.max(0,Math.sin(t*.19+i*2))-u.head.rotation.y)*Math.min(1,dt*4);u.head.rotation.x=-.12+.2*Math.max(0,Math.sin(t*.13+i*3))
        if((left-=dt)<=0){const w=(Math.random()<.5?1:-1)*(1.57+(me.on?-1:1)*(.05+Math.random()*.3)),r=ring(w),o=kids[1-i];if(o.mode==='run'||o.mode==='hop'||o.on<0&&Math.abs(wrapA(o.th-w))<1){left=.5;return}
-         seats[me.on]=null;me.on=-1;me.th=w;runs=2+Math.random()*5|0;hop(q,[r[0],0,r[1]],yaw+(w>0?1.57:-1.57),'rest')}
+         seats[me.on]=null;me.on=-1;me.th=w;me.wish=undefined;runs=2+Math.random()*5|0;hop(q,[r[0],0,r[1]],yaw+(w>0?1.57:-1.57),'rest')}
+       return}
+     if(me.mode==='sun'){ // Flat out on the warm rock, flank to flank with the calf.
+       low+=(1-low)*Math.min(1,dt*3);const q=HYRAX_SUN[me.on-10];put(p,q[0],0,q[1]);u.head.rotation.y+=(.7*Math.sin(t*.43+a.seed+i)*Math.max(0,Math.sin(t*.21+i*2))-u.head.rotation.y)*Math.min(1,dt*4);u.head.rotation.x=-.08+.16*Math.max(0,Math.sin(t*.15+i*3))
+       if((left-=dt)<=0){const w=Math.PI-Math.sign(q[0])*.62,r=ring(w),o=kids[1-i];if(o.mode==='run'||o.mode==='hop'||o.on<0&&Math.abs(wrapA(o.th-w))<1.15){left=.5;return}
+         sun[me.on-10]=null;me.on=-1;me.th=w;me.wish=undefined;runs=2+Math.random()*4|0;hop([q[0],0,q[1]],[r[0],0,r[1]],yaw+(r[0]>0?1.57:-1.57),'rest')}
        return}
      low+=(0-low)*Math.min(1,dt*5)
      if(me.mode==='run'){
@@ -8424,9 +8438,14 @@ function hyraxFamily(x,y,z,yaw){
      // A short stop: sniff the rock or look about.
      const r=ring(me.th);put(p,r[0],0,r[1]);u.legs.forEach(l=>{l.rotation.x*=.8});const sniff=Math.sin(a.seed*7+runs)>0;u.head.rotation.x+=((sniff?.4+.08*Math.sin(t*9):-.1)-u.head.rotation.x)*Math.min(1,dt*8);u.head.rotation.y+=((sniff?0:.8*Math.sin(t*1.3+i))-u.head.rotation.y)*Math.min(1,dt*6)
      if((left-=dt)>0)return
+     // Off to the calf, from behind her.
+     if(runs<=0&&me.wish===undefined)me.wish=Math.random()<.5
+     if(runs<=0&&me.wish){const o=kids[1-i],n=Math.sin(me.th)<0?0:1,still=o.mode!=='run'&&o.mode!=='hop';if(Math.cos(me.th)<-.7&&!sun[n]&&still){const q=HYRAX_SUN[n],want=Math.atan2(c*(q[0]-r[0])+s*(q[1]-r[1]),-s*(q[0]-r[0])+c*(q[1]-r[1])),off=wrapA(want-g.rotation.y);if(Math.abs(off)>.12){g.rotation.y+=Math.max(-7*dt,Math.min(7*dt,off));left=0;return}
+         sun[n]=me;me.on=10+n;hop([r[0],0,r[1]],[q[0],0,q[1]],yaw-Math.PI/2,'sun');return}
+       if(++me.tries>7){me.wish=false;me.tries=0}}
      // Up she goes, from her side, when there's a place free.
      const side=Math.abs(Math.sin(me.th))>.8,e=Math.cos(me.th)<0?0:1,n=seats[e]===null?e:-1 // the place on its own side
-     if(runs<=0&&side&&n>=0&&(kids[1-i].mode==='rest'||kids[1-i].mode==='ride')){const want=yaw+Math.PI/2*-Math.sign(Math.sin(me.th)),off=wrapA(want-g.rotation.y);if(Math.abs(off)>.12){g.rotation.y+=Math.max(-7*dt,Math.min(7*dt,off));left=0;return}
+     if(runs<=0&&!me.wish&&side&&n>=0&&kids[1-i].mode!=='run'&&kids[1-i].mode!=='hop'){const want=yaw+Math.PI/2*-Math.sign(Math.sin(me.th)),off=wrapA(want-g.rotation.y);if(Math.abs(off)>.12){g.rotation.y+=Math.max(-7*dt,Math.min(7*dt,off));left=0;return}
        seats[n]=me;me.on=n;hop([r[0],0,r[1]],HYRAX_BACK[n],yaw+(Math.random()-.5)*.5,'ride');return}
      if(kids[1-i].mode==='hop'||!dash())left=.4+Math.random()}
  })

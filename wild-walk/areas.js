@@ -1016,6 +1016,8 @@ function tamarinTrees(cx,cz){
      const slope=(b,d,q=0)=>-Math.atan2((TAMARIN_BRANCH[b][4]-TAMARIN_BRANCH[b][1]-4*(TAMARIN_BRANCH[b][6]||0)*(1-2*q))*d,Math.hypot(TAMARIN_BRANCH[b][3]-TAMARIN_BRANCH[b][0],TAMARIN_BRANCH[b][5]-TAMARIN_BRANCH[b][2]))
      o.dir=1;o.yaw=g.rotation.y=heading(b0,1);g.rotation.x=slope(b0,1)
      const free=b=>pair.every(m=>m===o||(m.b!==b&&m.hold!==b))||(groom.on&&groom.on.from===i&&groom.on.b===b)
+     // How near a spot is to the other one's leap, from the crouch to the landing.
+     const flight=(m,x)=>{let d=9;const p=new V();for(let k=0;k<=10;k++){p.lerpVectors(m.from,m.to,k/10);p.y+=m.rise*.4*k*(1-k/10);d=Math.min(d,p.distanceTo(x))}return d}
      const go=(b,q,then)=>{o.way=route(o.b,b);o.goal={b,q,then};o.act='run'}
      const choose=()=>{
        if(night.dark&&!(night.late===i&&night.left>0)){if(free(TAMARIN_VINE)||o.b===TAMARIN_VINE)return go(TAMARIN_VINE,.015,'den')}
@@ -1065,17 +1067,24 @@ function tamarinTrees(cx,cz){
            o.dir=Math.sign(d)
            // There is no passing on a branch.
            const gap=mate&&mate.b===o.b?(mate.q-o.q)*long[o.b]:9
-           if(gap*o.dir>0&&Math.abs(gap)<.205){o.act=o.goal.then==='groom'?'groom':'look';o.left=.8+Math.random()*2;return}
+           if(gap*o.dir>0&&Math.abs(gap)<.205){
+             // Face to face with the way off between them: after a few tries one backs up to make room.
+             const back=o.q-o.dir*.3/long[o.b];if(o.goal.then!=='groom'&&(o.jam=(o.jam||0)+1)>2&&back>.04&&back<.96){o.jam=0;o.way=[];o.goal={b:o.b,q:back,then:'look'};return}
+             o.act=o.goal.then==='groom'?'groom':'look';o.left=.8+Math.random()*2;return}
            const off=turn(heading(o.b,o.dir))
-           if(off<.5){const v=Math.sign(d)*Math.min(Math.abs(d),1.15*dt);o.q+=v/long[o.b];tamarinStep(u,Math.abs(v))}else tamarinStep(u,0)
+           if(off<.5){const v=Math.sign(d)*Math.min(Math.abs(d),1.15*dt)
+             // Don't walk into the way of one that is about to leap.
+             if(mate&&mate.act==='leap'){const n=flight(mate,stand(o.b,o.q+v/long[o.b]));if(n<.18&&n<flight(mate,g.position)){tamarinStep(u,0);return}}
+             o.q+=v/long[o.b];tamarinStep(u,Math.abs(v))}else tamarinStep(u,0)
            g.rotation.x+=(slope(o.b,o.dir,o.q)-g.rotation.x)*e;g.position.copy(stand(o.b,o.q));face(-.05,0);return}
          tamarinStep(u,0)
          if(hop){
            // Wait for the branch to be free and the way there to be clear of the other one.
            const from=stand(o.b,o.q),to=stand(hop[1],hop[2]),dist=from.distanceTo(to),rise=.1+.09*dist,p=new V()
-           let open=free(hop[1]);for(let k=0;k<=10&&open;k++){p.lerpVectors(from,to,k/10);p.y+=rise*.4*k*(1-k/10);if(p.distanceTo(mate.g.position)<.17)open=false}
+           // One already close behind doesn't hold it back, as long as the leap leads away.
+           const room=Math.min(.17,from.distanceTo(mate.g.position)-.003);let open=free(hop[1])&&mate.act!=='leap';for(let k=0;k<=10&&open;k++){p.lerpVectors(from,to,k/10);p.y+=rise*.4*k*(1-k/10);if(p.distanceTo(mate.g.position)<room)open=false}
            if(!open){o.wait=(o.wait||0)+dt;face(-.1,.5*Math.sin(t*2));if(o.wait>3){o.wait=0;o.act='look';o.left=.5+Math.random();if(o.goal.then==='groom'){groom.on=null;groom.next=12;mate.act='look';mate.left=.5}}return}
-           o.wait=0;o.hold=hop[1];o.from=from;o.to=to;o.span=.24+dist*.17;o.act='leap';o.k=-.35;o.rise=rise;return}
+           o.wait=o.jam=0;o.hold=hop[1];o.from=from;o.to=to;o.span=.24+dist*.17;o.act='leap';o.k=-.35;o.rise=rise;return}
          o.act=o.goal.then;o.left=o.act==='probe'?6+Math.random()*7:1.5+Math.random()*4;o.k=0;return}
        if(o.act==='leap'){
          const dx=o.to.x-o.from.x,dz=o.to.z-o.from.z,dy=o.to.y-o.from.y;o.k+=dt;turn(Math.atan2(dx,dz),14)

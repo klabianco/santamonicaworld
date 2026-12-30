@@ -11,6 +11,18 @@
 
 ## Changes
 
+### 2026-12-29: sunning with the klipspringer calf
+- Source: RH4. Victoria Girdler: "We'll find the klipspringer baby lying in the sun with the baby hyraxes." The caption adds that they "get along well and can be found sunning themselves together".
+- Before: the mother and her two young had the rock to themselves.
+- Change:
+  - A small, hornless klipspringer calf lies on the same rock behind the mother, legs folded. It looks about, chews, and nods off.
+  - Every so often a young hyrax leaves its mother, hops over, and lies flat against the calf's side for 20-50 s. The calf turns and sniffs at it. Sometimes both young are there.
+- Where to stand: the path at about (87.6, -184.9), 3 m from the rock.
+- Check: `tests/zoo-hyrax-young.cjs`, six seeds, 15 simulated minutes each: 7 to 10 visits to the calf, with a youngster beside it 23 to 39% of the time.
+- Verified: a klipspringer calf and two young hyraxes sunning together on this kopje, in 2016. Those animals are long grown.
+- Estimates: that there is a calf now, its size (0.56 of an adult) and looks, the shared rock, the sniffing, and all timings.
+- Not done: the calf never gets up, and its parents take no notice of it.
+
 ### 2026-12-29: Hop on Mom
 - Source: RH4.
 - Before: only adults, and the ones that bask on rocks lay high on the tall boulders.
@@ -25,7 +37,7 @@
   - In all 21 other zoo tests run, one failed and showed an old fault in the fennec fox. See fennec-fox.md.
   - First tries: the two ran through each other, and one hopped across the other to reach the far place.
 - Estimates: the rock and its place, their size (0.52 of the adult), the running and all timings. The two in the story were born in 2016, so this shows a remembered moment, not today's animals. No photo of it could be opened.
-- Not done: the klipspringer calf that the same story says lay in the sun with them.
+- The klipspringer calf from the same story came in the next change.
 
 ### 2026-12-29: the alarm
 - Source: RH3.

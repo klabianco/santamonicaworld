@@ -16,7 +16,7 @@ const rig=vm.runInNewContext([
  section(life,'function peafowlActor(','function peaDark('),
  section(life,'const OWL_BLUFF=','function squirrelActor('),
  section(read('areas'),'const tamarinTailPath=','// Parker Aviary ('),
- '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,owlBluff,tamarinActor,tamarinTailPath,tamarinTrees,TAMARIN_BRANCH,TAMARIN_VINE,setHour(h){hour=h}})'
+ '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,owlBluff,tamarinActor,tamarinTailPath,tamarinTrees,TAMARIN_BRANCH,TAMARIN_VINE,setHour(h){hour=h},seed(k){Math.random=()=>((k=k*16807%2147483647)/2147483647)}})'
 ].join('\n'),{T,V:T.Vector3,H:()=>0,scene,cpu:false,gameHost:null,detail:x=>x})
 function bounds(g){
  g.updateWorldMatrix(true,true)
@@ -81,8 +81,8 @@ range('Tamarin tail along curve',line.reduce((d,v,i)=>i?d+v.distanceTo(line[i-1]
 assert(bounds(tail).min.y<-.18)
 // The tamarin pair: always on a branch, the vine or in a short leap, never through each other, and both busy. At dusk both
 // go into the nest box by its door, sometimes one long after the other, and they come out again after dawn.
-for(const seed of [853,11,77]){
- const real=Math.random;let sd=seed;Math.random=()=>((sd=sd*16807%2147483647)/2147483647)
+for(const seed of process.env.ZOO_SEED?process.env.ZOO_SEED.split(',').map(Number):[853,11,77,1070,1721,1749]){
+ rig.seed(seed)
  for(const a of [...rig.ACTORS])rig.ACTORS.delete(a)
  rig.setHour(10);rig.tamarinTrees(0,0)
  const pair=[...rig.ACTORS];assert.equal(pair.length,2)
@@ -106,7 +106,6 @@ for(const seed of [853,11,77]){
    if(was[0]||was[1])continue
    const d=last[0].distanceTo(last[1]);if(d<near){near=d;worst=n+' '+last.map(p=>p.toArray().map(x=>x.toFixed(2)))+' air '+air};if(d<.25)beside++
  }
- Math.random=real
  console.log('Tamarins',seed,'leaps',leaps,'probing s',probe.map(n=>n/30|0),'on the vine s',vine.map(n=>n/30|0),'side by side s',beside/30|0,'closest',near.toFixed(3),worst,'in after dusk',JSON.stringify(inAt.map(l=>l.map(Math.round))),'out after dawn',JSON.stringify(outAt.map(l=>l.map(Math.round))))
  assert(Math.min(...leaps)>100&&Math.min(...probe)>900&&Math.min(...vine)>60&&beside>600,'tamarins busy')
  assert(near>.12,'tamarins passed through each other');assert.equal(shown,0)

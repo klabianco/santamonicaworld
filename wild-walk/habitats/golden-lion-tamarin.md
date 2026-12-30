@@ -17,6 +17,12 @@ From the San Diego Zoo's own story [Park It at Parker](https://sandiegozoowildli
 - They go "dashing through the treetops, scampering across vines over the walkway".
 - "the tamarins have scent marked their nest box, and it's a cozy, safe place for them to sleep. But sometimes the monkeys like to dillydally and stay out 'late'".
 
+### 2026-12-29: two faults that showed up now and then
+- The pair could pass through each other (7 to 8 cm apart, middle to middle): one crouched to leap, and the other walked into its path. Now the other waits.
+- The pair could stay out all night, each in the other's way on one branch. Now one close behind doesn't hold a leap back, and after a few tries one backs up to make room.
+- Why it went unnoticed: `tests/zoo-display.cjs` seeded the wrong random numbers, so no failure could be repeated. It now seeds the right ones.
+- Check: 4 of 96 random sequences failed before. None of 129 fail now, and the closest approach is 16.7 cm. The three worst sequences are part of the test.
+
 ### 2026-12-29: tails, a vine and the nest box
 
 - Before: both tails were the same colour, there was no vine, and the pair stayed out all night.

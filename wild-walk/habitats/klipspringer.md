@@ -9,6 +9,9 @@
 
 ## Changes
 
+### 2026-12-29: a calf
+- A calf lies in the sun with the young hyraxes on their low rock. See rock-hyrax.md.
+
 ### 2026-12-29: taking turns to eat
 - Source: KS2.
 - Before: the two stood on boulders about 15 m apart and only hopped between tops. Neither ever ate.

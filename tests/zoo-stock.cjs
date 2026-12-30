@@ -61,6 +61,31 @@ function check(){
      assert(Math.abs(bounds(g).min.y)<.001,name+' midday rest '+i)
    }
  }
+ // Standing up to browse: hind soles on the ground, lips at the twigs, no jumps, and back on four feet.
+ for(const [k,name] of ['Nubian ibex','Female ibex'].entries()){
+   const g=prepare(models[name]),u=g.userData,[x,z,s]=IBEX_TREE.stands[k],soles=()=>u.legs.map(l=>bounds(l).min.y)
+   assert(Math.abs(g.scale.x-s)<1e-6,'the stand is made for this ibex')
+   assert(Math.hypot(x-IBEX_TREE.x,z-IBEX_TREE.z)>1.2)
+   g.rotation.order='YXZ';g.position.set(x+.2,0,z-.2);g.rotation.y=ibexFace([x,z])+.8
+   u.rear={k:0,dur:10,stand:[x,z]}
+   let was=null,high=0,n=0
+   for(;u.rear&&n<1500;n++){
+     const up=u.rear.up,at=u.rear.k
+     ibexBrowse(g,1/60)
+     g.updateMatrixWorld(true)
+     const lip=u.head.localToWorld(new V(0,.165,.4)),feet=soles()
+     assert(Math.abs(Math.min(...feet))<.004,name+' feet '+n+' '+feet)
+     if(up)assert(Math.max(feet[2],feet[3])<.004,name+' hind feet '+feet)
+     if(was)assert(lip.distanceTo(was)<.075,name+' jumps '+lip.distanceTo(was)+' at '+n)
+     was=lip
+     if(up&&at>2&&at<8){high++
+       const f=ibexFace([x,z]),reach=(lip.x-x)*Math.sin(f)+(lip.z-z)*Math.cos(f)
+       assert(Math.abs(reach-IBEX_LIPS[0]*s)<.09&&Math.abs(lip.y-IBEX_LIPS[1]*s)<.05,name+' lips '+reach+' '+lip.y)
+       assert(Math.min(feet[0],feet[1])>.3)}
+   }
+   assert(high>300&&!u.rear&&u.browseDue>=40,'it ate, came down and will wait')
+   assert(Math.max(...soles())<.004&&Math.abs(u.body.rotation.x)<1e-9)
+ }
  for(let i=0;i<2;i++){
    assert.equal(camelActor(0,0,0,true).userData.male,true)
    assert.equal(camelActor(0,0,0,false).userData.male,false)

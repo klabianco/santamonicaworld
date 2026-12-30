@@ -135,6 +135,7 @@ function makeFoliage(){
       !ZooVenues.planted(x,z+r)||!ZooVenues.planted(x,z-r))patches.splice(i,1)
  }
  if(typeof ZooLevels!=='undefined')ZooLevels.trimCanopy(patches)
+ if(typeof ibexCrown==='function')ibexCrown(patches)
  if(typeof ZooRondavel!=='undefined')ZooRondavel.foliage(patches)
  if(typeof ZooTreetops!=='undefined')ZooTreetops.foliage?.(patches)
  if(typeof ZooSkyfari!=='undefined')ZooSkyfari.foliage(patches,data.tram)

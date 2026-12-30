@@ -3136,7 +3136,9 @@ AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
  const rock=['#9a958b','#8a857a','#aaa498'],tops=[]
  for(const [x,z,s] of [[20,-35,3.2],[12,-30,2.6],[30,-25,2.8],[24,-20,2],[8,-40,2.4],[34,-34,2.2]]){const y=H(x,z);B(scene,rock[tops.length%3],x,y+s*.3,z,s,s*.6,s*.85,round);tops.push([x,y+s*.6,z])}
  klipspringers(tops,{reach:5,walk:2.2,build:(x,y,z,a,i)=>{const g=ibexActor(x,z,a,i%2===0);g.position.y=y;return g}})
- for(const [x,z,a,m] of [[5,-25,-.8,true],[9,-23.8,2.4,false]])if(inside(x,z,GELADA_IBEX_YARD))roam(()=>ibexActor(x,z,a,m),GELADA_IBEX_YARD,{speed:.8,leg:.6,swing:.45,space:1.2,graze:.9,pause:[2,8],atGoal:ibexBed,extra:ibexRest,rise:ibexRise})
+ const twigs=ibexTree()
+ for(const [i,[x,z,a,m]] of [[5,-25,-.8,true],[9,-23.8,2.4,false]].entries())if(inside(x,z,GELADA_IBEX_YARD))roam(()=>{const g=ibexActor(x,z,a,m);g.userData.browseDue=8+Math.random()*30
+   const [u,v]=IBEX_TREE.stands[i];g.userData.browse={at:[u,v],stand:[u,v],twig:twigs[i]};return g},GELADA_IBEX_YARD,{goTo:g=>ibexToTree(g,GELADA_IBEX_YARD),speed:.8,leg:.6,swing:.45,space:1.2,graze:.9,pause:[2,8],atGoal:ibexBed,extra:ibexRest,rise:ibexRise})
  baboonTroop(GELADA_IBEX_YARD,(x,z)=>insideBy(x,z,GELADA_IBEX_YARD,1),[],[],[[15,-24,.4],[26,-30,2],[18,-41,-1],[9,-34,1.2]].filter(([x,z])=>inside(x,z,GELADA_IBEX_YARD)).map(([x,z])=>[x,z,'gelada']),GELADA_LAWN)}])
 
 // Elephant Odyssey's California condor aviary, outlined from OpenStreetMap (way 1481685602 "California Condor"), built

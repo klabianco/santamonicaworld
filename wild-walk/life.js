@@ -110,7 +110,8 @@ function roamer(g,poly,o={}){
      else gaze=0
    }else{
      if(goal&&o.interrupt&&o.interrupt(g))goal=null
-     if(!goal){goal=spot();if(goal&&trunkGap(goal[0],goal[1])<.7*g.scale.x)goal=null}
+     // o.goTo: a place this animal wants to be now, before any chance spot.
+     if(!goal){goal=o.goTo&&o.goTo(g)||spot();if(goal&&trunkGap(goal[0],goal[1])<.7*g.scale.x)goal=null}
      if(!goal){wait=4;return}
      const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z,dist=Math.hypot(dx,dz)
      if(dist<.4){stop();return}
@@ -7732,7 +7733,9 @@ function klipActor(x,y,z,a){
 // yard's boulders (same code) lie down on their boulder tops over the same hours, sinking by the same share of their leg
 // length; the two that roam the yard floor lie down where they stop (ibexBed/ibexRest) for 2-5 minutes at a time.
 // Estimates: the hours (same as the klipspringers), how long each lie-down lasts, the pose.
-function ibexBed(at,g){return klipNoon()?-(120+Math.random()*180):0}
+function ibexBed(at,g){const u=g.userData,b=u.browse
+ if(b&&at===b.at&&!klipNoon()){const dur=9+Math.random()*8;u.rear={k:0,dur,stand:b.stand,twig:b.twig};return -(dur+11)}
+ return klipNoon()?-(120+Math.random()*180):0}
 const ibexRise=g=>g.userData.ibexLie>0?1.4:0
 // Keep the original rock or ground height. The folding legs, then the
 // breast, take the weight. Recompute only as the rest pose changes.
@@ -7745,10 +7748,71 @@ function rockRest(g,fold){
  u.body.position.y=0
  if(fold)u.body.position.y=-stockSupport(g)/g.scale.y
 }
-function ibexRest(g,t,dt,mode,a){const u=g.userData;if((a.ic=(a.ic||0)-dt)<=0){a.ic=5;a.in=klipNoon()}
+function ibexRest(g,t,dt,mode,a){const u=g.userData;if(u.browseDue>0)u.browseDue-=dt;if(u.rear){u.ibexLie=0;ibexBrowse(g,dt);return}if((a.ic=(a.ic||0)-dt)<=0){a.ic=5;a.in=klipNoon()}
  a.il=Math.max(0,Math.min(1,(a.il||0)+(a.in&&mode!=='walk'&&mode!=='rise'?dt/2:-dt/1.2)));const l=a.il*a.il*(3-2*a.il);u.ibexLie=l
  if(l||u.restFold)g.position.y=H(g.position.x,g.position.z)
  rockRest(g,l)
+}
+// Standing on the hind legs to browse, as the Zoo describes its own ibex. Sources and guesses: habitats/nubian-ibex.md.
+// The low tree, and where each ibex stands under it: x, z and size.
+const IBEX_TREE={x:3.9,z:-28.3,stands:[[3.2,-25.8,1],[5,-26.2,.83]]}
+const ibexFace=([x,z])=>Math.atan2(IBEX_TREE.x-x,IBEX_TREE.z-z)
+// When it wants leaves it heads for its stand. If something is in the way it tries another place near the tree first.
+function ibexToTree(g,poly){
+ const u=g.userData;if(u.browseDue>0||klipNoon())return null
+ if(Math.random()<.6)return u.browse.at
+ for(let i=0;i<20;i++){const a=Math.random()*2*Math.PI,d=2+Math.random()*3.5,x=IBEX_TREE.x+S(a)*d,z=IBEX_TREE.z+C(a)*d;if(insideBy(x,z,poly,.8))return [x,z]}
+ return null
+}
+// k from 0, on all fours, to 1, upright. The body turns about the hips and the hind feet stay where they are.
+function ibexRear(g,k,sway=0,nod=0){
+ const u=g.userData,q=1.12*k,s=S(q),c=C(q),lean=-.07*k+sway,[hy,hz]=[.61,-.291],points=u.legs[2].userData.contact??=stockSole(u.legs[2])
+ let up=0;for(let i=0;i<points.length;i+=2)up=Math.max(up,S(lean)*points[i+1]-C(lean)*points[i])
+ u.body.rotation.x=-q;u.body.position.y=up-(hy*c+hz*s);u.body.position.z=hz-(hz*c-hy*s)
+ u.legs.forEach((l,i)=>l.rotation.x=i<2?.62*q+(i?1:-1)*.13*k+.8*sway:q+lean)
+ u.head.rotation.x=.64*q+nod;u.head.rotation.y*=.9
+}
+// Where the lips come to when it stands upright, forward and up from its place on the ground.
+const IBEX_LIPS=[.107,1.552]
+function ibexBrowse(g,dt){
+ const u=g.userData,b=u.rear,[x,z]=b.stand,p=g.position,ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ b.k+=dt
+ if(!b.up){
+   // Shuffle round to face the bough.
+   const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz),off=wrapA(ibexFace(b.stand)-g.rotation.y),r=Math.max(-1.8*dt,Math.min(1.8*dt,off)),v=Math.min(d,.4*dt)
+   g.rotation.y+=r;if(d>1e-4){p.x+=dx/d*v;p.z+=dz/d*v}b.ph=(b.ph||0)+(v+Math.abs(r)*.25)/.6*2*Math.PI
+   const go=d>.004||Math.abs(off)>.01;u.legs.forEach((l,i)=>l.rotation.x+=((go?.2:0)*S(b.ph+(i===0||i===3?0:Math.PI))-l.rotation.x)*Math.min(1,dt*9));plantStockFeet(g,H)
+   if(!go&&Math.abs(u.legs[0].rotation.x)<.02){b.up=true;b.k=0}else if(b.k>9)u.rear=null
+   return}
+ const k=ease(b.k/.8)*ease((b.dur-b.k)/.75),eat=k>.98?1:0,t=b.k
+ p.y=H(p.x,p.z);ibexRear(g,k,k*(.022*S(t*2.1)+.014*S(t*3.7)),eat*.055*S(t*8)*Math.max(0,S(t*1.1)+.35))
+ if(b.twig)b.twig.rotation.x=eat*.07*S(t*8+.6)*Math.max(0,S(t*1.1)+.35)
+ if(b.k>=b.dur){ibexRear(g,0);u.head.rotation.x=0;plantStockFeet(g,H);u.rear=null;u.browseDue=40+Math.random()*50}
+}
+// The low tree's shape: its fork, three limbs, and for each stand a bough whose twigs hang to that ibex's lips.
+function ibexBoughs(){
+ const {x,z,stands}=IBEX_TREE,y=H(x,z),fork=[x+.1,y+1.75,z+.12]
+ return {fork,limbs:[[-.8,-.6,3.1],[.5,-.9,3.3],[.1,.5,3.5]].map(([a,b,h])=>[x+a,y+h,z+b]),boughs:stands.map(at=>{
+   const [u,v,s]=at,a=ibexFace(at),n=S(a),c=C(a),end=[u+n*(IBEX_LIPS[0]*s+.03),H(u,v)+IBEX_LIPS[1]*s+.37,v+c*(IBEX_LIPS[0]*s+.03)]
+   return {n,c,end,mid:fork.map((q,i)=>(q+end[i])/2+(i===1?.22:0))}})}
+}
+// Its leaves join the zoo's one foliage pass (visuals.js), which runs before the yard is built.
+function ibexCrown(patches){
+ const {limbs,boughs}=ibexBoughs()
+ for(const [x,y,z] of limbs)patches.push([x,y+.35,z,2.5,1.5,1])
+ for(const {mid:[x,y,z]} of boughs)patches.push([x,y+.3,z,1.5,.8,1])
+}
+function ibexTree(){
+ const {x,z}=IBEX_TREE,y=H(x,z),bark='#7d6a52',{fork,limbs,boughs}=ibexBoughs(),twigs=[]
+ yardObstacle(x,z,.16)
+ L(scene,bark,[x-.04,y-.15,z-.03],fork,1,new T.CylinderGeometry(.085,.13,1,9))
+ for(const q of limbs)L(scene,bark,fork,q,1,new T.CylinderGeometry(.03,.075,1,7))
+ for(const {n,c,end,mid} of boughs){
+   L(scene,bark,fork,mid,1,new T.CylinderGeometry(.035,.06,1,7));L(scene,bark,mid,end,1,new T.CylinderGeometry(.012,.035,1,6))
+   twigs.push(limb(scene,...end,p=>{for(let i=0;i<9;i++){const w=i*2.4,r=i?.1+.16*((i*7)%5)/5:0,tip=[-n*.1*(i===0)+S(w)*r,i?-.26-.14*((i*3)%4)/4:-.41,-c*.1*(i===0)+C(w)*r]
+     L(p,'#6a553c',[0,0,0],tip,.006)
+     for(let j=0;j<8;j++){const f=.3+j*.1,e=w+j*2.4,q=tip.map(m=>m*f);L(p,['#5f8a3e','#4f7a38','#769a4a'][(i+j)%3],q,[q[0]+S(e)*.075,q[1]-.025,q[2]+C(e)*.075],.02,cone)}}}))}
+ return twigs
 }
 const klipNoon=()=>{const h=habitatClock().hour;return h>=11&&h<15}
 // Where a klipspringer comes down to eat: a step on the shoulder of its boulder, a place at the foot, and cut branches

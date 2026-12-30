@@ -9515,7 +9515,7 @@ function squirrelPose(u,t,up,mode,flick){
 }
 function squirrels(ax,az){
  // They stay out of the gharials' yard, which is mostly under water.
- const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))}
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))&&!inside(x,z,SIAMESE_YARD)}
  const dry=p=>{for(let k=0;k<=24;k++)if(typeof GHARIAL_YARD!=='undefined'&&inside(p.x+(burrow[0]-p.x)*k/24,p.z+(burrow[1]-p.z)*k/24,GHARIAL_YARD))return false;return true}
  const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
  const burrow=pick();if(!burrow)return
@@ -10364,3 +10364,131 @@ AREA_HOOKS.push([-180,162,function slothTree(){
        else{const r=Math.max(0,Math.sin(t*.35));L4[1].rotation.x=.15+.9*r;L4[1].rotation.z=-.3*r;hd.rotation.x+=(.5+.15*r-hd.rotation.x)*k;hd.rotation.y=.2*r}
        if(left<=0&&sc<0){if(mode==='sleep'&&Math.random()<.5){left=30+Math.random()*60}else{dir=s<len/2?1:-1;mode='move'}}}}})
 }])
+// The Siamese crocodile on Tiger Trail. It lies on a sandy bank by the glass with its jaws held wide open, as crocodiles do to
+// lose heat, then walks down into a green pool, floats there like a log and comes out again.
+// Sources and guesses are in habitats/siamese-crocodile.md.
+const SIAMESE_YARD=[[80.9,317.6],[80.6,322.2],[80.2,326.2],[84,327.2],[88.2,326.4],[89.2,321.8],[87.6,317.4],[80.9,317.6]]
+const SIAMESE_WATER=82.64,SIAMESE_POOL=[84.95,322.6,1.85,3.3],SIAMESE_TAIL=[[.25,.085,.08],[.25,.07,.072],[.24,.054,.062],[.22,.037,.05],[.2,.021,.034],[0,.004,.006]]
+function siameseCrocodileActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,dk='#42453c',c='#5a5b4a',side='#7d785c',pale='#b7ab82'
+ u.body=limb(g,0,0,0,b=>{
+   const rows=[[-.63,.1,.083,.079],[-.5,.112,.12,.094],[-.25,.124,.185,.113],[0,.128,.208,.119],[.25,.126,.186,.111],[.42,.125,.14,.096],[.56,.125,.116,.084]]
+   stockProfile(b,c,rows);stockProfile(b,side,rows.map(([z,y,w,d])=>[z,y-.014,w*1.012,d*.9]));stockProfile(b,pale,rows.map(([z,y,w,d])=>[z,y-.03,w*.95,d*.765]))
+   // Six rows of raised plates down the back; the outer ones are smaller.
+   for(let i=0;i<13;i++){const Z=-.6+.084*i,k=Math.min(1,.55+1.6*Math.min(i+1,14-i)/14),w=.055+.15*Math.sqrt(Math.max(0,1-(Z/.72)**2))
+     for(const s of [-1,1])for(const [f,q] of [[.17,1],[.5,.95],[.8,.7]]){const X=s*w*f,Y=.126+.121*Math.sqrt(1-f*f*.93)*(1-.32*Math.abs(Z)**1.4)
+       B(b,(i+(f>.4))%2?dk:'#4d4f43',X,Y-.006,Z,.0165*q*k,.0165*q*k,.036,round).rotation.z=-s*f*.75}}
+   for(const [X,Z] of [[.03,.47],[.085,.462],[.035,.52]])for(const s of [-1,1])B(b,dk,s*X,.207-.018*(X>.05),Z,.021,.017,.027,round)
+   // Dark blotches on the paler flanks.
+   for(let i=0;i<9;i++)for(const s of [-1,1]){const Z=-.46+.104*i,w=.2*Math.sqrt(1-(Z/.78)**2);B(b,i%2?dk:'#6a664e',s*w*.985,.115+.02*Math.sin(i*2.3+s),Z,.014,.036,.03,round)}})
+ u.head=limb(g,0,.125,.5,h=>{
+   stockProfile(h,c,[[-.05,0,.118,.086],[.08,.012,.116,.08],[.17,.03,.118,.06],[.25,.036,.108,.052],[.31,.026,.086,.042],[.38,.016,.07,.031],[.46,.013,.062,.027],[.52,.014,.063,.027],[.56,.011,.047,.022],[.575,.008,.012,.008]])
+   B(h,'#d3ab88',0,-.012,.345,.056,.011,.2,round);B(h,'#c99d80',0,-.022,.2,.082,.02,.06,round)
+   for(const s of [-1,1]){
+     // The upturned grin, the brow, and the bony crest behind each eye.
+     B(h,side,s*.093,-.002,.2,.022,.024,.08,round);B(h,side,s*.058,.0,.4,.014,.016,.12,round)
+     B(h,c,s*.063,.083,.247,.028,.026,.036,round);B(h,'#c2a24a',s*.081,.087,.254,.0135);L(h,'#15130f',[s*.0925,.0955,.257],[s*.0925,.0785,.257],.0034)
+     L(h,dk,[s*.058,.095,.215],[s*.07,.076,.14],.0135,cone);B(h,dk,s*.052,.1,.24,.012,.009,.032,round)
+     B(h,dk,s*.018,.04,.535,.012,.0085,.015,round);for(let i=0;i<4;i++)B(h,dk,s*(.02+.006*(i%2)),.062-.0105*i,.33+.047*i,.012,.005,.014,round)
+     for(let i=0;i<11;i++){const Z=.235+.03*i,X=s*(Z<.3?.084:Z<.4?.071-.1*(Z-.3):.06),n=i===7||i===9?.026:.016+.004*(i%2);L(h,'#ece4cb',[X,-.006,Z],[X*1.02,-.006-n,Z+.002],.0052,cone)}}})
+ u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])B(h,'#5f5f4c',s*.083,.087,.254,.0152)})
+ u.lids.visible=false
+ u.jaw=limb(u.head,0,-.026,.17,j=>{
+   stockProfile(j,pale,[[-.02,-.012,.096,.034],[.08,-.014,.09,.029],[.16,-.013,.066,.022],[.27,-.012,.054,.018],[.345,-.012,.053,.018],[.38,-.01,.034,.013],[.39,-.008,.008,.004]])
+   stockProfile(j,side,[[0,-.007,.1,.018],[.08,-.008,.094,.017],[.16,-.007,.07,.014],[.27,-.007,.057,.012],[.345,-.007,.0555,.012],[.38,-.007,.034,.008]])
+   // Pale mouth lining, the flat tongue, and the flap that shuts the throat off from water.
+   B(j,'#d6b08e',0,.004,.17,.052,.01,.19,round);B(j,'#dcae93',0,.011,.13,.04,.01,.13,round);B(j,'#cf9f86',0,.02,.015,.066,.034,.018,round)
+   for(const s of [-1,1])for(let i=0;i<10;i++){const Z=.07+.031*i,X=s*(Z<.13?.08:Z<.2?.066:.05);L(j,'#ece4cb',[X,.002,Z],[X*1.02,i===7?.027:.017,Z],.005,cone)}})
+ let par=g,at=[0,.1,-.6];u.tail=[]
+ for(let k=0;k<5;k++){const [len,w0,d0]=SIAMESE_TAIL[k],[,w1,d1]=SIAMESE_TAIL[k+1],drop=k?d0-d1:.1-d1
+   const seg=limb(par,...at,p=>{const n=k<4?3:2,row=(q,grow=1,dy=0)=>[-len*q,-drop*q+dy,(w0+(w1-w0)*q)*grow,(d0+(d1-d0)*q)*grow]
+     for(let i=0;i<n;i++){const q0=i/n,q1=(i+1)/n,band=(k*3+i)%2;stockProfile(p,band?dk:side,[row(Math.min(1,q1+.02)),row(q0)]);stockProfile(p,band?'#6b674f':pale,[row(Math.min(1,q1+.02),.9,-.012*(1-k/6)),row(q0,.9,-.012*(1-k/6))])}
+     // A double crest that joins into one tall row towards the tip.
+     for(let i=0;i<4;i++){const q=(i+.4)/4,w=w0+(w1-w0)*q,d=d0+(d1-d0)*q,tall=.026+.012*Math.min(2,k)*(k<4?1:.6);for(const s of k<3?[-1,1]:[0]){const X=s*w*(k<2?.62:.38),Y=-drop*q+d*(k<2?.76:.9);L(p,i%2?dk:'#55564a',[X,Y-.012,-len*q],[X*1.25,Y+tall,-len*q-.022],.0165,cone)}}})
+   u.tail.push(seg);par=seg;at=[0,-drop,-len]}
+ u.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*(d>0?.135:.13),.1,d>0?.33:-.43,p=>{
+   const f=d>0,el=[s*.105,.012,f?-.06:.075],an=[s*.18,-.078,f?.012:-.035],r=f?.036:.046
+   L(p,c,[-s*.03,.005,0],el,r);B(p,c,...el,r*.86,r*.86,r*.86,round);L(p,side,el,an,r*.72);B(p,dk,...an,.03,.02,.033,round)
+   const n=f?5:4;for(let i=0;i<n;i++){const t=(f?-.2:-.1)+(i/(n-1))*1.35,len=f?.052:.066,E=[an[0]+s*Math.sin(t)*len,-.0935,an[2]+Math.cos(t)*len];L(p,dk,[an[0],-.084,an[2]],E,.0085);L(p,'#23221d',E,[E[0]+s*Math.sin(t)*.017,-.097,E[2]+Math.cos(t)*.017],.0052,cone)}
+   if(!f)B(p,'#565643',an[0]+s*.024,-.091,an[2]+.03,.032,.004,.036,round)}))
+ // Height of the shoulders over the ground sets how far each leg is straightened, so the feet stay down.
+ u.pose=(rise,wet,phase,go,scull)=>{const R=.206,base=Math.asin(.1/R),reach=Math.asin(Math.min(.93,(.1+rise)/R))-base
+   u.legs.forEach((l,i)=>{const s=i%2?1:-1,q=((phase+(i===0||i===3?0:.5))%1+1)%1,air=q>.5,A=.43*go,swing=air?-Math.cos((q-.5)*2*Math.PI)*A:A*(1-4*q),up=air?Math.sin((q-.5)*2*Math.PI)*go*.3:0
+     l.rotation.y=-s*swing*(1-wet)+s*wet*(1.12+.1*scull*s);l.rotation.z=-s*(reach-up)*(1-wet)+s*.12*wet})}
+ u.gape=q=>{u.head.rotation.x=(u.pit||0)-.33*q;u.jaw.rotation.x=.5*q}
+ u.pose(0,0,0,0,0);u.gape(0);u.species='Siamese crocodile';return g}
+// The oval track it follows: along the bank past the glass, down into the pool, and round again.
+const SIAMESE_TRACK=(()=>{const n=360,p=[],at=[0];for(let i=0;i<=n;i++){const t=Math.PI+i/n*2*Math.PI;p.push([83.9+2*Math.cos(t),322.3+2.5*Math.sin(t)]);if(i)at.push(at[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))}
+ const len=at[n];return {len,spot(s){s=(s%len+len)%len;let i=Math.min(n-1,Math.floor(s/len*n));while(i>0&&at[i]>s)i--;while(i<n-1&&at[i+1]<s)i++;const f=(s-at[i])/(at[i+1]-at[i]);return [p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}}})()
+function siameseGround(x,z){const [cx,cz,rx,rz]=SIAMESE_POOL,q=(1-Math.hypot((x-cx)/rx,(z-cz)/rz))*2.4,w=SIAMESE_WATER,sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ return Math.max(H(x,z)+.02,q<0?w+.11*sm(-q/.8)+.012*Math.sin(x*2.1)*Math.sin(z*1.7)*Math.min(1,-q):w-.46*sm(q/.95))}
+function siameseCrocodile(){
+ const w=SIAMESE_WATER,K=SIAMESE_TRACK,L0=K.len,rnd=(a,b)=>a+Math.random()*(b-a),[sx,sz]=K.spot(0)
+ return actor(()=>{const g=siameseCrocodileActor(sx,siameseGround(sx,sz),sz,Math.PI)
+   if(!cpu){if(!siameseCrocodile.shade){const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),f=q.createRadialGradient(32,32,8,32,32,32);f.addColorStop(0,'rgba(0,0,0,.62)');f.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=f;q.fillRect(0,0,64,64);siameseCrocodile.shade=new T.CanvasTexture(c)}
+     const m=new T.Mesh(new T.PlaneGeometry(.95,2.1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:siameseCrocodile.shade,transparent:true,depthWrite:false}));m.position.set(0,.022,.02);g.userData.shade=m;g.add(m)}
+   return g},g=>{const u=g.userData,p=g.position
+   const hgt=s=>{const [x,z]=K.spot(s);return Math.max(siameseGround(x,z),w-.19)}
+   let s=rnd(-.35,.3),goal=null,v=0,mode='bask',left=rnd(120,260),open=0,want=1,gt=rnd(50,130),rise=0,phase=0,blink=rnd(4,9),shut=0,wet=0,look=0,lt=0,ln=4
+   return (A,t,dt)=>{const h=habitatClock().hour,day=h>=8&&h<17.5,e=k=>Math.min(1,dt*k);left-=dt
+     // Out on the bank by day; in the water at night, and for a spell between naps.
+     if(goal===null&&left<=0){if(mode==='bask'){mode='swim';goal=Math.floor(s/L0+.5)*L0+L0*rnd(.36,.47);left=1}
+       else if(day&&Math.random()<.6){mode='bask';goal=Math.ceil(s/L0)*L0+rnd(-.35,.3)}else if(mode==='swim'){left=rnd(30,80)}}
+     // Close the mouth before setting off.
+     const room=goal===null?0:goal-s,go=goal!==null&&open<.06,top=.17+.13*wet
+     v+=((go?Math.min(top,.03+room*.6):0)-v)*e(1.6);s+=v*dt
+     if(goal!==null&&goal-s<.012){goal=null;left=mode==='bask'?rnd(200,420):rnd(45,110);gt=rnd(8,25);want=0}
+     const [x,z]=K.spot(s),near=siameseGround(x,z);wet+=(Math.max(0,Math.min(1,(w-near)/.2))-wet)*e(3)
+     rise+=((goal!==null&&go?.055*(1-wet):0)-rise)*e(2.2)
+     const f=K.spot(s+.45),b=K.spot(s-.55),yf=hgt(s+.45),yb=hgt(s-.55),yaw=Math.atan2(f[0]-b[0],f[1]-b[1]),pit=-Math.atan2(yf-yb,1),bobs=wet*.008*Math.sin(t*.9)
+     let Y0=-99;for(const k of [-.55,-.3,-.1,.1,.3,.45])Y0=Math.max(Y0,hgt(s+k)-k*(yf-yb))
+     p.set(x,Y0+rise*(1-wet)+bobs,z);g.rotation.set(pit,yaw,0)
+     phase+=v*dt/.34;const scull=Math.sin(t*2.1),swim=wet*Math.min(1,v/.2);u.pose(rise,wet,phase,Math.min(1,v/.08),scull*swim)
+     if(u.shade){u.shade.material.opacity=1-wet;u.shade.visible=wet<.98;u.shade.position.y=.022-rise}
+     u.body.scale.set(1+.008*Math.sin(t*.8),1,1)
+     // Each joint of the tail follows the line the body has already taken.
+     let Y=yaw,P=pit,a=K.spot(s-.6),back=.6,hq=hgt(s-.6)
+     u.tail.forEach((l,k)=>{const n=SIAMESE_TAIL[k][0];back+=n;const c=K.spot(s-back),hc=hgt(s-back),wy=Math.atan2(a[0]-c[0],a[1]-c[1])+swim*(.05+.055*k)*Math.sin(t*2.1-k*.8),wp=-Math.atan2(hq-hc,n)+(k<2?Math.atan2(rise*(1-wet),n*2):0)
+       l.rotation.set(wp-P,wrapA(wy-Y),0,'YXZ');Y=wy;P=wp;a=c;hq=hc})
+     const n1=K.spot(s+.5),n2=K.spot(s+1.05),hy=Math.atan2(n2[0]-n1[0],n2[1]-n1[1]),hp=-Math.atan2(Math.max(hgt(s+.9),hgt(s+1.05))-hgt(s+.5),.55)
+     if((ln-=dt)<=0){ln=rnd(14,40);lt=mode==='bask'&&goal===null?rnd(-.16,.2):0}
+     look+=(lt*(goal===null?1:0)-look)*e(.7);u.head.rotation.y=wrapA(hy-yaw)*(.35+.5*Math.min(1,v/.1))+look
+     u.pit=Math.max(-.5,Math.min(.35,hp-pit))*Math.max(wet,.3)+rise*.8
+     // Jaws held wide for minutes at a time while it basks in the warm part of the day.
+     const warm=h>=9.5&&h<16.5&&mode==='bask'&&goal===null
+     if((gt-=dt)<=0){want=want?0:1;gt=want?rnd(70,200):rnd(15,45)}
+     const o=warm&&want?1:0;open+=Math.max(-dt*.45,Math.min(dt*.22,o-open));const q=open*open*(3-2*open);u.gape(q*(1+.018*Math.sin(t*1.3)))
+     if((blink-=dt)<=0){shut=goal===null&&mode==='bask'&&Math.random()<.4?rnd(3,12):.25;blink=shut+rnd(5,14)}shut-=dt;u.lids.visible=shut>0
+     u.mode=mode;u.open=open;u.wet=wet;u.goal=goal;u.v=v}})}
+function siameseYard(){
+ const Y=SIAMESE_YARD,w=SIAMESE_WATER,[cx,cz,rx,rz]=SIAMESE_POOL,first=!siameseYard.built,mid=[84.3,322],stone=new T.IcosahedronGeometry(1,1)
+ // Bank and pool bed in one piece, laid over the ground. The wet margin is darker.
+ const n=84,m=20,Pd=[],dry=[],damp=[],edge=t=>{const dx=Math.cos(t),dz=Math.sin(t);let r=9;for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],ex=Y[j][0]-x,ez=Y[j][1]-z,D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)continue;const a=((x-mid[0])*ez-(z-mid[1])*ex)/D,k=((x-mid[0])*dz-(z-mid[1])*dx)/D;if(a>0&&k>=-1e-6&&k<=1+1e-6)r=Math.min(r,a)}return r}
+ for(let i=0;i<n;i++){const t=i/n*2*Math.PI,r=edge(t);for(let j=0;j<=m;j++){const x=mid[0]+Math.cos(t)*r*j/m,z=mid[1]+Math.sin(t)*r*j/m;Pd.push(x,siameseGround(x,z),z)}}
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=((i+1)%n)*(m+1)+j;dry.push(a,a+1,b,b,a+1,b+1)}
+ const D=[];for(let i=0;i<72;i++)for(let j=0;j<=14;j++){const t=i/72*2*Math.PI,q=j/14*(1.13+.025*Math.sin(3*t)+.02*Math.sin(7*t+1)),x=cx+rx*q*Math.cos(t),z=cz+rz*q*Math.sin(t);D.push(x,siameseGround(x,z)+(j===14?-.004:.014),z);if(j<14){const a=i*15+j,b=(i+1)%72*15+j;damp.push(a,a+1,b,b,a+1,b+1)}}
+ for(const [P,ix,c] of [[Pd,dry,'#b8a47e'],[D,damp,'#7f7156']]){const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(P,3));s.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap((q,i)=>i%3?[]:[q,P[i+2]]),2));s.setIndex(ix.flatMap((q,i)=>i%3?[]:[q,ix[i+2],ix[i+1]]));s.computeVertexNormals();add(scene,s,c,0,0,0,1,1,1)}
+ const oval=[];for(let i=0;i<48;i++){const t=i/48*2*Math.PI;oval.push(new T.Vector2(cx+rx*1.03*Math.cos(t),-(cz+rz*1.03*Math.sin(t))))}
+ const pool=new T.ShapeGeometry(new T.Shape(oval));pool.rotateX(-Math.PI/2)
+ if(cpu)add(scene,pool,'#4c6440',0,w-.005,0,1,1,1)
+ else{const q=new T.Mesh(pool,new T.MeshLambertMaterial({color:'#4d6a45',transparent:true,opacity:.83,depthWrite:false}));q.position.y=w-.005;q.receiveShadow=true;scene.add(q)}
+ // A low stone wall with glass on it along the path; boulders and a wire fence round the rest.
+ const pane=[],top=w+.2,rail=w+1.02
+ for(let j=1;j<Y.length;j++){const [x,z]=Y[j-1],[u,v]=Y[j],len=Math.hypot(u-x,v-z),glass=j<=2
+   const low=Math.min(H(x,z),H(u,v))-.25
+   if(glass){const a=Math.atan2(u-x,v-z);Q(scene,'#94846c',(x+u)/2,(low+top)/2,(z+v)/2,.3,top-low,len+.14).rotation.y=a;Q(scene,'#b3a58b',(x+u)/2,top+.02,(z+v)/2,.38,.06,len+.2).rotation.y=a
+     pane.push(x,top,z,u,top,v,u,rail,v,x,top,z,u,rail,v,x,rail,z);L(scene,'#7d8a86',[x,rail,z],[u,rail,v],.013)
+     for(let k=0,c=Math.ceil(len/1.6);k<=c;k++)L(scene,'#3d423e',[x+(u-x)*k/c,top,z+(v-z)*k/c],[x+(u-x)*k/c,rail,z+(v-z)*k/c],.011)
+   }else{const c=Math.ceil(len/1.15);for(let k=0;k<c;k++){const f=(k+.5)/c,X=x+(u-x)*f,Z=z+(v-z)*f,h=.42+.16*Math.sin(k*2.4+j*1.7),lo=H(X,Z)-.2;B(scene,['#8f8472','#a3967f','#7f7767'][(k+j)%3],X,(lo+w+h)/2,Z,.68,(w+h-lo)/2+.1,.62,stone).rotation.y=k*1.3+j}
+     for(const [X,Z] of [[x,z],[u,v]])L(scene,'#3d443f',[X,H(X,Z)-.2,Z],[X,w+1.5,Z],.045);for(const h of [.75,1.1,1.47])L(scene,'#4b524d',[x,w+h,z],[u,w+h,v],h>1.4?.028:.01)}
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,low,w+1.5)}
+ if(first&&!cpu){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pane,3));scene.add(new T.Mesh(q,new T.MeshBasicMaterial({color:'#bededc',transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide})))}
+ siameseYard.built=true
+ // A sunken log at the far side, and sedges and broad leaves behind the water, off the track.
+ L(scene,'#6a5a45',[87.5,w+.16,320.1],[86.95,w-.16,322.9],.13);L(scene,'#77664e',[87.35,w+.2,320.9],[87.7,w+.55,321.2],.045)
+ for(const [x,z,h] of [[87.75,319.2,.9],[88.1,322.9,1],[87.6,325.3,.85],[85.4,326.4,.8],[86.6,318.2,.75],[82.2,326,.55],[82.6,318.3,.5]]){const y=siameseGround(x,z)
+   for(let k=0;k<11;k++){const a=k*2.4,r=.1+.36*((k*5%11)/11);L(scene,['#5f8a3e','#4c7736','#7a9a4c'][k%3],[x+.05*Math.cos(a),y-.03,z+.05*Math.sin(a)],[x+r*Math.cos(a)*h,y+h*(.62+.4*((k*7%11)/11)),z+r*Math.sin(a)*h],.017,cone)}}
+ for(let i=0;i<14;i++){const a=i*2.4,x=81.1+1.6*((i*5%14)/14),z=318.6+7*((i*9%14)/14),q=Math.hypot((x-cx)/rx,(z-cz)/rz);if(q>1.1&&Math.abs(x-81.9)>.42)B(scene,i%2?'#8d7f66':'#7a5f3e',x,siameseGround(x,z)+.006,z,.04+.012*(i%3),.012,.03,round).rotation.y=a}
+ siameseCrocodile()
+}
+AREA_HOOKS.push([84,322,siameseYard])

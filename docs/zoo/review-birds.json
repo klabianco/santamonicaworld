@@ -775,6 +775,20 @@
     ]
   },
   {
+    "habitat": "Tiger Trail",
+    "species": "Siamese crocodile",
+    "variants": [
+      "Siamese crocodile"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/10/16/oh-snap",
+    "date": "2026-10-16",
+    "notes": "The Zoo's October 2026 story puts Siamese crocodiles in their habitat on Tiger Trail. OpenStreetMap node 5633734726 marks the spot. The enclosure's outline, the number of animals and the pool are estimates.",
+    "tests": [
+      "zoo-siamese-crocodile.cjs"
+    ]
+  },
+  {
     "habitat": "Reptile Walk · Mixed-species pool",
     "species": "Narrow-headed softshell turtle",
     "variants": [

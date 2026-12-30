@@ -10,7 +10,7 @@ function section(source,start,end){
 }
 const heights=new Uint16Array(fs.readFileSync(__dirname+'/../wild-walk/ground.bin').buffer)
 const original=heights.slice(),random=Object.create(Math)
-let k=365
+let k=+process.env.ZOO_SEED||365
 random.random=()=>((k=(Math.imul(1664525,k)+1013904223)>>>0)/4294967296)
 const {H,inside,ACTORS}=vm.runInNewContext([
  read('../js/earth-motion'),section(walk,'let seed=','function animal('),
@@ -35,7 +35,7 @@ for(const [name,width,,line] of data.paths)if(name==='Hippo Trail'){
    }
  }
 }
-const school=[...ACTORS].find(a=>a.g.userData.fish),hippos=[...ACTORS].filter(a=>a!==school)
+const school=[...ACTORS].find(a=>a.g.userData.fish),tigers=[...ACTORS].find(a=>a.g.userData.tigers),hippos=[...ACTORS].filter(a=>a!==school&&a!==tigers)
 assert.equal(hippos.length,3)
 const bed=lvl-2.25
 for(const a of hippos){
@@ -69,4 +69,14 @@ for(const a of hippos){
      if(best<1)near++})}
  console.log('Cichlids:',F.length,'with a hippo',(near/n).toFixed(2),'pecking',(pecks/n).toFixed(2),'inside a hippo',(deep/n).toFixed(4),'largest step',step.toFixed(3),'turn',spin.toFixed(3))
  assert(near/n>.6&&pecks/n>.08,'cichlids clean the hippos');assert(deep/n<.01,'fish stay outside');assert(step<.03&&spin<.13,'fish swim smoothly')}
+// The tigerfish patrol the glass together, turning back if a hippo fills the way, clear of the hippos, the walls and each other.
+{const F=tigers.g.userData.tigers,l=new T.Vector3(),last=F.map(f=>f.p.clone()),yaw=F.map(f=>f.yaw),spin=F.map(f=>f.w),still=F.map(()=>0)
+ const r={step:0,turn:0,jerk:0,inside:0,close:0,gap:9,from:99,to:-99,spread:0,still:0,speed:0};let n=0
+ for(let i=0;i<60*600;i++){const t=900+i/60;for(const a of hippos){a.brain(a,t,1/60);a.g.updateMatrixWorld(true)}tigers.brain(tigers,t,1/60)
+   F.forEach((f,j)=>{r.step=Math.max(r.step,f.p.distanceTo(last[j]));last[j].copy(f.p);r.turn=Math.max(r.turn,Math.abs(f.yaw-yaw[j]));yaw[j]=f.yaw;r.jerk=Math.max(r.jerk,Math.abs(f.w-spin[j]));spin[j]=f.w
+     assert(f.p.y<lvl-.19&&f.p.y>H(f.p.x,f.p.z)+.2&&inside(f.p.x,f.p.z,pool),'tigerfish in the water');assert(f.s>=.6&&f.s<=.8,'tigerfish keep their size');still[j]=f.v<.03?still[j]+1/60:0;r.still=Math.max(r.still,still[j])})
+   if(i%30)continue;n++;const mx=F.reduce((q,f)=>q+f.p.x,0)/7,mz=F.reduce((q,f)=>q+f.p.z,0)/7;r.spread+=F.reduce((q,f)=>q+Math.hypot(f.p.x-mx,f.p.z-mz),0)/7;{const q=mz;r.from=Math.min(r.from===99?q:r.from,q);r.to=Math.max(r.to,q)}
+   F.forEach((f,j)=>{for(const a of hippos){l.copy(f.p);a.g.worldToLocal(l);if(Math.abs(l.z)<1&&Math.hypot(l.x,l.y)<.62)r.inside++}F.forEach((o,k)=>{if(k>j){const d=f.p.distanceTo(o.p);r.gap=Math.min(r.gap,d);if(d<.14)r.close++}})})}
+ r.spread/=n;r.inside/=n*7;r.close/=n*21;console.log('Tigerfish:',JSON.stringify(r))
+ assert(r.to-r.from>8,'patrol the glass');assert(r.spread<3,'stay in a group');assert(r.step<.03&&r.turn<.03&&r.jerk<.06,'swim smoothly');assert(r.inside<.004&&r.close<.004,'keep clear');assert(r.still<8,'never stuck')}
 console.log('Hippo pool, unchanged trail heights, nostril clearance and seven simulated minutes per animal passed')

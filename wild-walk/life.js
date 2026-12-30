@@ -3615,10 +3615,72 @@ function cichlids(poly,lvl,herd){
      E.set(f.pit,f.yaw+(.1+.13*go)*Math.sin(f.ph),0);Q.setFromEuler(E);sc.setScalar(f.s);l.copy(f.p);l.x-=cx;l.y-=lvl;l.z-=cz;mesh.setMatrixAt(i,m.compose(l,Q,sc))}
      mesh.instanceMatrix.needsUpdate=true}})
 }
+// Tigerfish share the hippos' pool: silver, pinstriped and red-finned, a loose group patrols behind the glass.
+// Sources and guesses are in habitats/hippo.md. One unit long, nose at z .5.
+function tigerfishShape(){const pos=[],col=[],C=q=>{const c=new T.Color(q);return [c.r,c.g,c.b]},tri=(a,b,c,k)=>{pos.push(...a,...b,...c);for(let i=0;i<3;i++)col.push(...k)},quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(c,b,d,k)}
+ const rows=[[.5,-.012,.004,.004],[.485,-.01,.024,.017],[.45,-.004,.04,.029],[.4,.002,.057,.038],[.34,.004,.071,.044],[.27,.004,.083,.047],[.252,.004,.085,.047],[.18,.003,.092,.048],[.06,.001,.094,.047],[-.06,0,.086,.042],[-.17,.002,.068,.033],[-.26,.004,.048,.022],[-.32,.005,.036,.014],[-.36,.005,.036,.007]]
+ const arc=[0,.38,.72],dark=[];for(let k=0;k<6;k++){const a=.95+k*.22;dark.push(arc.length);arc.push(a,a+.075)}arc.push(2.4,2.75,Math.PI)
+ const back=C('#6f7a72'),side=C('#b4c0c4'),belly=C('#d9dcd2'),line=C('#2a3036'),face=C('#c9c3a4'),gill=C('#3b3f3c'),at=(r,a,e)=>[e*r[3]*Math.sin(a),r[1]+r[2]*Math.cos(a),r[0]]
+ for(const e of [-1,1])for(let i=0;i<rows.length-1;i++)for(let j=0;j<arc.length-1;j++){const z=(rows[i][0]+rows[i+1][0])/2
+   let k=arc[j]<.72?back:arc[j]>2.1?belly:side;if(z>.27)k=arc[j]<.5?back:arc[j]>1.9?belly:face;else if(dark.includes(j))k=line;else if(i===5&&arc[j]>.5&&arc[j]<2)k=gill
+   quad(at(rows[i],arc[j],e),at(rows[i+1],arc[j],e),at(rows[i],arc[j+1],e),at(rows[i+1],arc[j+1],e),k)}
+ const red=C('#e2512b'),org=C('#ef8b3a'),dim=C('#a65f45'),fin=(a,b,c,k)=>tri(a,b,c,k)
+ // A deeply forked tail, the lower lobe the redder.
+ fin([0,.04,-.35],[0,.004,-.4],[0,.165,-.5],dim);fin([0,.04,-.35],[0,.165,-.5],[0,.12,-.435],dim);fin([0,-.03,-.35],[0,.004,-.4],[0,-.155,-.5],red);fin([0,-.03,-.35],[0,-.155,-.5],[0,-.11,-.435],org);fin([0,.04,-.35],[0,-.03,-.35],[0,.004,-.4],dim)
+ fin([0,.088,.1],[0,.168,-.02],[0,.09,-.02],dim);fin([0,.168,-.02],[0,.09,-.02],[0,.105,-.05],org);fin([0,.056,-.22],[0,.078,-.262],[0,.046,-.262],line);fin([0,-.066,-.16],[0,-.13,-.235],[0,-.05,-.245],org)
+ for(const e of [-1,1]){fin([e*.012,-.09,.02],[e*.035,-.145,-.05],[e*.012,-.084,-.035],org);fin([e*.036,-.05,.27],[e*.075,-.098,.185],[e*.036,-.064,.2],org)
+   const ring=(r,o,k)=>{for(let i=0;i<8;i++){const a=i/8*6.2832,b=(i+1)/8*6.2832;tri([e*o,.02,.418],[e*(o-.002),.02+r*Math.cos(a),.418+r*Math.sin(a)],[e*(o-.002),.02+r*Math.cos(b),.418+r*Math.sin(b)],k)}};ring(.0165,.0375,C('#d9c36a'));ring(.0095,.0395,C('#0d0f10'))
+   for(let i=0;i<5;i++){const z=.484-.011*i,x=e*(.017+.0034*i);tri([x,-.012,z+.0035],[x,-.012,z-.0035],[x+e*.001,-.026,z],C('#fbfaf2'));tri([x,-.026,z-.002],[x,-.026,z-.0085],[x+e*.001,-.013,z-.005],C('#fbfaf2'))}
+   quad([e*.0165,-.0115,.489],[e*.0355,-.017,.43],[e*.0165,-.0145,.489],[e*.0355,-.02,.43],gill)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
+function tigerfish(poly,lvl,herd){
+ const N=7,cx=-100,cz=403,F=[],rnd=(a,b)=>a+Math.random()*(b-a),xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),wet=(x,z)=>insideBy(x,z,poly,.5)&&H(x,z)<lvl-1.2
+ // Their beat along the glass, from the north pocket round to the south end. A bank inside the glass hides anything low and
+ // close, so they keep a few metres out and high in the water.
+ const beat=[[-110,393.2],[-104.2,393.2],[-102.2,395.4],[-99.8,398.4],[-100,402.5],[-100.4,406],[-100.2,409.3],[-97.8,411.2],[-93.5,412]].filter(q=>wet(...q));if(beat.length<3)return
+ // The beat as one line: how far along it a point lies, and the spot a given way along.
+ const at=[0];for(let i=1;i<beat.length;i++)at.push(at[i-1]+Math.hypot(beat[i][0]-beat[i-1][0],beat[i][1]-beat[i-1][1]));const len=at[at.length-1]
+ const spot=s=>{s=Math.max(0,Math.min(len,s));let i=1;while(i<at.length-1&&at[i]<s)i++;const k=(s-at[i-1])/(at[i]-at[i-1]);return [beat[i-1][0]+(beat[i][0]-beat[i-1][0])*k,beat[i-1][1]+(beat[i][1]-beat[i-1][1])*k]}
+ const along=(x,z)=>{let b=9e9,r=0;for(let i=1;i<beat.length;i++){const [ax,az]=beat[i-1],u=beat[i][0]-ax,v=beat[i][1]-az,l=u*u+v*v,k=Math.max(0,Math.min(1,((x-ax)*u+(z-az)*v)/l)),d=Math.hypot(ax+u*k-x,az+v*k-z);if(d<b){b=d;r=at[i-1]+k*(at[i]-at[i-1])}}return r}
+ const goal={s:(.4+.5*Math.random())*len,way:Math.random()<.5?1:-1,y:lvl-.5,left:10,stay:0,held:0};goal.at=spot(goal.s);let swim
+ actor(()=>{const g=group(scene,cx,lvl,cz,0),geo=tigerfishShape();swim=new T.InstancedBufferAttribute(new Float32Array(N*3),3);geo.setAttribute('swim',swim)
+   const m=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:38,specular:'#6f7a82'})
+   // A wave runs down the body to the tail, and the whole body curves into a turn.
+   m.onBeforeCompile=q=>{q.vertexShader='attribute vec3 swim;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat tz=.35-position.z;float tw=max(0.,tz);transformed.x+=swim.y*tw*tw*sin(swim.x-tz*5.5)+swim.z*tz*tz;')}
+   const mesh=new T.InstancedMesh(geo,m,N);mesh.frustumCulled=false;mesh.raycast=()=>{};g.add(mesh);Object.assign(g.userData,{species:'tigerfish',tigers:F,mesh});return g},g=>{
+   for(let i=0;i<N;i++){let q=goal.at;for(let k=0;k<30;k++){const x=goal.at[0]+rnd(-1.6,1.6),z=goal.at[1]+rnd(-1.6,1.6);if(wet(x,z)&&F.every(o=>Math.hypot(o.p.x-x,o.p.z-z)>.45)){q=[x,z];break}}
+     F.push({p:new V(q[0],goal.y+rnd(-.2,.2),q[1]),yaw:rnd(0,6.28),w:0,v:.2,vy:0,pit:0,ph:rnd(0,6),s:rnd(.6,.8),off:[rnd(-.9,.9),rnd(-.2,.2),rnd(-.9,.9)],pace:rnd(.9,1.12),amp:.2,side:0,free:0})}
+   const l=new V(),m=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),sc=new V(),mesh=g.userData.mesh
+   return (a,t,dt)=>{// The group's own mark moves along the beat, waiting for the last fish, and now and then lingers.
+     let last=0;for(const f of F){f.al=along(f.p.x,f.p.z);last=Math.max(last,(goal.s-f.al)*goal.way)}
+     if((goal.left-=dt)<=0){goal.left=rnd(14,34);goal.stay=Math.random()<.45?rnd(5,12):0;goal.y+=(lvl-rnd(.35,.65)-goal.y)*.6}
+     const go=Math.max(0,Math.min(1,(3.4-last)/1.6));if((goal.stay-=dt)<=0)goal.s+=goal.way*.27*dt*go
+     // A hippo can fill the way: after a while they turn back.
+     goal.held=go<.35?goal.held+dt:Math.max(0,goal.held-dt);if(goal.held>9){goal.held=0;goal.way=-goal.way;goal.s=F.reduce((q,f)=>q+f.al/N,0)}
+     if(goal.s>len-.3)goal.way=-1;else if(goal.s<.3)goal.way=1
+     for(let i=0;i<N;i++){const f=F[i],p=f.p;const ahead=goal.s-f.al,w0=spot(f.al+Math.max(-1.6,Math.min(1.6,ahead))),far=Math.abs(ahead),out=far<2.4&&wet(w0[0]+f.off[0],w0[1]+f.off[2])?1:0,late=Math.max(0,Math.min(.22,(far-1.6)*.12));let x=w0[0]+f.off[0]*out-p.x,z=w0[1]+f.off[2]*out-p.z,q=Math.hypot(x,z)||1,flee=0,rise=0
+       x/=q;z/=q
+       for(const o of F){if(o===f)continue;const ex=p.x-o.p.x,ez=p.z-o.p.z,ey=(p.y-o.p.y)*1.6,e=Math.hypot(ex,ey,ez);if(e<.8&&e>.001){const k=(.8-e)*5;x+=ex/e*k;z+=ez/e*k;rise+=(p.y>=o.p.y?1:-1)*(.8-e)*.5}}
+       // Give the hippos a wide berth: pick the roomier side and keep to it until past.
+       let block=null;for(const o of herd.list){const ex=p.x-o.position.x,ez=p.z-o.position.z,sn=Math.sin(o.rotation.y),cs=Math.cos(o.rotation.y),al=Math.max(-1.5,Math.min(2.1,ex*sn+ez*cs)),bx=ex-sn*al,bz=ez-cs*al,e=Math.hypot(bx,bz)||.01;if(e<1.9&&(!block||e<block.e))block={o,e,nx:bx/e,nz:bz/e}}
+       if(block){const {o,e,nx,nz}=block,to=x*nx+z*nz;if(f.by!==o){f.by=o;const room=c=>{let r=0;for(let k=.5;k<3;k+=.5)if(wet(p.x+c*nz*k,p.z-c*nx*k))r++;return r},m=room(1)-room(-1);f.hand=m?Math.sign(m):(x*nz-z*nx<0?-1:1)}
+         if(to<0){x-=nx*to;z-=nz*to;x+=nz*f.hand*-to;z-=nx*f.hand*-to}
+         if(e<1.4){const k=(1.4-e)*4;x+=nx*k;z+=nz*k;flee=1.4-e}}else f.by=null
+       // Feel ahead for the glass and the banks, and turn toward the open side.
+       const feel=c=>{const h=f.yaw+c;for(let k=.3;k<=1.2;k+=.3)if(!wet(p.x+k*Math.sin(h),p.z+k*Math.cos(h)))return k;return 1.5},A=feel(0),L_=feel(.7),R_=feel(-.7)
+       let off=wrapA(Math.atan2(x,z)-f.yaw);if(A>=1.5){if(f.side){f.side=0;f.free=.6+Math.random()*1.2}if((f.free-=dt)>0)off=0}else{if(!f.side)f.side=L_===R_?(off<0?-1:1):L_>R_?1:-1;off=f.side*(1.8-A)}
+       const w=Math.max(-1.5,Math.min(1.5,off*1.5));f.w+=Math.max(-3.2*dt,Math.min(3.2*dt,w-f.w));f.yaw+=f.w*dt
+       const glide=.5+.5*Math.sin(t*.37+i*2.1),v=(.2+.16*glide)*f.pace+late+Math.min(.45,flee*.7)-(A<.7?.14:0);f.v+=(v-f.v)*Math.min(1,dt*1.8)
+       const X=p.x+Math.sin(f.yaw)*f.v*dt,Z=p.z+Math.cos(f.yaw)*f.v*dt;if(wet(X,Z)){p.x=X;p.z=Z}else f.v*=1-Math.min(1,dt*6)
+       const lo=Math.max(H(p.x,p.z),lvl-2.25)+.22,hi=lvl-.2,Y=Math.max(lo,Math.min(hi,goal.y+f.off[1]+Math.max(-.3,Math.min(.3,rise))+.12*Math.sin(t*.21+i)));f.vy+=(Math.max(-.14,Math.min(.14,(Y-p.y)*.6))-f.vy)*Math.min(1,dt*1.5);p.y=Math.max(lo,Math.min(hi,p.y+f.vy*dt))
+       f.pit+=(-Math.atan2(f.vy,f.v+.12)*.7-f.pit)*Math.min(1,dt*3);f.amp+=((.1+.42*f.v+.07*Math.abs(f.w))-f.amp)*Math.min(1,dt*2);f.ph+=dt*(3.2+11*f.v)
+       swim.setXYZ(i,f.ph,f.amp,-.15*f.w);E.set(f.pit,f.yaw,-.12*f.w);Q.setFromEuler(E);sc.setScalar(f.s);l.set(p.x-cx,p.y-lvl,p.z-cz);mesh.setMatrixAt(i,m.compose(l,Q,sc))}
+     mesh.instanceMatrix.needsUpdate=true;swim.needsUpdate=true}})
+}
 AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
  const lure={on:false},herd={list:[],names:[]}
  for(const [x,z,a,s,n] of [[-101.65,400.4,-.96,1,'Funani'],[-97,405,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);herd.names.push(n);if(n==='Funani')herd.watch=A.g}
- if(herd.list.length)cichlids(poly,lvl,herd)
+ if(herd.list.length){cichlids(poly,lvl,herd);tigerfish(poly,lvl,herd)}
  keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2})}])
 
 // Gorilla Tropics: a western lowland gorilla troop that moves like real gorillas. They knuckle-walk on their long arms,

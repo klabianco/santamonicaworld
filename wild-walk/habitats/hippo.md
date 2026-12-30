@@ -46,4 +46,21 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
   - `tests/zoo-hippos.cjs` follows them for three simulated minutes: always in the water, not inside the hippos, no jumps.
 - Verified: cichlids live in the pool, are brightly coloured, swim round the hippos and clean them with their mouths.
 - Estimates: how many, the exact colours and sizes (no species is named), how long they peck, the shoal by the glass.
-- Not shown: the tigerfish that H1 says share the pool, and the fish grazing on droppings.
+- Not shown: the fish grazing on droppings. The tigerfish came in the next change.
+
+### 2026-12-30: tigerfish behind the glass
+- Source: H1, 2026-07-01: the hippos "share it with both tigerfish and cichlids". The fish's look follows photos of African tigerfish (Hydrocynus vittatus) on Wikimedia Commons, one taken at an aquarium in Gifu, Japan (2022-10-29) and one in Ndweshi (2018-06-30). They are other fish, not the Zoo's.
+- Before: only cichlids.
+- Change (`tigerfish`, `tigerfishShape`):
+  - Seven silver fish, 60-80 cm long, with dark pinstripes, orange-red fins, a deeply forked tail and small pointed teeth.
+  - They cruise the length of the glass as a loose group, turn, and come back. If a hippo fills the way they turn back early. They keep clear of the hippos and hurry when one comes close. One left behind catches up.
+  - A wave runs down each body to the tail, and the body curves into a turn.
+  - All seven are one draw call. They cost about 0.45 ms a frame.
+- Check:
+  - Best from Hippo Trail near (-105.5, 410.9), looking into the pool; they pass every few minutes, about 5 m away.
+  - An earth bank just inside the glass hides anything low and close there. A first version swam too low and could not be seen, so they now keep high in the water.
+  - About 60 fps before and after, no page errors, in the standalone preview.
+  - `tests/zoo-hippos.cjs` follows them for ten simulated minutes on eight random sequences: in the water, up and down the glass, smooth, together, clear of hippos and each other.
+- Verified: tigerfish live in the hippo pool.
+- Estimates: which tigerfish species, how many, their size, keeping together, their route, depth and speed.
+- Known faults: a fish can briefly brush a hippo or another fish.

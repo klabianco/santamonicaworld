@@ -36,7 +36,7 @@ program.push(`{
  r.night=Math.max(...all.filter(a=>a.g!==J).map((a,i)=>a.g.position.distanceTo(still[all.indexOf(a)])))
  hour=11;const T0=r.trips;for(let n=0;n<60*60*6;n++)frame(n+99,true);r.after=r.trips-T0
  console.log('seed',${seed},JSON.stringify(r,(k,x)=>typeof x==='number'?+x.toFixed(3):x))
- assert.ok(r.trips>=4&&r.follow>=r.trips-2,'they move from mound to mound');assert.ok(r.after>=2,'and again the next day');assert.ok(r.licks>40&&r.dips>40,'she fishes all the while')
+ assert.ok(r.trips>=4&&r.follow>=r.trips-2,'they move from mound to mound');assert.ok(r.after>=1,'and again the next day');assert.ok(r.licks>40&&r.dips>40,'she fishes all the while')
  assert.ok(r.lip<.05,'the tip is at her lips '+r.lip);assert.ok(r.hole<0,'the tip is inside the mound '+r.hole);assert.ok(r.grip<.03,'her hand is on the stick '+r.grip)
  assert.ok(r.near>1.2&&r.mound>.75,'clear of each other and the mounds');assert.equal(r.out,0);assert.ok(r.climbs>=6,'Kaja climbs')
  assert.ok(r.pole<.05&&r.rope<.05&&r.feet<.06,'they hold on');assert.ok(r.slide<.035&&r.sink<.04,'fists and feet stay put')

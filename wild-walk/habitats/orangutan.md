@@ -11,6 +11,7 @@ New on 2026-12-30. The game had bare forest here.
 | O4 | Esri World Imagery: a grass slope about 40 m by 20 m north of Orangutan Trail, three clusters of radiating poles, pale rocks along the front, a walled ditch round the back | undated, viewed 2026-12-30 | https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9 |
 | O5 | OpenStreetMap way 1481578620, "Orangutan Trail" | viewed 2026-12-30 | https://www.openstreetmap.org/way/1481578620 |
 | O6 | San Diego Zoo, "Orangutan": arms "reaching nearly to its ankles when standing"; Sumatran hair is "longer and lighter-colored"; both sexes usually grow beards | undated | https://animals.sandiegozoo.org/animals/orangutan |
+| O7 | SDZWA "Red Apes of the Rainforest": the habitat has "climbing structures that are joined by ropes and cargo nets, and vertical \"sway poles\" that gently bend like tree branches"; Karen "may be small, but she has a big personality. You might spot her rolling on the ground or twirling around the sway poles." No picture of the poles or of her doing it. | 2021-02-01 | https://sandiegozoowildlifealliance.org/story-hub/zoonooz/red-apes-of-the-rainforest |
 
 ## What you see
 - **Karen** pushes a stick into a hole, works it about, draws it out and licks it. After a minute or two she carries it in her lips to the other mound.
@@ -18,6 +19,7 @@ New on 2026-12-30. The game had bare forest here.
 - **Indah** sits on the rope, a pole in each hand. **Kaja** hangs beside her by one hand, then climbs the rope and comes back.
 - **Aisha** sits in the grass and now and then picks a blade to chew.
 - **Labu and Aisha** share the hammock three or four times in half an hour. He walks over, grips the edge, swings up and lies back. She comes a little later by herself and lies down beside him for a minute or two, then leaves first. Karen keeps fishing until he is back.
+- **Karen** lays her stick down every few minutes, walks to the nearest sway pole, takes hold and twirls round it two or three times with her feet up. The pole bends toward her and rocks after she lets go.
 - After dark they stay put and Karen stops fishing.
 - Best view: Orangutan Trail near (34, 244), looking north. The nearer mound and the hammock are about 7 m from the path.
 
@@ -45,3 +47,12 @@ The five animals and their names, the stick and mound, Labu following Karen, the
 - Check: `tests/zoo-orang-hammock.cjs`, half an hour each with six random sequences: hips and feet stay on the canvas, they don't overlap, she always leaves first, nothing jumps, and it is empty after dark. 60 fps before and after, no page errors.
 - Verified: that they share a hammock now and then, that he lets her come to him, and how the hammock looks.
 - Estimates: where it stands, that it is this hammock, how often and how long, how they climb in, how they lie, and that she leaves first.
+
+### 2026-12-30: Karen twirls round a sway pole
+- Source: O7.
+- Before: the yard had only leaning poles. Karen fished with her stick and changed mounds.
+- Change (`SWAY_POLES`, `swayPole`, `spinAt` and Karen's `twirl` in life.js): three upright poles near the glass. She lays the stick beside the mound, takes hold of the first pole with both fists, kicks off, glides round and slows to a stop, then does it again. She goes back to her stick afterwards.
+- Best view: Orangutan Trail near (37, 244), about 5 m from the pole.
+- Check: `tests/zoo-orang-twirl.cjs`, six random sequences: four or five visits in 16 minutes and none after dark; fists within 2 cm of the pole while it bends; feet at least 14 cm up while she turns; nothing jumps. 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: that the yard has vertical sway poles that bend, and that guests might see Karen twirl round them.
+- Estimates: how the poles look (drawn like the green ones in O2), how many, where they stand and how far they bend; how she holds on, that her feet leave the ground, how fast and how many turns, how often, and that she puts the stick down first. O7 is from 2021.

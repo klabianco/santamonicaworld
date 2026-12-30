@@ -13870,7 +13870,32 @@ function orangHammock(){
  A.step=dt=>{A.load+=(A.want-A.load)*Math.min(1,dt*2.5);A.speed+=(-7.5*A.swing-.55*A.speed)*dt;A.swing+=A.speed*dt;draw()}
  return A
 }
+// The sway poles: upright poles that "gently bend like tree branches". Karen twirls round the first one. A push at a height
+// bends the pole most at its top, and it rocks for a few seconds when she lets go. Sources and guesses: habitats/orangutan.md.
+const SWAY_POLES=[[36.9,239.3,5.4],[38.95,239.7,4.7],[40.5,240.7,5.8]],SWAY_GRIP=1.12
+function swayPole([x,z,tall]){
+ const base=H(x,z),rows=[],pos=[],nor=[],col=[],idx=[],N=9,geo=new T.BufferGeometry(),A={x,z,base,dx:0,dz:0,vx:0,vz:0,px:0,pz:0},tint=new T.Color()
+ // How far the pole moves at a height, for one unit at the grip.
+ const w=y=>{const a=SWAY_GRIP;return y<=0?0:y<a?y*y*(3*a-y)/(2*a**3):a*a*(3*y-a)/(2*a**3)}
+ for(let y=-.3;y<tall;y+=.19){rows.push([y,0]);const n=Math.round((y+.3)/.19);if(n%5===3)for(const [e,c] of [[.05,0],[.051,1],[.072,1],[.073,0]])rows.push([y+e,c])}rows.push([tall,0],[tall+.012,2])
+ for(const [y,c] of rows)for(let j=0;j<=N;j++){const a=j/N*2*Math.PI,r=c===2?.004:(.043-.0022*y)*(c===1?1.1:1);pos.push(Math.sin(a)*r,y,Math.cos(a)*r);nor.push(Math.sin(a),c===2?1:0,Math.cos(a));tint.set(c===1?'#c9cda8':'#46803a');col.push(tint.r,tint.g,tint.b)}
+ for(let i=0;i<rows.length-1;i++)for(let j=0;j<N;j++){const q=i*(N+1)+j;idx.push(q,q+1,q+N+1,q+1,q+N+2,q+N+1)}
+ const P=new T.Float32BufferAttribute(pos,3);geo.setAttribute('position',P);geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setAttribute('uv',new T.Float32BufferAttribute(new Array(rows.length*(N+1)*2).fill(0),2));geo.setIndex(idx)
+ const m=A.mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:'#fff',vertexColors:true}));m.position.set(x,base,z);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);tileProp(m)
+ A.at=y=>[x+A.dx*w(y),base+y,z+A.dz*w(y)]
+ // tx, tz: where the grip is being pulled to. It follows like a springy pole.
+ A.step=(tx,tz,dt)=>{const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n
+   for(let i=0;i<n;i++){A.vx+=(34*(tx-A.dx)-1.7*A.vx)*h;A.vz+=(34*(tz-A.dz)-1.7*A.vz)*h;A.dx+=A.vx*h;A.dz+=A.vz*h}
+   if(Math.hypot(A.dx-A.px,A.dz-A.pz)<2e-4)return
+   A.px=A.dx;A.pz=A.dz;for(let i=0;i<P.count;i++){const y=pos[i*3+1],k=w(y);P.array[i*3]=pos[i*3]+A.dx*k;P.array[i*3+2]=pos[i*3+2]+A.dz*k}
+   P.needsUpdate=true}
+ return A
+}
+// One turn: a quick start from the kick, then a long slowing glide.
+const SPIN_EASE=(()=>{const q=[0];for(let i=0;i<120;i++){const u=(i+.5)/120,a=Math.min(1,u/.24);q.push(q[i]+a*a*(3-2*a)*(1-u)**1.15)}return q.map(v=>v/q[120])})()
+function spinAt(u){u=Math.max(0,Math.min(1,u))*120;const i=Math.min(119,Math.floor(u));return SPIN_EASE[i]+(SPIN_EASE[i+1]-SPIN_EASE[i])*(u-i)}
 function orangGroup(){
+ const sway=SWAY_POLES.map(swayPole)[0]
  const duo={m:0},side=[1,-1],from=ORANG_MOUNDS,seat=(m,k)=>[from[m][0]+side[k]*(k?.92:.82),from[m][1]+.12],face=(m,k)=>{const q=seat(m,k);return Math.atan2(from[m][0]-q[0],from[m][1]-q[1])}
  const trip=(m,k)=>{const n=1-m,mid=k?[[32.9,235.5],[34.3,234.7],[37.2,235]]:[[36.6,234.5],[39.8,234.4],[41.4,235.3]];return {pts:[...(m?mid.reverse():mid),seat(n,k)],i:0,yaw:face(n,k)}}
  const local=(g,x,y,z)=>{const p=g.position,s=g.scale.x,a=g.rotation.y,dx=(x-p.x)/s,dz=(z-p.z)/s;return [dx*Math.cos(a)-dz*Math.sin(a),(y-p.y)/s,dx*Math.sin(a)+dz*Math.cos(a)]}
@@ -13910,13 +13935,41 @@ function orangGroup(){
    return Z}
  // Karen and her stick. One round: into the hole, work it about, draw it out, lick it clean.
  actor(()=>{const [x,z]=seat(0,0),g=orangutanActor(x,z,face(0,0),1,'female');g.userData.name='Karen';g.userData.stick=limb(g,0,0,0,q=>{let a=[0,0,0];for(const b of [[.012,.14,0],[.018,.3,.006],[.008,.44,.004],[-.012,.56,-.006]]){L(q,'#7d5b36',a,b,.0058-.0016*b[1]);a=b}});return g},g=>{
-   const u=g.userData,up=new V(0,1,0),dir=new V(),mouth=new V();let t0=0,leave=55+Math.random()*50,W=null,S={k:1,from:null},hole=0,carry=0,gaze=0,hx=.03,hy=.52
+   const u=g.userData,up=new V(0,1,0),dir=new V(),mouth=new V(),laid=new V(),laidQ=g.quaternion.clone()
+   // Y: her turn at the sway pole. lay: how far the stick is put down beside the mound.
+   const Y=u.twirl={stage:null,k:0,due:18+Math.random()*16,turns:0,lay:0,count:0}
+   const spotAt=(a,r)=>[sway.x+Math.sin(a)*r,sway.z+Math.cos(a)*r],start=()=>duo.m?2.6:-2.6,face0=a=>a+Math.PI/2+.75
+   // Upright with both fists round the pole. air: feet off the ground and tucked up.
+   const hold=(air,t)=>{const pt=y=>{const q=sway.at(y);return local(g,...q)},p={y:.465-.05*air,rx:-.05-.13*air,rz:.05*air,ry:0,at:[pt(1.0),pt(1.24),0,0],to:[[-1,-.7,-.2],[1,-.6,-.4],[-.6,.35,.9],[.6,.35,.9]],soft:.08}
+     for(const e of [-1,1]){const foot=[e*.13,0,.05],a=g.rotation.y,c=Math.cos(a),n=Math.sin(a);foot[1]=H(g.position.x+foot[0]*c+foot[2]*n,g.position.z+foot[2]*c-foot[0]*n)-g.position.y+.03;p.at[e>0?3:2]=lerp(foot,[e*.12,.17+.02*Math.sin(t*5+e),e>0?.13:.03],air)}
+     return p}
+   const twirl=(t,dt)=>{let tx=0,tz=0,grip=0,air=0
+     if(Y.stage==='go'||Y.stage==='back'){if(move(g,Y.W,null,dt)){if(Y.stage==='back'){Y.stage='settle';S={k:0,from:u.pose};sway.step(0,0,dt);return false}Y.stage='rise';Y.k=0;Y.from=u.pose;const dx=g.position.x-sway.x,dz=g.position.z-sway.z;Y.a=Math.atan2(dx,dz);Y.r=Math.hypot(dx,dz);Y.f=g.rotation.y-Y.a}}
+     else if(Y.stage==='rise'){Y.k=Math.min(1,Y.k+dt/1.9);grip=apeEase((Y.k-.6)/.4);const e=hold(0,t),p=apeMix(Y.from,e,apeEase(Y.k))
+       // One foot steps in under her, then the other.
+       for(const i of [2,3]){const q=apeEase((Y.k-(i===2?.04:.42))/.4);p.at[i]=lerp(Y.from.at[i],e.at[i],q);p.at[i][1]+=.07*Math.sin(Math.PI*q)}
+       p.soft=.08*apeEase(Y.k*4);       apePose(g,p);if(Y.k===1){Y.stage='spin';Y.k=-.05}}
+     else{Y.k=Math.min(1,Y.k+dt/6.2);air=apeEase(Y.k/.12)*(1-apeEase((Y.k-.88)/.12));grip=1;const a=Y.a+2*Math.PI*spinAt((Y.k-.03)/.9),[x,z]=spotAt(a,Y.r+(.59-Y.r)*air);g.position.set(x,H(x,z),z);g.rotation.y=wrapA(a+Y.f);Y.air=air
+       if(Y.k===1){Y.k=-.09;Y.count++;if(--Y.turns<=0){const [q,r]=duo.m?[[38.4,238.3],[40.7,237.9]]:[[35.7,238.1],[35.2,237.6]];Y.stage='back';Y.air=0;Y.W={pts:[q,r,seat(duo.m,0)],i:0,yaw:face(duo.m,0),from:u.pose}}}
+       if(Y.stage==='spin')apePose(g,hold(air,t))}
+     if(grip){const d=Math.hypot(g.position.x-sway.x,g.position.z-sway.z)||1,f=grip*(.022+.055*air)/d;tx=(g.position.x-sway.x)*f;tz=(g.position.z-sway.z)*f}
+     sway.step(tx,tz,dt)
+     const play=Y.stage==='spin'?1:0;look(u,play?-.05-.12*air:-.62*(Y.stage==='rise'?1-Y.k:Y.W?Math.min(1,Y.W.k||0):0),play*(.25+.2*Math.sin(t*1.3)),Math.min(1,dt*3));u.jaw.rotation.x+=((play?.2:.02)-u.jaw.rotation.x)*Math.min(1,dt*4)
+     return true}
+   let t0=0,leave=55+Math.random()*50,W=null,S={k:1,from:null},hole=0,carry=0,gaze=0,hx=.03,hy=.52
    const HOLES=[[.03,.52],[-.05,.41],[.06,.62]]
    return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight()
+     if(Y.stage==='go'||Y.stage==='rise'||Y.stage==='spin'||Y.stage==='back'){u.eat=u.inn=0;if(twirl(t,dt)){
+       // The stick waits on the ground.
+       g.updateMatrix();u.stick.quaternion.copy(g.quaternion).invert().multiply(laidQ);u.stick.position.set(...local(g,laid.x,laid.y,laid.z));return}}
+     else sway.step(0,0,dt)
+     if(Y.stage==='lay'){Y.lay=Math.min(1,Y.lay+dt/1.7);if(Y.lay===1){Y.stage='go';g.updateMatrixWorld(true);u.stick.getWorldQuaternion(laidQ);u.stick.getWorldPosition(laid);Y.G=g.localToWorld(new V(...u.grip));Y.T=g.localToWorld(new V(...u.tip));const a=start(),p=spotAt(a,.5);Y.W={pts:duo.m?[[40.7,237.9],[38.4,238.3],p]:[[35.2,237.6],[35.7,238.1],p],i:0,yaw:wrapA(face0(a)),from:u.pose};return}}
+     else if(Y.stage==='settle'&&S.k>=1){Y.lay=Math.max(0,Y.lay-dt/1.7);if(!Y.lay){Y.stage=null;duo.twirl=false;Y.due=70+Math.random()*80}}
      if(W){carry=Math.min(1,carry+dt/.9);u.eat=u.inn=0;if(move(g,W,null,dt)){W=null;S={k:0,from:u.pose};t0=-1.4;leave=70+Math.random()*60;duo.m=1-duo.m;duo.labu=false}}
      else{leave-=dt;const P=11
-       if((!night||t0)&&!(u.doze>0&&!t0)){t0+=dt;if(t0>=P){t0=0;hole=Math.floor(Math.random()*3)}}
-       if(leave<0&&!night&&t0>10.2&&duo.labu)W={...trip(duo.m,0),from:u.pose}
+       if((!night||t0)&&!(u.doze>0&&!t0)&&!Y.stage){t0+=dt;if(t0>=P){t0=0;hole=Math.floor(Math.random()*3)}}
+       Y.due-=dt;if(Y.due<0&&!Y.stage&&!night&&t0>10.2&&duo.labu&&!duo.he.stage&&S.k>=1&&leave>5){Y.stage='lay';Y.lay=0;Y.turns=2+Math.floor(Math.random()*2);duo.twirl=true}
+       if(leave<0&&!night&&t0>10.2&&duo.labu&&!Y.stage)W={...trip(duo.m,0),from:u.pose}
        carry=Math.max(0,carry-dt/.9)
        const f=t0,k=(x,y)=>apeEase((f-x)/(y-x)),M=from[duo.m],q=local(g,M[0],H(M[0],M[1]),M[1]),m=q[2],e=Math.min(1,dt*3.5);hx+=(HOLES[hole][0]-hx)*e;hy+=(HOLES[hole][1]-hy)*e
        const r=orangMound(hy),out=[hx,q[1]+hy,m-Math.sqrt(Math.max(.01,r*r-hx*hx))],grip0=[.27,out[1]+.05,out[2]-.27]
@@ -13925,6 +13978,7 @@ function orangGroup(){
        u.head.updateMatrix();mouth.set(0,.006,.165).applyMatrix4(u.head.matrix).applyQuaternion(u.body.quaternion).add(u.body.position)
        const tipIn=[out[0],out[1],out[2]-.05+.12*inn+stir],tipEat=[mouth.x+pull,mouth.y,mouth.z],gripEat=[mouth.x+.3+pull,mouth.y-.02,mouth.z+.16]
        const grip=lerp([grip0[0],grip0[1],grip0[2]-.05+.1*inn+stir],gripEat,eat),tip=lerp(tipIn,tipEat,eat);u.eat=eat;u.inn=inn
+       if(Y.lay>0){const L0=apeEase(Y.lay),gy=(x,z)=>{const a=g.rotation.y;return H(g.position.x+x*Math.cos(a)+z*Math.sin(a),g.position.z+z*Math.cos(a)-x*Math.sin(a))-g.position.y},hop=.1*Math.sin(Math.PI*L0),G=[.43,gy(.43,.2)+.03,.2],T1=[.31,gy(.31,.5)+.02,.5];if(Y.stage==='settle'){const {G:a,T:b}=Y;G.splice(0,3,...local(g,a.x,a.y,a.z));T1.splice(0,3,...local(g,b.x,b.y,b.z))}G[1]+=hop;T1[1]+=hop;for(let i=0;i<3;i++){grip[i]+=(G[i]-grip[i])*L0;tip[i]+=(T1[i]-tip[i])*L0}}
        let P0=apeSit(.02+.1*inn);P0.at[0]=[-.13,.66,m-.17];P0.to[0]=[-1,-.3,-.2];P0.at[1]=grip;P0.to[1]=[1,-.55,-.35];if(night)P0=apeMix(P0,apeSit(.2),u.doze=Math.min(1,(u.doze||0)+dt/3));else if(u.doze>0)P0=apeMix(P0,apeSit(.2),u.doze=Math.max(0,u.doze-dt/3))
        apePose(g,S.k<1?settle(g,S,P0,dt):P0)
        gaze+=((night?0:1)-gaze)*Math.min(1,dt);u.jaw.rotation.x+=((eat>.75?.42+.12*Math.sin(t*4.8):.02)-u.jaw.rotation.x)*Math.min(1,dt*6);look(u,(eat>.3?-.1:.3)+(night?.3:0),eat>.3?.08:.05,Math.min(1,dt*3))
@@ -13932,7 +13986,7 @@ function orangGroup(){
      // The stick runs from her fist to its tip. On the move she holds it crosswise in her lips.
      u.head.updateMatrix();mouth.set(0,-.004,.168).applyMatrix4(u.head.matrix).applyQuaternion(u.body.quaternion).add(u.body.position)
      if(W)u.jaw.rotation.x+=(.05-u.jaw.rotation.x)*Math.min(1,dt*6)
-     const T1=u.tip,G1=u.grip,c=apeEase(Math.max(carry,S.k<1?1-S.k:0,u.doze||0));dir.set(T1[0]-G1[0],T1[1]-G1[1],T1[2]-G1[2]).normalize().lerp(mouth.clone().set(-1,.04,.1),c).normalize()
+     const T1=u.tip,G1=u.grip,c=apeEase(Math.max(carry,S.k<1?1-S.k:0,u.doze||0))*(1-apeEase(Y.lay));dir.set(T1[0]-G1[0],T1[1]-G1[1],T1[2]-G1[2]).normalize().lerp(mouth.clone().set(-1,.04,.1),c).normalize()
      u.stick.quaternion.setFromUnitVectors(up,dir);u.stick.position.set(T1[0],T1[1],T1[2]).addScaledVector(dir,-.56*(1-c)-.28*c).lerp(mouth.addScaledVector(dir,-.28),c)
    }})
  // Labu, the big young male: he leans on the mound and watches, and goes where she goes.
@@ -13945,7 +13999,7 @@ function orangGroup(){
      ham.step(dt)
      if(lounge.stage){const she=duo.she;if(lounge.run(t,dt,!!she.stage||!night&&she.done!==1&&lounge.rest<60))return;S={k:0,from:u.pose};mix=1;due=200+Math.random()*160;duo.labu=true;return}
      if(W){if(move(g,W,null,dt)){W=null;m=1-m;S={k:0,from:u.pose}}return}
-     if((due-=dt)<0&&!night&&duo.labu&&duo.m===m&&S.k>=1){duo.labu=false;duo.she.done=0;lounge.rest=0;lounge.start();return}
+     if((due-=dt)<0&&!night&&duo.labu&&duo.m===m&&S.k>=1&&!duo.twirl){duo.labu=false;duo.she.done=0;lounge.rest=0;lounge.start();return}
      if(duo.m!==m&&!duo.labu){wait+=dt;if(wait>4){wait=0;W={...trip(m,1),from:u.pose};return}}
      else if(S.k>=1&&duo.m===m)duo.labu=true
      if((next-=dt)<=0&&S.k>=1){next=8+Math.random()*14;was=u.pose;mix=0;mode=night?0:Math.floor(Math.random()*3)}

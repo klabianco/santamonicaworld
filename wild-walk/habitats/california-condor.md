@@ -7,6 +7,9 @@ Behaviour notes for the two California condors (`kind 'cal'`, `perchFlier` in `w
 |---|---|---|---|
 | C1 | San Diego Zoo Wildlife Alliance Library fact sheet "California Condor", Behavior & Ecology. Gathering the Sun: "During the morning hours, California Condors are often observed with their wings open, oriented towards the sun. This is thought to help dry their feathers and warm their bodies after cool nights." Activity Cycle: "Before flying ... Preen; Extend wings in the morning sun; Dry feathers"; "Begin foraging by mid-morning". | Last Updated 2026-05-01 | https://ielc.libguides.com/sdzg/factsheets/californiacondor/behavior |
 | C2 | C1's page, Social Interactions: "Adult breeding pair members engage in mutual preening (Finkelstein et al. 2015a)"; "Intertwine necks, rub heads, nipping"; "Condors commonly interact at close range (often without aggression)". | Last Updated 2026-05-01, read 2026-12-29 | as C1 |
+| C3 | San Diego Zoo page: condors eat "with two or more birds often grasping the same piece of meat, rocking back and forth and using each other's weight to rip it apart"; "After eating, they clean their head and neck by rubbing them on grass, rocks, or branches." | undated, read 2026-12-30 | https://animals.sandiegozoo.org/animals/california-condor |
+| C4 | C1's page, Self-cleaning: "Rub head/neck on surfaces after feeding". | Last Updated 2026-05-01, read 2026-12-30 | as C1 |
+| C5 | "Wide-Winged Wonders": a San Diego Zoo condor keeper "laid out some tasty rat treats for the condors to simulate real rodent carcasses in the wild". | 2019-03-15, read 2026-12-30 | https://sandiegozoowildlifealliance.org/story-hub/2019/03/15/wide-winged-wonders |
 
 ## Changelog
 ### 2026-12-17: wings open to the morning sun
@@ -37,3 +40,12 @@ Behaviour notes for the two California condors (`kind 'cal'`, `perchFlier` in `w
   - 60 fps before and after, no page errors. `tests/zoo-birds.cjs` checks that the bill reaches the neck, that they keep apart, and that nothing jumps.
 - Estimates: that these two are a pair, how often, how long, the order, the neck's length and colour.
 - Not shown: nipping. In the morning they mostly sun themselves instead, so they meet less.
+
+### 2026-12-30: two condors pull a piece of meat apart
+- Source: C3, C4, C5. About condors in general, except C5, which shows keepers here lay food out for them.
+- Before: they never ate.
+- Change (`condorMeal`): a piece of meat lies on the side of the low rock that faces the path. The pair meet there, both grip it, lift it and rock back and forth for 7 s until it tears. Each throws its head back and swallows its half. Then both bow down and rub their heads on the rock for 6 s. 24 s in all.
+- Meals take turns with the preening visits. New meat turns up at least 5 minutes later, and only while the visitor is looking away or more than 45 m off.
+- Where to stand: the path at about (-54.2, -175.8), 11.7 m away and clear of the aviary posts. The nearest point (8.5 m) has a post in front of one bird.
+- Check: `tests/zoo-condor-meal.cjs`, six seeds, 50 minutes each, run at 13:00 with the real aviary set-up.
+- Estimates: the place, size and look of the meat, that it is served on the rock, how often, all timings, that both get half. The zoo's own condors are fed whole small animals (C5); a plain piece of meat stands in for that.

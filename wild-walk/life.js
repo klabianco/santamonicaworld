@@ -3967,8 +3967,8 @@ function condorMorning(){const sp=habitatClock().sun
 // The two California condors meet on the low rock: one flies in beside the other, they preen each other's necks by
 // turns and rub heads with necks crossed, then one leaves. Sources and guesses are in habitats/california-condor.md.
 const CONDOR_MEET=27
-function condorNeck(g,q,dt){
- const u=g.userData,h=u.head,c=u.nk||(u.nk=[0,0,0,0,0,0]),e=Math.min(1,dt*3.2);let far=0
+function condorNeck(g,q,dt,rate=3.2){
+ const u=g.userData,h=u.head,c=u.nk||(u.nk=q?[0,0,0,h.rotation.x,h.rotation.y,h.rotation.z]:[0,0,0,0,0,0]),e=Math.min(1,dt*rate);let far=0
  for(let i=0;i<6;i++){c[i]+=((q?q[i]:0)-c[i])*e;far=Math.max(far,Math.abs(c[i]))}
  if(!q&&far<.004){h.position.set(0,.914,.089);h.rotation.z=0;u.neck.visible=false;u.nk=null;return}
  h.position.set(c[0],.914+c[1],.089+c[2]);h.rotation.set(c[3],c[4],c[5])
@@ -3982,6 +3982,39 @@ function condorPose(i,k,t){
  if(k>=10&&k<17.5){const w=Math.sin(t*1.7);return [.085,.05+.035*w*(i?1:-1),.2,.18+.12*w,-.25,.16*w]}
  return null
 }
+// A shared meal: both grip the same piece of meat and rock back and forth until it tears, each swallows its share, then
+// they wipe head and neck on the rock. New meat turns up only while the visitor is far off or looking away, as if a
+// keeper had been by. Sources and guesses are in habitats/california-condor.md.
+const CONDOR_MEAL=24
+function condorMeat(D){
+ const g=[0,1].map(()=>{const m=group(scene,0,0,0,D.yaw);limb(m,0,0,0,p=>{B(p,'#8a3a35',0,0,0,.075,.038,.05,round);B(p,'#9d4a41',.02,.014,.012,.045,.03,.034,round);B(p,'#d8c3a8',-.018,.022,-.016,.034,.016,.022,round)});return m})
+ return {g,on:true,wait:0}
+}
+function condorMeal(D,g,i,k,t){
+ const m=D.meat,C=D.table,Z=D.sit[i][1],f=(a,b)=>{const x=Math.max(0,Math.min(1,(k-a)/(b-a)));return x*x*(3-2*x)},n=g.scale.x,s=i?-1:1,L=D.half/n,hold=f(3.2,4.8)
+ const sway=.085*hold*Math.sin((k-3.2)*4.6)+.02*hold*Math.sin((k-3.2)*11),wipe=Math.sin((k-14.8)*3.4)
+ // Bill tip height and reach from the feet, sideways, head pitch, body lean, head roll.
+ const rest=[.876,.359,0,0,0,0],mix=(a,b,w)=>a.map((v,j)=>v+(b[j]-v)*w),bill=(y,z,p)=>[y-.038*Math.cos(p)-.27*Math.sin(p),z-.038*Math.sin(p)+.27*Math.cos(p)]
+ const grip=(h,w,p,l)=>[(C[1]+h-Z)/n,L+(s*w-.1)/n,0,p,l,0]
+ let q=mix(rest,grip(.035,0,1.2,.42),f(.2,1.9))
+ q=mix(q,grip(.36,sway,.5,.14+s*sway*2.2),f(2.3,3.3))
+ q=mix(q,[.98,.3,0,-.55+.5*Math.sin((k-10.7)*5),-.1,0],f(10.7,11.1))
+ q=mix(q,[...bill((C[1]-Z)/n+.17,.35,.85),.19+.07*wipe,.85,.42,.75*Math.cos((k-14.8)*3.4)],f(14,15.2))
+ q=mix(q,rest,f(21.6,23.2))
+ const lean=q[4],p=q[3]-lean,c=Math.cos(lean),n1=Math.sin(lean),y=q[0]*c+q[1]*n1,z=-q[0]*n1+q[1]*c
+ g.rotation.x=lean
+ return [q[2],y+.038*Math.cos(p)+.27*Math.sin(p)-.914,z+.038*Math.sin(p)-.27*Math.cos(p)-.089,p,0,q[5]]
+}
+// Each half goes with the bill that holds it, and then down.
+function condorBite(D,g,i,k){
+ const m=D.meat,h=m.g[i],e=i?1:-1,C=D.table,v=m.v||(m.v=new V());if(k<2.1||!h.visible)return
+ g.updateMatrixWorld(true);g.userData.head.localToWorld(v.set(0,-.038,.27))
+ const w=Math.max(0,1-Math.max(0,k-10.7)/.3),a=Math.min(1,(k-2.1)/.25)
+ v.x-=D.axis[0]*e*.045*w;v.z-=D.axis[1]*e*.045*w
+ h.position.set(C[0]+D.axis[0]*e*.055+(v.x-C[0]-D.axis[0]*e*.055)*a,C[1]+.035+(v.y-C[1]-.035)*a,C[2]+D.axis[1]*e*.055+(v.z-C[2]-D.axis[1]*e*.055)*a)
+ h.scale.setScalar(1-.75*Math.max(0,Math.min(1,(k-12)/.9)));if(k>12.9)h.visible=false
+}
+function condorServe(D){const m=D.meat;m.on=true;m.g.forEach((h,i)=>{const e=i?1:-1;h.visible=true;h.scale.setScalar(1);h.position.set(D.table[0]+D.axis[0]*e*.055,D.table[1]+.035,D.table[2]+D.axis[1]*e*.055)})}
 function perchFlier(g,perches,busy,at,face,kind){
  const pair=busy.pair,me=pair&&{g,i:pair.birds.length,fly:null,at:()=>at};if(me)pair.birds.push(me)
  const [wl,wr]=g.userData.legs,head=g.userData.head,big=kind==='condor'||kind==='cal'
@@ -3996,26 +4029,29 @@ function perchFlier(g,perches,busy,at,face,kind){
      // The first bird keeps the time for both.
      const D=pair,o=D.birds[1-me.i];me.free=!fly&&sun<=0&&spread<.05
      if(me.i===0&&o){
-       if(D.on){const m=D.on;m.k+=dt;if(m.ph==='come'&&m.here===2){m.ph='meet';m.k=0}else if(m.ph==='meet'&&m.k>CONDOR_MEET){D.on=null;D.next=140+Math.random()*160;m.guest.go=true}else if(m.ph==='come'&&m.k>40){D.on=null;D.next=30;for(const b of D.birds){b.role=null;b.go=true}}}
-       else if((D.next-=dt)<=0){if(me.free&&o.free){const host=o.at()===D.rock?o:me.at()===D.rock?me:!busy.has(D.rock)?D.birds[Math.random()*2|0]:null;if(host){const guest=D.birds[1-host.i];D.on={k:0,ph:'come',here:0,host,guest};const w=guest.g.position,away=q=>Math.hypot(q[0]-w.x,q[2]-w.z);guest.role=away(D.seats[0])<away(D.seats[1])?0:1;host.role=1-guest.role}else D.next=10}else D.next=3}
+       if(D.table&&!D.meat){D.meat=condorMeat(D);condorServe(D)}
+       if(D.meat&&!D.meat.on&&(D.meat.wait-=dt)<=0){const c=lifeCam,T0=D.table;if(!c||Math.hypot(c.position.x-T0[0],c.position.z-T0[2])>45||(T0[0]-c.position.x)*c.matrixWorld.elements[8]+(T0[2]-c.position.z)*c.matrixWorld.elements[10]>0)condorServe(D)}
+       if(D.on){const m=D.on;m.k+=dt;if(m.ph==='come'&&m.here===2){m.ph='meet';m.k=0}else if(m.ph==='meet'&&m.k>(m.meal?CONDOR_MEAL:CONDOR_MEET)){if(m.meal){D.meat.on=false;D.meat.wait=320;for(const b of D.birds)b.g.userData.meal=0}D.on=null;D.next=140+Math.random()*160;m.guest.go=true}else if(m.ph==='come'&&m.k>40){D.on=null;D.next=30;for(const b of D.birds){b.role=null;b.go=true}}}
+       else if((D.next-=dt)<=0){if(me.free&&o.free){const host=o.at()===D.rock?o:me.at()===D.rock?me:!busy.has(D.rock)?D.birds[Math.random()*2|0]:null;if(host){const guest=D.birds[1-host.i];D.on={k:0,ph:'come',here:0,host,guest,meal:!!(D.meat&&D.meat.on)};const w=guest.g.position,away=q=>Math.hypot(q[0]-w.x,q[2]-w.z);guest.role=away(D.seats[0])<away(D.seats[1])?0:1;host.role=1-guest.role}else D.next=10}else D.next=3}
      }
      if(D.on&&me.role!=null&&!fly){
-       const m=D.on,seat=D.seats[me.role],dx=seat[0]-p.x,dz=seat[2]-p.z,d=Math.hypot(dx,dz)
+       const m=D.on,seats=m.meal?D.sit:D.seats,seat=seats[me.role],dx=seat[0]-p.x,dz=seat[2]-p.z,d=Math.hypot(dx,dz)
        if(d>1){ // The host lands first.
          if(me===m.host||m.landed){if(me===m.host)busy.add(D.rock);busy.delete(at);at=me===m.host?D.rock:-1;fly={from:[p.x,p.y,p.z],to:seat,len:Math.max(1,d)};u=0}
          else{wings(0);condorNeck(g,null,dt);return}
        }else{
          if(me===m.host&&d<.01)m.landed=true
-         if(d>.004){const v=Math.min(d,.3*dt);p.x+=dx/d*v;p.z+=dz/d*v}p.y=seat[1]+(d>.02?.03*Math.abs(Math.sin(t*7)):0)
-         const q=D.seats[1-me.role],off=wrapA(Math.atan2(q[0]-seat[0],q[2]-seat[2])-g.rotation.y);g.rotation.y+=Math.max(-1.1*dt,Math.min(1.1*dt,off));g.rotation.x*=.9;wings(0)
+         if(d>.004){const v=Math.min(d,.3*dt);p.x+=dx/d*v;p.z+=dz/d*v}p.y=(D.top?D.top(p.x,p.z):seat[1])+(d>.02?.03*Math.abs(Math.sin(t*7)):0)
+         const q=seats[1-me.role],off=wrapA(Math.atan2(q[0]-seat[0],q[2]-seat[2])-g.rotation.y);g.rotation.y+=Math.max(-1.1*dt,Math.min(1.1*dt,off));g.rotation.x*=.9;wings(m.meal&&m.ph==='meet'&&m.k>3&&m.k<11.5?.14:0)
          if(!me.set&&d<.01&&Math.abs(off)<.05&&spread<.1){me.set=true;m.here++}
+         if(m.meal){if(m.ph==='meet'){condorNeck(g,condorMeal(D,g,me.role,m.k,t),dt,18);wl.rotation.y=wr.rotation.y=0;condorBite(D,g,me.role,m.k);g.userData.meal=m.k}else condorNeck(g,null,dt);return}
          condorNeck(g,m.ph==='meet'?condorPose(me.role,m.k,t):null,dt);g.userData.meet=m.ph==='meet'?m.k:0
          return}}
      else if(!D.on&&me.role!=null&&!fly){ // The guest flies off. The host steps back to the middle.
        g.userData.meet=0;me.set=false
        if(g.userData.neck.visible||!me.go&&o.role!=null){condorNeck(g,null,dt);wings(0);return}
        if(me.go){const free=perches.map((q,i)=>i).filter(i=>!busy.has(i));if(!free.length)free.push(0);const to=free[Math.random()*free.length|0];me.go=false;me.role=null;busy.delete(at);busy.add(to);fly={from:[p.x,p.y,p.z],to:perches[to],len:Math.hypot(perches[to][0]-p.x,perches[to][2]-p.z)};at=to;u=0;rest=40+Math.random()*70}
-       else{const q=perches[D.rock],dx=q[0]-p.x,dz=q[2]-p.z,d=Math.hypot(dx,dz),v=Math.min(d,.25*dt);if(d>.004){p.x+=dx/d*v;p.z+=dz/d*v;p.y=q[1]+.03*Math.abs(Math.sin(t*7));wings(0);return}p.set(...q);me.role=null;rest=Math.max(rest,20)}
+       else{const q=perches[D.rock],dx=q[0]-p.x,dz=q[2]-p.z,d=Math.hypot(dx,dz),v=Math.min(d,.25*dt);if(d>.004){p.x+=dx/d*v;p.z+=dz/d*v;p.y=(D.top?D.top(p.x,p.z):q[1])+.03*Math.abs(Math.sin(t*7));wings(0);return}p.set(...q);me.role=null;rest=Math.max(rest,20)}
      }
    }
    if(!fly){

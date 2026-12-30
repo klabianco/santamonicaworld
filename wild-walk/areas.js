@@ -686,7 +686,10 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
    const busy=new Set([0])
    // The low rock nearer the path has room for two condors, seen in profile.
    if(kind==='cal'&&perches.length>2){const [px,py,pz]=perches[2],h=.36,s=[Math.cos(fa),-Math.sin(fa)]
-     busy.pair={rock:2,birds:[],next:30+Math.random()*50,seats:[-1,1].map(e=>[px+s[0]*e*h,py-.015,pz+s[1]*e*h])}}
+     busy.pair={rock:2,birds:[],next:30+Math.random()*50,seats:[-1,1].map(e=>[px+s[0]*e*h,py-.015,pz+s[1]*e*h])}
+     // They share meat on the side of the same rock that faces the path.
+     const D=busy.pair,cy=py-.78;D.top=(X,Z)=>cy+.78*Math.sqrt(Math.max(.1,1-((X-px)/1.56)**2-((Z-pz)/1.3)**2))
+     const tx=px+Math.sin(fa)*.55,tz=pz+Math.cos(fa)*.55;D.half=.52;D.axis=s;D.yaw=fa;D.table=[tx,D.top(tx,tz),tz];D.sit=[-1,1].map(e=>{const X=tx+s[0]*e*D.half,Z=tz+s[1]*e*D.half;return [X,D.top(X,Z),Z]})}
    actor(()=>raptor(...perches[0],fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
    if((kind==='sea'||kind==='cal')&&perches.length>2){busy.add(1);actor(()=>raptor(perches[1][0],perches[1][1],perches[1][2],1.2,kind),g=>perchFlier(g,perches,busy,1,fa,kind))}
  }

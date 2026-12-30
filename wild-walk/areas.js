@@ -1436,6 +1436,7 @@ function westAfricaAviary(){
    const [body,wing]=birds[i%4],kind=['golden','goaway','bishop','starling'][i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,fa=R()*6.3
    if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing,null,0,false,kind),g=>flitter(g,p,top-1,false,null,free));continue}
    perchedBird(x,y,z,fa,body,wing,null,0,kind)}
+ weaverTree(-34.3,-40.5)
 }
 AREA_HOOKS.push([-38,-36,westAfricaAviary])
 

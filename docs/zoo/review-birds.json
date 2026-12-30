@@ -826,5 +826,19 @@
     "tests": [
       "zoo-birds.cjs"
     ]
+  },
+  {
+    "habitat": "Africa Rocks · West Africa aviary pool",
+    "species": "Black-headed weaver",
+    "variants": [
+      "Black-headed weaver"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/woodland-wonders",
+    "date": "2017-05-08",
+    "notes": "The Zoo describes the males' hanging nests in this aviary and the upside-down wing-flapping display. The tree, the number of nests and the timings are estimates.",
+    "tests": [
+      "zoo-weaver.cjs"
+    ]
   }
 ]

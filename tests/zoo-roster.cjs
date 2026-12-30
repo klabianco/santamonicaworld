@@ -103,6 +103,7 @@ function roster(){
  b('White-breasted cormorant',()=>cormorantActor(0,0,0,0))
  r('Narrow-headed softshell turtle',()=>softshellActor(0,0,0,0))
  r('Painted terrapin',()=>terrapinActor(0,0,0,0))
+ b('Black-headed weaver',()=>weaverActor(0,0,0,0))
  r('Western fence lizard',()=>lizardModel())
  for(const [n,k] of [['Monarch','monarch'],['Painted lady','lady'],['Cabbage white','white']])r(n,()=>butterflyModel(k))
  if(typeof basecampTurtle==='function'){

@@ -2598,6 +2598,69 @@ function lagoonFooting(x,z){
 AREA_HOOKS.push([104,268,()=>flock(FLAMINGO_LAGOON,10,lagoonFooting,lagoonStarts)])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 
+// Black-headed weavers in Africa Rocks' Acacia Woodland aviary. The male weaves hanging nests from strips of leaf, then
+// hangs upside down below the entrance and beats his wings to win a female. Sources and guesses: habitats/weaver.md.
+function weaverActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,ye='#f0c419',bk='#1d1a18',br='#4a3b22'
+ B(g,ye,0,0,.002,.027,.027,.05,round);B(g,'#e0ae17',0,.012,-.018,.024,.018,.036,round);B(g,'#b9a22c',0,.004,-.052,.014,.011,.022,round)
+ for(const s of [-1,1]){B(g,bk,s*.013,.024,-.006,.006,.006,.026,round);B(g,'#a4932f',s*.005,-.001,-.078,.0065,.0025,.032,round);L(g,'#a5705a',[s*.011,-.02,.002],[s*.012,-.045,.004],.0022);for(const k of [-1,0,1])L(g,'#a5705a',[s*.012,-.045,.004],[s*.012+k*.005,-.047,.016],.0015)}
+ u.head=limb(g,0,.016,.034,h=>{B(h,bk,0,.007,.012,.0195,.019,.0225,round);B(h,'#8a4a1c',0,.011,-.004,.0185,.0165,.015,round);B(h,bk,0,-.009,.004,.015,.015,.014,round);L(h,'#0f0e0d',[0,.004,.029],[0,-.001,.052],.0078,cone)
+   for(const s of [-1,1]){B(h,'#c5281c',s*.0165,.0105,.019,.0042);B(h,'#0a0808',s*.0195,.0107,.0198,.0022)}})
+ u.strip=limb(u.head,0,-.001,.047,h=>{L(h,'#7fa03a',[-.055,-.012,0],[0,0,0],.0022);L(h,'#7fa03a',[0,0,0],[.06,-.016,-.004],.0022)});u.strip.visible=false
+ u.folded=limb(g,0,0,0,p=>{for(const s of [-1,1]){B(p,br,s*.025,.006,-.02,.007,.018,.042,round);for(let i=0;i<4;i++)L(p,ye,[s*.0315,.016-.007*i,-.004-.006*i],[s*.0295,.013-.007*i,-.048],.0012)}})
+ u.wings=[-1,1].map(s=>limb(g,s*.02,.014,.004,p=>{B(p,br,s*.055,.002,-.01,.052,.004,.03,round);B(p,ye,s*.04,-.003,-.002,.038,.004,.02,round);for(let i=0;i<5;i++)B(p,i%2?bk:br,s*(.088-.004*(i-1)**2),0,-.036+.011*i,.034,.0025,.0065,round).rotation.y=s*.3}))
+ u.open=on=>{u.folded.visible=!on;u.wings.forEach(w=>w.visible=on)};u.open(false);u.species='Black-headed weaver';return g}
+// stage 0: a ring; 1: ring with the roof begun; 2: finished, with its entrance underneath. old: dried to straw.
+function weaverNest(p,x,y,z,a,stage,old=false){
+ const n=group(p,x,y,z,a),[c,d,e]=old?['#9c8250','#7d6539','#b79c65']:['#93a04a','#5f6e30','#b1bb66'],ring=(X,Y,Z,r,t,col)=>add(n,new T.TorusGeometry(1,t/r,6,18).rotateY(Math.PI/2),col,X,Y,Z,r,r,r)
+ L(n,d,[0,0,0],[0,-.05,0],.006);ring(0,-.112,.012,.062,.009,c);ring(.004,-.112,.012,.06,.006,e)
+ const O=new V(0,-.108,-.022),rx=.064,ry=.066,rz=.078,pt=(q,h)=>{const k=Math.sqrt(1-h*h);return [O.x+rx*k*Math.cos(q)*1.075,O.y+ry*h*1.075,O.z+rz*k*Math.sin(q)*1.075]}
+ if(stage===2){B(n,d,O.x,O.y,O.z,rx,ry,rz,round);B(n,d,0,-.128,.042,.044,.05,.036,round);B(n,'#1d1a12',0,-.172,.044,.026,.012,.022,round)
+   add(n,new T.TorusGeometry(1,.2,6,16).rotateX(Math.PI/2),d,0,-.171,.044,.03,.03,.026)}
+ if(stage)for(let i=0;i<(stage>1?60:26);i++){const q=i*2.4,h=stage>1?-.8+1.6*((i*17%60)/60):.15+.75*((i*11%26)/26);if(stage===1&&Math.sin(q)>.35)continue
+   const w=.5+.25*(i%3),k=.32*(i%2?1:-1),A=pt(q,h),M=pt(q+w*.5,Math.max(-.95,Math.min(.95,h+k*.6))),E=pt(q+w,Math.max(-.95,Math.min(.95,h+k)));const o=stage>1?[c,e,old?'#d2ba83':'#c3c987'][i%3]:[c,d,e][i%3];L(n,o,A,M,.0034);L(n,o,M,E,.0034)}
+ for(let i=0;i<(stage>1?9:6);i++){const q=i*2.4+.5,s=stage?pt(q,-.55+.12*i):[0,-.112+.062*Math.sin(q),.012+.062*Math.cos(q)];L(n,i%2?e:d,s,[s[0]*1.35+.012*Math.cos(i),s[1]-.03-.006*(i%3),s[2]*1.3],.0019)}
+ return n}
+function weaverTree(x,z){
+ const y=H(x,z),bark='#6f5f4c',up=(a,b,c)=>[x+a,y+b,z+c]
+ L(scene,bark,up(0,-.2,0),up(-.12,1.25,.05),.07);L(scene,bark,up(-.12,1.2,.05),up(-.62,2.35,-.12),.045);L(scene,bark,up(-.12,1.2,.05),up(.55,2.4,.2),.042)
+ const tips=[]
+ for(const [f,m,t] of [[[-.62,2.35,-.12],[-1.35,2.82,-.35],[-1.95,2.6,-.4]],[[-.62,2.35,-.12],[-1.2,2.95,.5],[-1.7,2.72,.85]],[[-.45,2,-.06],[-.75,2.7,-.85],[-1.05,2.58,-1.45]],[[.55,2.4,.2],[1.15,2.95,-.25],[1.75,2.74,-.45]],[[.55,2.4,.2],[.95,2.95,.75],[1.25,2.8,1.25]]]){
+   L(scene,bark,up(...f),up(...m),.024);L(scene,bark,up(...m),up(...t),.017);tips.push(up(...t))
+   for(let i=0;i<4;i++){const q=.25+.2*i,P=m.map((v,j)=>v+(t[j]-v)*q);L(scene,bark,up(...P),up(P[0]+.16*Math.cos(i*2.4),P[1]+.13,P[2]+.16*Math.sin(i*2.4)),.007)}}
+ // Flat-topped crown of thin twigs carrying rows of tiny leaflets, open enough to see the nests.
+ const leaflet=new T.OctahedronGeometry(1,0)
+ for(let i=0;i<30;i++){const q=i*2.4,r=1.6*Math.sqrt((i+.5)/30),Y=3.3+.14*Math.sin(i*1.7)-.08*r,P=[r*Math.cos(q)*1.15,Y,r*Math.sin(q)*.9];if(i%3===0)L(scene,bark,up(P[0]*.42,2.6+.1*(i%2),P[2]*.42),up(...P),.013)
+   for(let k=0;k<3;k++){const w=q+k*2.1+.4,dx=Math.cos(w),dz=Math.sin(w),l=.34;L(scene,bark,up(...P),up(P[0]+dx*l,P[1]+.04,P[2]+dz*l),.0045)
+     for(let m=0;m<6;m++)for(const e of [-1,1]){const f=.07+.055*m;B(scene,['#6f8f45','#86a355','#5d7d3a','#94ad5f'][(i+m+k)%4],...up(P[0]+dx*f-dz*e*.045,P[1]+.006+.12*f,P[2]+dz*f+dx*e*.045),.021,.004,.048,leaflet).rotation.set(0,Math.atan2(-dz*e,dx*e),.1*e)}}}
+ const hang=(i,f)=>[tips[i][0],tips[i][1]-.012,tips[i][2],f]
+ weaverNest(scene,...hang(1,2.2),2,true);weaverNest(scene,...hang(3,-.9),2,false);weaverNest(scene,...hang(4,.6),0)
+ const [n0,n1]=[[0,-1.2],[2,-2.2]].map(([i,f],k)=>limb(scene,...hang(i,f).slice(0,3),p=>weaverNest(p,0,0,0,0,k?1:2)));n0.rotation.order=n1.rotation.order='YXZ';n0.rotation.y=-1.2;n1.rotation.y=-2.2
+ // Where his feet hold on: a twig, below the finished nest, on the unfinished ring, and a leafy spray he strips.
+ const at={perch:up(-1.6,2.747,-.371),leaf:up(.95,3.0,-.12)},v=new V(),R0=new T.Euler(0,0,0,'YXZ'),rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)}
+ const hold=(m,o)=>{if(m==='hang')o.set(0,-.178,.052).applyEuler(n0.rotation).add(n0.position);else if(m==='weave')o.set(0,-.168,.026).applyEuler(n1.rotation).add(n1.position);else o.set(...at[m]);return o}
+ const yaw={hang:-1.2,weave:-2.2+Math.PI,perch:-1.9,leaf:.8},pitch={hang:.5,weave:-.75,perch:-.15,leaf:.1}
+ return actor(()=>weaverActor(...at.perch,yaw.perch),g=>{const u=g.userData,A=new V(),D=new V(),from=new V();let mode='perch',next=null,k=0,left=rnd(2,6),flip=0,ry=yaw.perch,rx=pitch.perch,sw=0,swv=0,ph=0,flap=0,carry=false,len=1
+   hold('perch',A)
+   const go=m=>{next=m;k=0;from.copy(A);len=Math.max(.35,from.distanceTo(hold(m,D)));u.open(true)}
+   return (a,t,dt)=>{k+=dt;const h=habitatClock().hour,day=h>7&&h<18;let bob=0,beat=0
+     if(next){const q=Math.min(1,k/(.25+len/2.6)),s=sm(q);hold(next,D);A.lerpVectors(from,D,s);A.y+=Math.sin(Math.PI*q)*(next==='hang'||mode==='hang'?-.16:.12)*Math.min(1,len)
+       const w=Math.atan2(D.x-from.x,D.z-from.z),ty=q<.75?w:yaw[next];{const o=wrapA(ty-ry)*Math.min(1,dt*9);ry+=Math.max(-8*dt,Math.min(8*dt,o))}rx+=((q<.75?-.12:pitch[next])-rx)*Math.min(1,dt*7);flap=1;beat=11
+       {const o=(next==='hang'&&q>.72?1:0)-flip;flip+=Math.max(-3.2*dt,Math.min(3.2*dt,o*Math.min(1,dt*12)))};if(q>=1){mode=next;next=null;k=0;left=mode==='hang'?rnd(9,15):mode==='weave'?rnd(8,15):mode==='leaf'?rnd(2.5,4.5):rnd(4,11);if(mode==='hang')swv+=.9;if(mode!=='hang')u.open(false)}}
+     else{left-=dt;hold(mode,A);{const o=wrapA(yaw[mode]-ry)*Math.min(1,dt*6);ry+=Math.max(-8*dt,Math.min(8*dt,o))}rx+=(pitch[mode]-rx)*Math.min(1,dt*6);{const o=(mode==='hang'?1:0)-flip;flip+=Math.max(-3.2*dt,Math.min(3.2*dt,o*Math.min(1,dt*12)))}
+       if(mode==='hang'){const c=k%2.6,on=k>.4&&c<1.75&&left>.5;flap+=((on?1:0)-flap)*Math.min(1,dt*10);beat=6.5;u.open(true);if(on)swv+=Math.sin(k*5.2)*dt*1.6;u.head.rotation.set(-.25+.12*Math.sin(k*7)*flap,.35*Math.sin(k*1.3),0)}
+       else if(mode==='weave'||mode==='leaf'){const tug=Math.max(0,Math.sin(k*(mode==='weave'?5.5:4)));u.head.rotation.set(.5*tug-.1,.55*Math.sin(k*1.9),.3*Math.sin(k*2.7));bob=.05*tug}
+       else{const c=t*1.1,s=Math.tanh(4*Math.sin(c))*Math.max(0,Math.sin(c*.53));u.head.rotation.set(0,.7*s,.1*s,'YXZ')}
+       if(left<=0&&(day||mode!=='perch')){if(mode==='perch')go(Math.random()<.62?'hang':'leaf');else if(mode==='leaf'){carry=true;go('weave')}else{carry=false;go('perch')}}
+       if(mode==='weave'&&left<1.5)carry=false}
+     u.strip.visible=carry;u.mode=next?'fly':mode;u.flap=flap
+     if(mode!=='hang'&&!next)flap=0
+     ph+=dt*beat*6.2832;u.wings.forEach((w,i)=>{const s=i?1:-1,b=Math.sin(ph);w.rotation.set(0,s*(1-flap)*1.1,s*(flap*(.25+.85*b)-(1-flap)*.25),'YXZ')})
+     // The nest swings under him and settles again when he leaves.
+     swv+=(-sw*26-swv*1.5)*dt;sw+=swv*dt;sw=Math.max(-.22,Math.min(.22,sw));n0.rotation.x=sw+.012*Math.sin(t*1.3);n0.rotation.z=sw*.4;n1.rotation.x=.012*Math.sin(t*1.1+1)+(mode==='weave'&&!next?.03*Math.sin(k*5.5):0)
+     g.rotation.set(rx+bob,ry,Math.PI*flip,'YXZ');v.set(0,-.046,.006).applyEuler(R0.set(rx+bob,ry,Math.PI*flip,'YXZ'));g.position.copy(A).sub(v)
+   }})
+}
 // Scripps Aviary: the small rainforest birds that were frozen mid-air now really fly. Like the aviary's starlings and
 // weavers, each makes short flights between perch spots: a burst of quick wingbeats with brief glides (bounding
 // flight), banking into turns, then it lands, folds its wings, looks about for a few seconds and goes again. They stay

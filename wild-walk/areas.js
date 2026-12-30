@@ -256,7 +256,7 @@ function capeFynbos([p,top]){
  // Keep the colony's walking strip behind the waterline and ahead of the granite.
  const lane=[[-108.27,112.4],[-107.28,112.4],[-106.65,114],[-106.68,125.73],[-108.27,125.73]]
  const starts=[[-107.16,115.43,1.8],[-107.59,116.7,1.2],[-107.27,118.34,2.5],[-106.87,121.2,1.15],[-107.46,122.27,2.6],[-106.87,123.39,1]]
- penguinBeach(lane,lvl+.15,starts,starts)
+ penguinBeach(lane,lvl+.15,starts,starts,bubbleShow(-108.62,lvl+.15,118.4,lvl,-105.6))
  const rail=[[-103,107.6],[-102.6,110.6],[-98.6,111.6],[-97.9,114],[-99.1,118.1],[-99.2,120.4],[-100.3,121.4],[-100,123.6],[-97.4,129.8]]
  glassRun(capeFynbos,rail,.16,1.07,true)
  for(let j=1;j<rail.length;j++){

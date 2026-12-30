@@ -1652,33 +1652,131 @@ function penguinBow(me,g,dt,t){
    else{trip.ph='carry';trip.done=false;trip.tries=1}
  }
 }
-function penguinBeach(poly,y,starts,stage){
+// The bubble machine. "The end of the day means it's time for the bubble machine", and going after the bubbles gives the
+// birds practice at "chasing and catching". Sources and guesses are in habitats/penguin.md.
+const BUBBLE_HOURS=[16,17]
+function bubbleShow(x,y,z,lvl,edge){
+ const beach=y;y=Math.max(H(x,z),H(x-.1,z),y)-.01
+ const max=170,mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{day:typeof exhibitDay==='undefined'?{value:1}:exhibitDay},
+   vertexShader:`varying vec3 n,e; varying float f,far;
+     void main(){vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normal);
+       n=normalize((viewMatrix*vec4(n,0.)).xyz);e=normalize(-p.xyz);far=smoothstep(3.,12.,-p.z);f=instanceMatrix[3].x*3.+instanceMatrix[3].z*2.;gl_Position=projectionMatrix*p;}`,
+   fragmentShader:`uniform float day; varying vec3 n,e; varying float f,far;
+     void main(){float c=clamp(dot(normalize(n),normalize(e)),0.,1.),rim=pow(1.-c,mix(2.2,1.3,far));
+       vec3 film=.6+.42*cos(6.283*(vec3(0.,.33,.67)+1.7*c+.12*f+.5*n.y));
+       vec3 up=normalize(vec3(-.42,.62,.66)),low=normalize(vec3(.4,-.55,.73));
+       float spark=smoothstep(mix(.955,.8,far),mix(.985,.95,far),dot(normalize(n),up))+.45*smoothstep(.97,.99,dot(normalize(n),low));
+       gl_FragColor=vec4((film+spark)*mix(.25,1.,day),clamp(.05+mix(.75,.95,far)*rim+.9*spark,0.,.95));}`})
+ const mesh=tileProp(new T.InstancedMesh(new T.SphereGeometry(1,12,8),mat,max)),m=new T.Matrix4()
+ mesh.frustumCulled=false;mesh.count=0;scene.add(mesh)
+ const box=tileProp(limb(scene,x,y,z,p=>{
+   Q(p,'#3d4347',0,.15,0,.2,.26,.26);Q(p,'#2b2f32',0,.015,0,.24,.03,.3)
+   B(p,'#1a1c1e',.1,.2,0,.02,.075,.075);B(p,'#7d8a90',.108,.2,0,.012,.05,.05)}))
+ box.visible=false
+ const show=mesh.userData.show={list:[],play:false,blow:false,left:4,due:0,at:null,pops:0}
+ show.update=(t,dt,birds)=>{
+   if(t===show.at)return
+   show.at=t
+   const h=habitatClock().hour,open=h>=BUBBLE_HOURS[0]&&h<BUBBLE_HOURS[1],list=show.list
+   box.visible=open
+   if(open&&(show.left-=dt)<=0){show.blow=!show.blow;show.left=show.blow?180:90}
+   const on=open&&show.blow
+   if(on){show.due+=dt*14;while(show.due>=1){show.due--;if(list.length<max)list.push({x:x+.13,y:y+.2,z,r:.018+.034*Math.random()**1.4,vx:.6+.8*Math.random(),vy:.5+1.1*Math.random(),vz:2.2*(Math.random()-.5),s:Math.random()*6.283,age:0,life:6+13*Math.random()})}}
+   // Slow air along the beach, drifting out over the water, with a little swirl of its own for every bubble.
+   const wx=.3+.14*Math.sin(t*.21+1),wz=.24*Math.sin(t*.13)+.09*Math.sin(t*.5),k=1-Math.exp(-dt*1.4)
+   for(const b of list){
+     b.age+=dt
+     b.vx+=(wx+.07*Math.sin(t*1.1+b.s)-b.vx)*k;b.vz+=(wz+.07*Math.cos(t*.9+b.s*2)-b.vz)*k;b.vy+=(-.04-1.9*b.r+.06*Math.sin(t*.8+b.s*3)-b.vy)*k
+     b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt
+     const floor=b.x<edge?Math.max(H(b.x,b.z),beach):lvl
+     if(b.age>b.life||b.y-b.r<floor||b.x>-100.6)b.gone=true
+     else for(const {g} of birds)if(g&&Math.hypot(b.x-g.position.x,b.z-g.position.z)<.1+b.r&&b.y-g.position.y<.5)b.gone=true
+   }
+   show.list=list.filter(b=>!b.gone)
+   show.list.forEach((b,i)=>{const q=b.r*Math.min(1,.3+b.age*5),w=.08*Math.exp(-b.age*1.5)*Math.sin(b.age*16);m.makeScale(q*(1+w),q*(1-w),q*(1+w));m.setPosition(b.x,b.y,b.z);mesh.setMatrixAt(i,m)})
+   mesh.count=show.list.length;mesh.instanceMatrix.needsUpdate=true
+   show.play=on||show.list.length>6
+ }
+ return show
+}
+// Run at a low bubble, lean to its height and burst it with the bill tip. Between chases, stand and watch them drift.
+// The head joint sits .468 from the body joint, .183 rad forward of upright; the bill tip is .174 from it, .327 rad up.
+function penguinPlay(me,g,t,dt,show,poly,y,nests){
+ const u=g.userData,p=g.position,{body,head}=u,[fl,fr]=u.flips,e=k=>1-Math.exp(-dt*k),reach=(b,q)=>{
+   if(b.y-p.y>.95||b.vy>.15||!insideBy(b.x,b.z,poly,.05)||nests.some(n=>Math.hypot(n.x-b.x,n.z-b.z)<.6)||me.flock.some(o=>o!==me&&(o.prey===b||o.g&&Math.hypot(o.g.position.x-b.x,o.g.position.z-b.z)<.55)))return 99
+   return q+(b.y-p.y<.3?1:0)}
+ me.rest=(me.rest??Math.random()*2)-dt;me.k=(me.k||0)+dt
+ if(me.prey&&(me.prey.gone||me.k>4.5||!insideBy(me.prey.x,me.prey.z,poly,-.1))){me.prey=null;me.rest=.3+1.4*Math.random()}
+ if(!me.prey&&me.rest<=0){
+   if(Math.random()>me.bold)me.rest=2+4*Math.random()
+   else{let best=3;for(const b of show.list){const q=reach(b,Math.hypot(b.x-p.x,b.z-p.z));if(q<best){best=q;me.prey=b}}me.k=0;if(!me.prey)me.rest=.5}}
+ let look=me.prey,go=0,lean=.02,hx=0,hy=0,jaw=0,wing=.1
+ if(!look){
+   // Keep an eye on one bubble at a time.
+   if(!me.eye||me.eye.gone||Math.random()<dt/3){me.eye=null;let best=5;for(const b of show.list){const q=Math.hypot(b.x-p.x,b.z-p.z)+.5*Math.sin(b.s+me.bold*9);if(q>.4&&q<best){best=q;me.eye=b}}}
+   look=me.eye}
+ if(look){
+   const dx=look.x-p.x,dz=look.z-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y)
+   me.spin=(me.spin||0)+((me.prey?Math.max(-3.2,Math.min(3.2,off*5)):Math.abs(off)>.8?1.1*Math.sign(off):0)-(me.spin||0))*e(9)
+   if(me.prey){
+     const near=Math.max(0,Math.min(1,(1.15-d)/.6)),dip=Math.max(0,Math.min(1,Math.acos(Math.max(-1,Math.min(1,(look.y-p.y-.13)/.468)))-.183))
+     lean=.1+(dip-.1)*near;wing=.32+.35*near
+     go=Math.max(-.15,Math.min(.6,(d-.468*Math.sin(dip+.183)-.13)*3.5))*Math.max(0,Math.cos(off))
+   }
+   const now=body.rotation.x+.183,rise=Math.atan2(look.y-p.y-.08-.468*Math.cos(now),Math.max(.05,d-.468*Math.sin(now)))
+   hx=Math.max(-1.15,Math.min(.8,.327-rise-body.rotation.x));hy=Math.max(-1.1,Math.min(1.1,off))
+   if(me.prey&&d<.8){
+     head.updateWorldMatrix(true,false)
+     const tip=head.localToWorld(new V(0,.056,.165)),gap=tip.distanceTo(new V(look.x,look.y,look.z))-look.r
+     jaw=gap<.13?.34:0
+     if(gap<.03){look.gone=true;show.pops++;me.pops=(me.pops||0)+1;me.gap=gap}
+   }
+ }else me.spin=(me.spin||0)*(1-e(9))
+ g.rotation.y+=me.spin*dt
+ me.v=(me.v||0)+(go-(me.v||0))*e(6)
+ const X=p.x+Math.sin(g.rotation.y)*me.v*dt,Z=p.z+Math.cos(g.rotation.y)*me.v*dt
+ if(inside(X,Z,poly)){p.x=X;p.z=Z}else if(inside(p.x,Z,poly))p.z=Z;else if(inside(X,p.z,poly))p.x=X;else me.v=0
+ penguinEdge(me,g,.42,poly,y,dt);for(const n of nests){const dx=p.x-n.x,dz=p.z-n.z,d=Math.hypot(dx,dz);if(d<.42&&d>.01){const v=Math.min(.42-d,.5*dt)/d;if(inside(p.x+dx*v,p.z+dz*v,poly)){p.x+=dx*v;p.z+=dz*v}}}
+ p.y=Math.max(H(p.x,p.z),y)
+ const pace=Math.min(1,(Math.abs(me.v)+.12*Math.abs(me.spin))/.35);me.step=(me.step||0)+(me.v+.06*Math.abs(me.spin))*dt/.206*6.283
+ u.legs.forEach((l,i)=>l.rotation.x+=(.7*pace*Math.sin(me.step+i*Math.PI)-l.rotation.x)*e(25))
+ penguinStep(u,pace>.15,dt)
+ body.rotation.x+=(lean-body.rotation.x)*e(6)
+ const nod=v=>Math.max(-5.5*dt,Math.min(5.5*dt,v))
+ head.rotation.x+=nod((hx-head.rotation.x)*e(8));head.rotation.y+=nod((hy-head.rotation.y)*e(8));head.rotation.z*=1-e(6)
+ u.head.userData.jaw.rotation.x+=(jaw-u.head.userData.jaw.rotation.x)*e(22)
+ fl.rotation.z+=(-wing+.085*u.shift-fl.rotation.z)*e(8);fr.rotation.z+=(wing+.085*u.shift-fr.rotation.z)*e(8)
+}
+// Edge round a neighbour instead of passing through it. A preening pair may stand close.
+function penguinEdge(me,g,near,poly,y,dt){
+ const at=g.position
+ for(const b of me.flock)if(b!==me&&b.g&&!((me.ap>0||me.hold>0)&&b===me.pal)){
+   const dx=at.x-b.g.position.x,dz=at.z-b.g.position.z,d=Math.hypot(dx,dz)
+   if(d<near&&d>.001){const v=Math.min(near-d,.4*dt)/d,X=at.x+dx*v,Z=at.z+dz*v;if(inside(X,Z,poly)){at.x=X;at.z=Z;at.y=Math.max(H(X,Z),y)}}}
+}
+function penguinBeach(poly,y,starts,stage,show){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
  const spot=()=>{if(stage&&Math.random()<.75){const [x,z]=pick(stage),X=x+(Math.random()-.5)*.8,Z=z+(Math.random()-.5)*.8;if(inside(X,Z,poly))return [X,Z]}
    for(let i=0;i<30;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,.6))return [x,z]}return null}
  const pens=[],nests=starts===stage&&starts.length>5?PENGUIN_NESTS.map(([x,z])=>penguinNest(x,y,z)):[]
- for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0;const me={g:null,stand:false,ap:0,hold:0,pal:null,want:null};pens.push(me)
+ for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0;const me={g:null,flock:pens,bold:[.9,.8,.15,.9,.35,.8][pens.length%6],stand:false,ap:0,hold:0,pal:null,want:null};pens.push(me)
    const own=nests.findIndex((n,i)=>PENGUIN_NESTS[i][2].includes(pens.length-1))
-   if(own>=0){me.nest=nests[own];me.nest.birds.push(me);me.flock=pens}
+   if(own>=0){me.nest=nests[own];me.nest.birds.push(me)}
    const pairSpot=()=>{if(!me.g||me.trip||me.ap>0||me.hold>0||Math.random()>.1)return null;const p=me.g.position,c=pens.filter(q=>q!==me&&q.g&&q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<5);if(!c.length)return null
      const q=pick(c),an=Math.atan2(p.x-q.g.position.x,p.z-q.g.position.z),X=q.g.position.x+Math.sin(an)*.55,Z=q.g.position.z+Math.cos(an)*.55;if(!inside(X,Z,poly))return null;me.want=q;return [X,Z]}
-   roam(()=>{const g=penguinWalker(x,Math.max(H(x,z),y),z,a)
+   actor(()=>{const g=me.g=penguinWalker(x,Math.max(H(x,z),y),z,a)
      if(me.nest){
        me.twig=limb(g.userData.head,0,.05,.145,p=>L(p,'#6d553b',[-.12,-.006,0],[.13,.008,.012],.008));me.twig.visible=false
        // The nest is not part of a bird. dropActors removes it with the pair's first bird.
        if(me.nest.birds[0]===me)g.userData.scrape=me.nest.mesh
      }
-     return g},poly,{speed:.3,leg:.08,swing:.55,bob:0,pause:[4,14],turn:2.4,space:.38,spot:()=>me.nest&&penguinTrip(me,poly,nests)||pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
+     return g},g=>{const walk=roamer(g,poly,{speed:.3,leg:.08,swing:.55,bob:0,pause:[4,14],turn:2.4,space:.38,spot:()=>me.nest&&(me.trip||!show?.play)&&penguinTrip(me,poly,nests)||pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
      atGoal:at=>{const T_=me.trip;if(!T_)return 0;if(at===T_.aside)return -.3;if(at!==T_.at)return 0;if(T_.ph==='carry')T_.ph='lay';else if(T_.ph!=='fetch')return 0;T_.k=NEST_BOW;T_.done=false;return -(NEST_BOW+.3)},
      extra:(g,t,dt,mode,o)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr]=u.flips
        penguinStep(u,mode==='walk',dt)
        head.userData.jaw.rotation.x=bray>0?.31+.08*Math.sin(t*14):0
        me.g=g;u.pg=me;me.stand=mode!=='walk'&&!me.trip
-       // Edge round a neighbour instead of passing through it. A preening pair may stand close.
-       const near=mode==='walk'?.34:.28,at=g.position
-       for(const b of pens)if(b!==me&&b.g&&!((me.ap>0||me.hold>0)&&b===me.pal)){
-         const dx=at.x-b.g.position.x,dz=at.z-b.g.position.z,d=Math.hypot(dx,dz)
-         if(d<near&&d>.001){const v=Math.min(near-d,.4*dt)/d,X=at.x+dx*v,Z=at.z+dz*v;if(inside(X,Z,poly)){at.x=X;at.z=Z;at.y=Math.max(H(X,Z),y)}}}
+       penguinEdge(me,g,mode==='walk'?.34:.28,poly,y,dt)
        if(me.trip?.k>0&&mode!=='walk'&&!(me.ap>0)&&!(me.hold>0)){bray=preen=nap=shake=0;o.pk=0;penguinBow(me,g,dt,t);return}
        if(me.want&&mode!=='walk'){const q=me.want;me.want=null;if(q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-g.position.x,q.g.position.z-g.position.z)<.9){me.ap=6+Math.random()*5;me.pal=q;q.hold=me.ap;q.pal=me}}
        if(me.ap>0||me.hold>0){const q=me.pal,pp=g.position;if(me.ap>0)me.ap-=dt;else me.hold-=dt;bray=preen=nap=shake=0;body.rotation.z*=.85;body.rotation.x*=.9
@@ -1699,7 +1797,12 @@ function penguinBeach(poly,y,starts,stage){
        else{body.rotation.x*=.9;head.rotation.z*=.9}
        if(shake>0){shake-=dt;fz=.5+.35*Math.sin(t*30);if(shake<=0)shake=0}
        o.pk=Math.max(0,Math.min(1,(o.pk||0)+(bray>0||preen>0||nap>0?dt*(nap>0?1.5:5):-dt*4)));if(o.pk>0){if(bray>0||preen>0||nap>0){o.phx=hx;o.phy=hy}const k=o.pk*o.pk*(3-2*o.pk);head.rotation.x+=((o.phx||0)-head.rotation.x)*k;head.rotation.y+=((o.phy||0)-head.rotation.y)*k}
-       fl.rotation.z+=(-fz-fl.rotation.z)*Math.min(1,dt*8);fr.rotation.z+=(fz-fr.rotation.z)*Math.min(1,dt*8)}})}
+       fl.rotation.z+=(-fz-fl.rotation.z)*Math.min(1,dt*8);fr.rotation.z+=(fz-fr.rotation.z)*Math.min(1,dt*8)}})
+     return (a,t,dt)=>{
+       show?.update(t,dt,pens)
+       if(show?.play&&(me.play||me.stand&&!me.trip&&!me.want&&!(me.ap>0)&&!(me.hold>0)&&!(bray>0||preen>0||nap>0||shake>0))){me.play=true;me.stand=false;penguinPlay(me,g,t,dt,show,poly,y,nests);return true}
+       if(me.play){me.play=false;me.prey=me.eye=null;me.v=me.spin=0}
+       return walk(a,t,dt)}})}
 }
 function porpoiser(g,poly,lvl,o={}){
  const flips=g.userData.legs,ring=g.userData.ring

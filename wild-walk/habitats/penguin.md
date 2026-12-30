@@ -9,6 +9,9 @@ Behaviour notes for the penguins in `wild-walk/life.js` (Penguin Beach section).
 | P2 | Same fact sheet, Physical Characteristics: "whitish, bare skin over eye (becomes pinkish-red in hot conditions)". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/africanpenguin/characteristics-page |
 | P3 | Same fact sheet, Behavior & Ecology: "Nest building carried out during the day"; pecking happens when birds are close, "e.g. gathering or stealing nesting materials". | last updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/africanpenguin/behavior-page |
 | P4 | Same fact sheet, Reproduction: "Nests are lined with collected materials"; "Materials include twigs, feathers, bones, and stones"; "Collected by both parents"; "May be stolen from other nests"; "Breeding recorded in all months". | last updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/africanpenguin/reproduction-page |
+| P5 | SDZWA story "A Day in the Life of a Penguin Care Specialist" (Cape Fynbos, San Diego Zoo): "Finally, the end of the day means it's time for the bubble machine. Bubbles provide an enriching experience for penguins, as going after the bubbles encourages the birds to practice the chasing and catching skills they use in their native habitat." The afternoon feed is at 3 p.m. No picture of the machine or the bubbles. | 2021-04-22 | https://sandiegozoowildlifealliance.org/story-hub/2021/04/22/a-day-in-the-life-of-a-penguin-care-specialist |
+| P6 | San Diego Zoo release "San Diego Zoo Celebrates World Penguin Day" (the earlier habitat in the Children's Zoo): "With the help of Zoo visitors, bubbles were also blown into the penguin habitat while the animals played". | 2017-04-25 | https://sandiegozoowildlifealliance.org/story-hub/2017/04/25/san-diego-zoo-celebrates-world-penguin-day |
+| P7 | Popular Science on a young African penguin at the New York Aquarium: "breaking bubbles with his beak". Another zoo, used only for how the species does it. | 2026-07-06 | https://popsci.com/environment/walter-the-penguin-loves-popping-bubbles |
 
 ## Changelog
 ### 2026-12-16: penguins preen each other
@@ -42,3 +45,15 @@ Behaviour notes for the penguins in `wild-walk/life.js` (Penguin Beach section).
   - Frame rate was 60 before and after. The bird, primate, roster, habitat and route tests passed, with a new check that a stolen twig leaves one nest and joins the other.
 - Verified for the species: both parents collect twigs, nests are built by day, and material is stolen from other nests.
 - Estimates: that the zoo's own birds do this on this beach (neither page mentions them), open nests and where they are, which birds pair up, twig size, 6 twigs growing to 16 (a full nest stops the fetching), how often they fetch and steal, and the length of a bow.
+
+### 2026-12-30: the bubble machine at the end of the day
+- Before: nothing marked the end of the penguins' day.
+- Change (`bubbleShow`, `penguinPlay` in `life.js`; the spot in `capeFynbos`): between 4 and 5 p.m. a small bubble machine stands at the back of the beach. It blows for three minutes, then rests a minute and a half. Bubbles rise, drift along the beach and out over the pool, and burst on the ground, the water or a bird.
+  - Penguins that are free run at a low bubble with their flippers out, lean to its height and burst it with the bill tip. Four of the six chase most of the time; two mostly stand and follow the bubbles with their heads.
+  - Nest building pauses while the bubbles fly.
+- Best view: the path by the penguin pool, near (-96, 120), 12 m from the birds.
+- Check:
+  - `tests/zoo-penguin-bubbles.cjs`, seven simulated minutes with several random sequences: 113 to 148 bubbles burst by bill, up to 160 in the air, no bird off the beach, nothing jumps, and all of it gone after 5 p.m.
+  - Before and after pictures from the path. 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: a bubble machine at the end of the day in this habitat, and that the penguins go after the bubbles (P5).
+- Estimates: 4 to 5 p.m. (P5 says only the end of the day, after the 3 p.m. feed), the on and off times, the machine's looks and place, the number and size of the bubbles (4 to 10 cm, on the large side so they show from the path), the breeze, bursting them with the bill (P7), and which birds chase. P5 is from 2021; whether the zoo still does this is not known.

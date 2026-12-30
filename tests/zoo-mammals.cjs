@@ -9,12 +9,13 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['fennecActor','trunkReach','elephantHug','monkeyLeg','macaqueActor','monkeyMeet','prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['fennecActor','trunkReach','elephantHug','elephantEat','monkeyLeg','macaqueActor','monkeyMeet','prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
 stableMath.random=()=>((seedValue=seedValue*16807%2147483647)/2147483647)
-const ctx={Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
+const TRUNK_CURL=life.match(/const TRUNK_CURL=\[(.*)\]/)[1].split(',').map(Number)
+const ctx={TRUNK_CURL,Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
  actor:build=>fox=build(),fennecAwake:()=>true,wrapA:a=>a,inside:()=>true,insideBy:()=>true,stir:()=>{}}
 vm.runInNewContext([walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal(')),
  'const pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos,CALF_ROLL=17,MUD_BATH=27;let dustMat=null;const BEAR_NEST={see:[62,159],high:3.3,busy:null},NEST_MOUNT=2,NEST_OVER=2.6,nestClimb=()=>(BEAR_NEST.high+.15)/.36,nestUp=()=>NEST_MOUNT+nestClimb()+NEST_OVER',...names.map(fn)].join('\n'),ctx)
@@ -336,6 +337,27 @@ for(const side of [-1,1])for(const drop of [-.2,0,.15]){
  console.log('calf greeting',side,drop,far.toFixed(2),own.toFixed(2),jerk.toFixed(3))
  within('trunk tip to mouth',far,0,.22);within('trunk outside its own head',own,.9,9);assert(jerk<.12,'trunk jerks '+jerk)
 }
+// Eating hay: the trunk tip reaches the pile, carries a bunch to the mouth, and lets go of it only there.
+{const flat=ctx.H
+for(const drop of [-.15,0,.15])for(const dist of [1.86,2.3]){
+ ctx.H=(x,z)=>drop*z/2
+ const g=model('elephantActor',1),u=g.userData,tip=()=>u.trunk[4].localToWorld(new T.Vector3(0,-.47,.092)),mouth=()=>u.head.localToWorld(new T.Vector3(0,-.72,.42))
+ g.position.set(0,0,0);u.pile=[0,dist];let jerk=0,own=9,bites=0,held=false,took=9,gave=0,sink=0,stage=''
+ const slow={}
+ for(let i=0;i<60*60;i++){
+   const was=u.trunk.map(q=>q.rotation.x);ctx.elephantEat(g,i/60,1/60,i<60*56);g.updateWorldMatrix(true,true)
+   u.trunk.forEach((q,j)=>jerk=Math.max(jerk,Math.abs(q.rotation.x-was[j])))
+   if(u.meal.stage!==stage){stage=u.meal.stage}slow[stage]=Math.max(slow[stage]||0,u.meal.k)
+   if(i<60)continue
+   const p=tip();sink=Math.min(sink,p.y-ctx.H(p.x,p.z))
+   if(u.wisp.visible!==held){held=u.wisp.visible;if(held)took=Math.max(took===9?0:took,p.y-ctx.H(p.x,p.z));else if(i<60*56){bites++;gave=Math.max(gave,p.distanceTo(mouth()))}}
+   for(const q of u.trunk.slice(1)){const v=u.head.worldToLocal(q.getWorldPosition(new T.Vector3()));own=Math.min(own,Math.hypot(v.x/.72,v.y/.78,(v.z-.32)/.66))}
+ }
+ console.log('hay',drop,dist,'bites',bites,'took',took.toFixed(2),'gave',gave.toFixed(2),'sink',sink.toFixed(2),'own',own.toFixed(2),'jerk',jerk.toFixed(3),JSON.stringify(slow))
+ assert(bites>=7&&bites<=15,'bites '+bites);within('hay taken off the pile',took,-.05,.25);within('hay put in the mouth',gave,0,.2)
+ within('trunk tip above the ground',sink,-.08,9);within('trunk outside its own head',own,.85,9);assert(jerk<.12,'trunk jerks '+jerk)
+ assert(!u.wisp.visible&&u.meal.w===0&&u.head.rotation.x===0,'left tidy')
+}ctx.H=flat}
 // The otters stay in their yard, dive for less than 20 seconds, never jump, and visit both water and bank.
 {
  const before=ctx.actor,flat=ctx.H,pair=[];ctx.H=()=>0

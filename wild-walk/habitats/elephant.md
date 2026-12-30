@@ -9,6 +9,7 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
 | E2 | Same fact sheet, play: "Roll in mud", "Wrestle, shove, and spar", "Splash and spray water". | Last Updated 2026-11-17, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/african_elephant/behavior |
 | E3 | San Diego Zoo Animals & Plants, "Elephant": elephants "roll in the mud or dust for protection from the sun and biting insects"; "powdering with dirt, is an important part of elephant skin care". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/elephant |
 | E4 | E3's page: "Trunks are used in greeting: a lower-ranking individual will insert its trunk tip into the other's mouth"; a trunk held out as a greeting "is also used in caressing". E1's page: "Sometimes insert trunk tip into another elephant's mouth"; "Mother often uses trunk to guide or communicate with calf". | read 2026-12-29 | as E1, E3 |
+| E5 | E3's page: a trunk is "so agile that it can pick up a single piece of straw"; elephants use it "to grab, hold, pick up, reach, touch, pull, push, and throw"; they "spend an average of 16 hours per day eating". | undated, read 2026-12-29 | as E3 |
 
 ## Changelog
 ### 2026-12-17: the early-afternoon rest, standing, together
@@ -53,3 +54,15 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
   - From the path 24.6 m away the pair standing together reads well. The trunks need a zoom, and she can stand in the way.
   - 60 fps before and after, no page errors. `tests/zoo-mammals.cjs` checks the reach on level, higher and lower ground, on both sides.
 - Estimates: that it is the calf and its mother, how often, how long, where it stands, the stroking.
+
+### 2026-12-29: eating hay with the trunk
+- Source: E5. About elephants in general, not this herd.
+- Before: an elephant at a hay pile curled its trunk back and forth on a timer. The tip never met the hay, and nothing went to its mouth.
+- Change (`elephantEat`): the trunk tip reaches into the pile in front, works from side to side, and closes on a bunch of hay. The trunk curls under and tucks the bunch into the mouth. Then it hangs while the elephant chews with small nods, and goes back for more from a different part of the pile. A bite takes about 5-7 s. Both adults do it. If there is no hay in front, or during the herd's rest, they don't.
+- Check:
+  - Simulated minutes on level, rising and falling ground, at two distances: every bunch was taken within 25 cm of the pile's surface and let go within 20 cm of the mouth. The trunk tip dips at most 7 cm into the ground, and the trunk stays out of the elephant's own head. `tests/zoo-mammals.cjs` checks this.
+  - First version: the lift sometimes stuck in a tight fold short of the mouth. It now goes through one set curl.
+  - Ten simulated minutes in the full scene: 80 bites by the mother.
+  - From the nearest path point, (-222.5, 60.2), 19 m away: the trunk going down and curling up reads when she is side on. The hay itself needs a zoom, and often she has her back to the path.
+  - 60 fps before and after, no page errors.
+- Estimates: the size of a bunch, the pace, the chewing, and the pose. The pile doesn't shrink. The calf doesn't do it.

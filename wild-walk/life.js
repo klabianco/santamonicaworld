@@ -1674,6 +1674,10 @@ function elephantActor(x,z,a,s){
    trunk.push(seg);par=seg;y0=-.45;z0=dz
  }
  g.userData.trunk=trunk
+ // A bunch of hay held in the curl of the trunk tip.
+ const wisp=g.userData.wisp=limb(trunk[4],0,-.45,.1,p=>{for(let i=0;i<17;i++){const a=i*2.4,y=1.5*Math.sin(i*1.7),r=.26+.05*(i%4),c=Math.cos(y)*r,n=Math.sin(y)*r,d=.03+.012*(i%5)
+   L(p,['#c9b06a','#b89c58','#d7be73'][i%3],[-c+.04*Math.sin(a),-d,-n+.04*Math.cos(a)],[c,-d-.07-.03*(i%3),n],.016)}})
+ wisp.visible=false
  g.userData.tail=limb(g,0,2.5,-1.85,p=>{L(p,c,[0,0,0],[0,-1,-.1],.05);B(p,'#2b2724',0,-1.02,-.1,.07,.14,.07,round)})
  return g
 }
@@ -1690,7 +1694,7 @@ function elephantActor(x,z,a,s){
 // Estimates: the hours, the spell lengths, the pose.
 const elephantNap=()=>{const m=(habitatClock().hour-12.5)*60;return m>=0&&m<120&&m%40<25?(25-m%40)*60:0}
 function elephantDoze(g,t,dt,a){const u=g.userData,k=u.nk=Math.min(1,(u.nk||0)+dt/4),e=Math.min(1,dt*1.5)
- u.tp=null;u.gt=null;if(u.dOn){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false}
+ u.tp=null;u.gt=null;if(u.meal){u.meal.w=0;u.wisp.visible=false}if(u.dOn){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false}
  u.trunk.forEach((q,i)=>{q.rotation.x+=([.08,.04,.04,.1,.3][i]-q.rotation.x)*e;q.rotation.z+=(.04*Math.sin(t*.2+a.seed)-q.rotation.z)*e})
  if(u.head){u.head.rotation.x+=(.14-u.head.rotation.x)*e;u.head.rotation.y*=1-.5*k}
  const f=Math.pow(Math.max(0,Math.sin((t+a.seed*7)*.22)),30)
@@ -1731,6 +1735,40 @@ function elephantHug(g,t,dt,mother){
  else o.head.localToWorld(at.set(-.0,-.72,.66))
  trunkReach(g,at,Math.min(1,w*w*(dt*7+w**6)),dt,mother?[mid,.84*h.o.scale.x]:null)
  u.ears.forEach((ear,i)=>ear.rotation.y+=((i?-1:1)*(mother?.12+.16*Math.max(0,Math.sin(t*1.1)):.3+.3*Math.sin(t*4.2))-ear.rotation.y)*w)
+}
+// Eating hay: the trunk gathers a bunch off the pile, curls under to put it in the mouth, and hangs while the elephant
+// chews. u.pile is the pile in front, or null. Sources and guesses are in habitats/elephant.md.
+const hayAhead=(g,piles)=>{let best=null,bd=9;const p=g.position,k=g.scale.x/.74
+ for(const [x,z] of piles){const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d>1.3*k&&d<2.75*k&&d<bd&&Math.abs(wrapA(Math.atan2(dx,dz)-g.rotation.y))<.6){bd=d;best=[x,z]}}return best}
+// The curl that brings the trunk tip to the elephant's own mouth.
+const TRUNK_CURL=[-.36,.22,.65,1.25,1.25]
+function elephantEat(g,t,dt,on){
+ const u=g.userData,M=u.meal||(u.meal={w:0,k:0,at:new V(),mouth:new V()})
+ if(!M.w){if(!on)return;M.q=u.trunk.map(s=>[s.rotation.x,s.rotation.z]);M.stage='down';M.k=0;M.spot=null}
+ M.w=Math.max(0,Math.min(1,M.w+(on?dt/.8:-dt/.7)));M.k+=dt
+ const w=M.w*M.w*(3-2*M.w),to=q=>{M.stage=q;M.k=0},scale=g.scale.x
+ if(!M.spot&&u.pile){
+   // A fresh place on the pile each time, no nearer than the trunk hangs.
+   const [x,z]=u.pile,a=Math.random()*tau,r=.32*Math.random(),dx=x+r*Math.sin(a)-g.position.x,dz=z+r*Math.cos(a)-g.position.z,d=Math.hypot(dx,dz),far=Math.max(2.55*scale,Math.min(3.1*scale,d))
+   M.spot=[g.position.x+dx/d*far,g.position.z+dz/d*far];M.chew=1.8+Math.random()*1.8}
+ const low=M.stage==='down'||M.stage==='grab'
+ u.head.rotation.x+=((low?.2:M.stage==='lift'?-.05:.03+.025*Math.sin(M.k*7.5))*w-u.head.rotation.x)*Math.min(1,dt*3)
+ u.head.rotation.y*=1-Math.min(1,dt*3)
+ u.head.updateWorldMatrix(true,false)
+ if(low&&M.spot){const [x,z]=M.spot,c=M.stage==='grab'?.09*Math.sin(M.k*6):0;M.at.set(x+c*Math.cos(g.rotation.y),H(x,z)+.07*scale/.74,z-c*Math.sin(g.rotation.y))}
+ else u.head.localToWorld(M.at.set(.06*Math.sin(t*.9),-2.25,1.15))
+ const pull=Math.min(1,w*(dt*7+w**6)),was=u.reach;let off=0
+ if(M.stage==='lift'){
+   const f=Math.min(1,M.k/1.5),k=f*f*(3-2*f)
+   if(!M.from)M.from=M.q.map(q=>[...q])
+   M.q.forEach((q,i)=>{q[0]=M.from[i][0]+(TRUNK_CURL[i]-M.from[i][0])*k;q[1]=M.from[i][1]*(1-k);const s=u.trunk[i].rotation;s.x+=(q[0]-s.x)*pull;s.z+=(q[1]-s.z)*pull})
+ }else{M.from=null;u.reach=M.q;off=trunkReach(g,M.at,pull,dt);u.reach=was}
+ if(M.stage==='down'){if(off<.1||M.k>2)to('grab')}
+ else if(M.stage==='grab'){if(M.k>.45)u.wisp.visible=on&&off<.4;if(M.k>1.1)to('lift')}
+ else if(M.stage==='lift'){if(M.k>1.75){to('chew');u.wisp.visible=false;M.spot=null}}
+ else if(M.k>M.chew)to('down')
+ if(!M.w||!on&&low)u.wisp.visible=false
+ if(!M.w)u.head.rotation.x=0
 }
 function mammalStep(legs,walking,swing,clearance,offset=0){
  for(const leg of legs){
@@ -1785,6 +1823,7 @@ function elephantLife(g,t,dt,mode,a){
  if(T>0&&u.head){u.head.rotation.x=-.3*T;u.head.rotation.y*=1-T}
  if(G>0&&u.head)u.head.rotation.y+=(gr*.5-u.head.rotation.y)*G*Math.min(1,dt*4)
  g.userData.tail.rotation.z=.35*Math.sin(q*2.3);g.userData.tail.rotation.x=-.15+.5*T
+ elephantEat(g,t,dt,mode==='graze'&&!!u.pile)
  if(u.hug)elephantHug(g,t,dt,u.hug.mother)
 }
 // Dust bathing: now and then a standing elephant sweeps its trunk tip along the ground to gather loose dirt, then swings
@@ -1857,6 +1896,7 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
    const roam=roamer(g,yard,{...eo,spot:()=>elephantNap()?here():family?forage():Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):family?(Math.random()<.2?-15:20+Math.random()*26):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!family&&!!(hay.interrupt&&hay.interrupt(g)))})
    let meal=family?24:0
    return (state,t,dt)=>{
+     g.userData.pile=hayAhead(g,[...browse.hay,...hay.pieces.filter(q=>q.by===g).map(q=>[q.x,q.z])])
      if(g.userData.hug){elephantLife(g,t,dt,'look',state);return}
      if(meal>0){meal-=dt;elephantLife(g,t,dt,'graze',state);return}
      roam(state,t,dt)

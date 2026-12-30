@@ -31,4 +31,12 @@ for(const p of run('PALE_TREES')){
  assert.ok(Math.max(...ends.map(v=>v[1]))<h*1.25)
 }
 assert.ok([[A.x,A.z],...balls].every(([x,z])=>Math.hypot(x-G.x,z-G.z)>300))
+// Front Street's bird and reeds: beside the path, off the paving, with the lamps' side of it open and nothing underfoot.
+const F=run('CELEBRATION'),lines=run('CELEBRATION_LINES')
+assert.ok(Math.abs(Math.hypot(F.ux,F.uz)-1)<.001)
+const kerb=(x,z)=>Math.min(...data.paths.flatMap(p=>p[3].slice(1).map((q,i)=>gap(x,z,p[3][i],q)-p[1]/2)))
+let near=9;for(const [,line] of lines)for(const [u,v] of line){const d=kerb(F.x+u*F.ux,F.z+u*F.uz);near=Math.min(near,d);assert.ok(d>.15,'off the paving '+d);assert.ok(v<2.5)}
+assert.ok(near<1.5,'beside the path '+near)
+assert.ok(data.trees.every(q=>Math.hypot(q[0]-F.x,q[1]-F.z)>1.5))
+assert.ok([[A.x,A.z],[G.x,G.z],...balls].every(([x,z])=>Math.hypot(x-F.x,z-F.z)>200),'only one floodlit grove near a guest')
 console.log('Holiday lights: dates, hours, path and cables')

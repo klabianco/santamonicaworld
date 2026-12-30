@@ -74,7 +74,7 @@ function forestGlow(t){
  if(t>=forestCheck||t<forestCheck-3){forestCheck=t+2;forestOn=forestLit(forestDay(),habitatClock().hour)}
  return forestOn?1-.9*Math.min(1,exhibitDay.value):0
 }
-// The leaves share one floodlit grove, so the one nearest the guest has it. They are over 300 m apart.
+// The leaves share one floodlit grove, so the one nearest the guest has it. They are over 200 m apart.
 function paintGrove(x,z,reach,night,dx,dz,dance=0,phase=0){
  if(lifeCam&&Math.hypot(lifeCam.position.x-x,lifeCam.position.z-z)>150)return
  groveLight.value.set(x,z,reach,night);grovePaint.value.set(dx,dz);groveDance.value.set(dance,phase)
@@ -109,6 +109,22 @@ function floodTrunk(tree,o,lit,c,ax,az){
        gl_FragColor=vec4(c*lit*.52*bark*(1.-.75*q.y)*smoothstep(-.55,.9,dot(normalize(n),toward)),1.);}`}))
    m.position.set(u-o[0],y+top/2-o[1],v-o[2]);return m
 }
+// Small lamps: a coloured glow with a white heart. size grows the glow.
+function ledPoints(pts,tint,lit,size=62){
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('tint',new T.Float32BufferAttribute(tint,3))
+ return new T.Points(geo,new T.ShaderMaterial({uniforms:{lit},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   vertexShader:`attribute vec3 tint;varying vec3 c;void main(){c=tint;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(${size.toFixed(1)}/max(.6,-m.z),2.6,${(size*.42).toFixed(1)});gl_Position=projectionMatrix*m;}`,
+   fragmentShader:`uniform float lit;varying vec3 c;void main(){float k=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4((c*k*k*1.1+vec3(.8)*pow(k,5.))*lit,1.);}`}))
+}
+// Coloured light on the path and soil round (x,z), following the slope. tone(X,Z,a,b) gives its colour, dark at the rim.
+function lightPool(x,z,reach,o,lit,tone){
+ const N=36,pool=new T.PlaneGeometry(reach*2,reach*2,N,N),pp=pool.attributes.position,col=new Float32Array(pp.count*3)
+ for(let i=0;i<pp.count;i++){const a=pp.getX(i),b=pp.getY(i),X=x+a,Z=z+b;pp.setXYZ(i,X-o[0],pathTop(X,Z)+.04-o[1],Z-o[2]);col.set(tone(X,Z,a,b),i*3)}
+ pool.setAttribute('tint',new T.BufferAttribute(col,3))
+ return new T.Mesh(pool,new T.ShaderMaterial({uniforms:{lit},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,
+   vertexShader:`attribute vec3 tint;varying vec3 c;void main(){c=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`uniform float lit;varying vec3 c;void main(){gl_FragColor=vec4(c*lit,1.);}`}))
+}
 // Holiday Light Discovery on Tiger Trail: an arch of small lights over the path, and floodlit trees: green to the left,
 // orange to the right, blue beyond. (dx,dz) is the way the trail runs through the arch.
 const LIGHT_ARCH={x:48.69,z:386.5,dx:.6105,dz:-.792,half:1.95,leg:1.05}
@@ -133,22 +149,13 @@ function tigerLights(){
    for(const [side,on] of [[2.7,-3],[-2.8,-2.4]]){const y=low(side,on);L(g,'#23262b',at(side,on,y-.05),at(side,on,y+.42),.018)
      const q=Q(g,'#1d2023',...at(side,on,y+.5),.3,.2,.12);q.rotation.set(-.6,Math.atan2(dz*side,-dx*side),0,'YXZ')
      led(at(side*1.05,on,y+.56),[.25,1,.45])}
-   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('tint',new T.Float32BufferAttribute(tint,3))
-   glow.add(new T.Points(geo,new T.ShaderMaterial({uniforms:{lit},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-     vertexShader:`attribute vec3 tint;varying vec3 c;void main(){c=tint;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(62./max(.6,-m.z),2.6,26.);gl_Position=projectionMatrix*m;}`,
-     fragmentShader:`uniform float lit;varying vec3 c;void main(){float k=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4((c*k*k*1.1+vec3(.8)*pow(k,5.))*lit,1.);}`})))
+   glow.add(ledPoints(pts,tint,lit))
    for(const tree of data.trees){const [u,v,h]=tree,ex=u-x,ez=v-z,on=ex*dx+ez*dz,side=ex*dz-ez*dx
      if(h<5||Math.hypot(ex,ez)>19)continue
      glow.add(floodTrunk(tree,o,lit,new T.Color(...on>8?[.10,.20,.95]:side>0?[.08,.85,.22]:[1,.33,.05]),-ex-dx*2,-ez-dz*2))}
    // Coloured pools on the path and soil, following the slope.
-   const N=36,R0=9,pool=new T.PlaneGeometry(R0*2,R0*2,N,N),pp=pool.attributes.position,col=new Float32Array(pp.count*3)
-   for(let i=0;i<pp.count;i++){const a=pp.getX(i),b=pp.getY(i),X=x+a,Z=z+b,on=a*dx+b*dz,side=a*dz-b*dx,k=Math.max(0,1-Math.hypot(a,b)/R0)**.8*(.7+.3*Math.sin(X*1.3)*Math.sin(Z*1.1+1))
-     pp.setXYZ(i,a,pathTop(X,Z)+.04-o[1],b)
-     const s=Math.max(0,Math.min(1,.5-side/3.2)),c=on>5?[.05,.09,.36]:[.10+.38*s,.07,.30-.22*s];for(let j=0;j<3;j++)col[i*3+j]=c[j]*k}
-   pool.setAttribute('tint',new T.BufferAttribute(col,3))
-   glow.add(new T.Mesh(pool,new T.ShaderMaterial({uniforms:{lit},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,
-     vertexShader:`attribute vec3 tint;varying vec3 c;void main(){c=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-     fragmentShader:`uniform float lit;varying vec3 c;void main(){gl_FragColor=vec4(c*lit,1.);}`})))
+   glow.add(lightPool(x,z,9,o,lit,(X,Z,a,b)=>{const on=a*dx+b*dz,side=a*dz-b*dx,k=Math.max(0,1-Math.hypot(a,b)/9)**.8*(.7+.3*Math.sin(X*1.3)*Math.sin(Z*1.1+1)),s=Math.max(0,Math.min(1,.5-side/3.2))
+     return (on>5?[.05,.09,.36]:[.10+.38*s,.07,.30-.22*s]).map(c=>c*k)}))
    g.add(glow);return g
  },()=>(a,t)=>{const night=forestGlow(t);lit.value=night;glow.visible=night>.02;paintGrove(x,z,26,night,dx,dz)})
 }
@@ -194,3 +201,49 @@ function rocksLights(){
  })
 }
 AREA_HOOKS.push([ROCKS_GARDEN.x,ROCKS_GARDEN.z,rocksLights])
+
+// Holiday Light Celebration on Front Street, from bus tour unloading to the Outback: a pink bird outlined in lights on one
+// orange leg, in blue strings of water between green reeds, before trunks lit red, violet and green. Walking up, all of it
+// is on the left. (ux,uz) runs up the path; the figure stands at (x,z), parallel to it.
+const CELEBRATION={x:157,z:105.3,ux:.6,uz:-.8,grove:[158.6,101.6]}
+// Outlines read off the zoo's photo, in metres along the path and up from the foot.
+const CELEBRATION_LINES=[
+ [[1,.10,.85],[[.99,2.06],[.8,2.24],[.63,2.32],[.42,2.2],[.35,2.06],[.4,1.77],[-.54,1.63],[-.32,1.46],[0,1.37],[.43,1.37],[.74,1.54]]],
+ [[1,.10,.85],[[.6,2.06],[.72,1.9],[.85,1.77],[.87,1.46],[.66,1.23],[.04,1.17],[-.69,.97],[-.94,1.14],[-.54,1.49]]],
+ [[1,.30,.06],[[.04,1.17],[0,0]]],
+ ...[.08,.2,.32].map((y,k)=>[[.34,.42,1],Array.from({length:12},(_,i)=>[-1.15+i*.19+k*.04,y+.045*(i%2)])]),
+ [[.05,1,.32],[[.98,.06],[1.02,.62],[1.24,1.02],[1.34,.66],[1.1,.2]]],[[.05,1,.32],[[1.16,.1],[1.4,.4],[1.5,.72],[1.36,.24]]],
+ [[.05,1,.32],[[-1.3,.05],[-1.24,.5],[-1.4,.62],[-1.58,.42],[-1.6,.05]]],[[.05,1,.32],[[-1.66,0],[-1.86,.55],[-2.02,.62],[-2.06,.3],[-1.8,-.1]]]]
+function celebrationLights(){
+ if(cpu||!forestUp(forestDay()))return
+ const {x,z,ux,uz,grove}=CELEBRATION,lit={value:0},n=nearest(x,z),base=n.Y+.12,o=[x,base,z],glow=new T.Group(),at=(u,v)=>[u*ux,v,u*uz]
+ // The way from the planting to the path.
+ let sx=-uz,sz=ux;if(sx*(n.X-x)+sz*(n.Z-z)<0){sx=-sx;sz=-sz}
+ actor(()=>{
+   const g=group(scene,...o),pts=[],tint=[],big=[],hue=[]
+   for(const [c,line] of CELEBRATION_LINES)for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[p,q]=line[i],m=Math.max(1,Math.round(Math.hypot(p-a,q-b)/.075))
+     L(g,'#23262b',at(a,b),at(p,q),.007);for(let k=0;k<m;k++)for(const f of [-.022,.022]){const e=at(a+(p-a)*k/m,b+(q-b)*k/m);pts.push(e[0]+sx*f,e[1],e[2]+sz*f);tint.push(...c)}}
+   // Stakes hold the frame up off the bank.
+   for(const [u,v] of [[0,0],[-1.15,.3],[.95,.3],[-1.6,.05],[1.16,.1]]){const X=x+u*ux,Z=z+u*uz;L(g,'#23262b',[u*ux,H(X,Z)-.1-base,u*uz],at(u,v),.014)}
+   // Warm lamps low on the path's edge.
+   const lamps=[-2.6,3.4].map(u=>{const X=x+u*ux,Z=z+u*uz,q=nearest(X,Z),l=Math.hypot(q.X-X,q.Z-Z)||1,w=q.s.width/2+.22;return [q.X+(X-q.X)/l*w,q.Z+(Z-q.Z)/l*w]})
+   for(const [X,Z] of lamps){const y=pathTop(X,Z);Q(g,'#2b2c2a',X-x,y+.09-base,Z-z,.2,.2,.2);big.push(X-x+sx*.12,y+.17-base,Z-z+sz*.12);hue.push(1,.62,.16)}
+   // Round lanterns hung in the crowns.
+   const crowns=patches.filter(p=>p[5]<6&&p[1]>base+3&&p[1]<base+9&&Math.hypot(p[0]-grove[0],p[2]-grove[1])<9).sort((p,q)=>p[1]-q[1])
+   for(let i=0;i<4&&crowns.length;i++){const p=crowns[Math.floor(i*crowns.length/4)],Y=p[1]-p[4]*.42-base,X=p[0]-x+sx*.6,Z=p[2]-z+sz*.6,c=[[1,.36,.10],[1,.22,.16],[.20,.9,.62],[1,.5,.14]][i]
+     L(g,'#24272a',[X,Y+.13,Z],[X,p[1]-base,Z],.008);add(g,round,'#d9d3c4',X,Y,Z,.14,.14,.14)
+     const lamp=new T.Mesh(new T.SphereGeometry(.145,14,10),new T.ShaderMaterial({uniforms:{lit,c:{value:new T.Color(...c)}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+       vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float lit;uniform vec3 c;void main(){gl_FragColor=vec4((c*.85+.06)*lit,1.);}`}));lamp.position.set(X,Y,Z);glow.add(lamp)
+     big.push(X+sx*.15,Y,Z+sz*.15);hue.push(...c)}
+   glow.add(ledPoints(pts,tint,lit,92),ledPoints(big,hue,lit,300))
+   for(const tree of data.trees){const [u,v,h]=tree,ex=u-grove[0],ez=v-grove[1],up=ex*ux+ez*uz,over=ex*sx+ez*sz
+     if(h<5||Math.hypot(ex,ez)>(over>6?14:9)||goneTree(tree))continue
+     const q=nearest(u,v),c=over>6?[.10,.20,.95]:up<-2.5?[1,.10,.07]:up<1.6?[.52,.44,1.1]:[.08,.9,.24]
+     glow.add(floodTrunk(tree,o,lit,new T.Color(...c),q.X-u,q.Z-v))}
+   glow.add(lightPool(x+sx*2.4,z+sz*2.4,8,o,lit,(X,Z)=>{const a=X-x,b=Z-z,up=a*ux+b*uz,off=a*sx+b*sz,rim=Math.max(0,1-Math.hypot(a-sx*2.4,b-sz*2.4)/8),d=Math.exp(-(up*up+off*off)/5)
+     const w=lamps.reduce((r,[p,q])=>r+Math.exp(-((X-p)**2+(Z-q)**2)/1.6),0)*Math.min(1,rim*4)
+     return [.09*rim+.13*d+.30*w,.03*rim+.02*d+.17*w,.14*rim+.15*d+.03*w]}))
+   g.add(glow);return g
+ },()=>(a,t)=>{const night=forestGlow(t);lit.value=night;glow.visible=night>.02;paintGrove(grove[0],grove[1],20,night,sx,sz)})
+}
+AREA_HOOKS.push([CELEBRATION.x,CELEBRATION.z,celebrationLights])

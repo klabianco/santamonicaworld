@@ -17,7 +17,6 @@ Code: `habitats/holiday-forest.js`, and `groveLight` in `visuals.js` for the blu
 
 ## Not shown
 - The warm path lamps, flecks on trunks, buildings and people, the other holiday décor, and the lamps that light the balls.
-- The Holiday Light Celebration (the zoo's map location 6). Tiger Trail and Africa Rocks are below.
 
 ## Each season
 The dates in `HOLIDAY_FOREST` are only for 2026-27. After January 3, 2027 nothing is built until new published dates are entered.
@@ -71,3 +70,30 @@ The dates in `HOLIDAY_FOREST` are only for 2026-27. After January 3, 2027 nothin
 - By day and by simulated night, from eye level on the path at (88, -126.6), (84, -129.3), (73, -132) and (69, -131.8), in the standalone preview, not in the full game.
 - Uncapped speed at night: 441-459 fps before, 425-454 after. Longest frame 4 ms in both. No page errors.
 - The pale trees stand more than 1.5 m off the paving.
+
+# Holiday Light Celebration, Front Street
+
+## Sources
+- The same [Jungle Bells](https://zoo.sandiegozoo.org/junglebells) page, read 2026-12-29: "Holiday Light Celebration, Map Locator #6, 5-8 p.m. (Continuous). Celebrate the season in glimmering color on this interactive lighted pathway adorned with shimmering treats, presents, and lights." It doesn't name the area.
+- The zoo's [2025 Jungle Bells page](https://web.archive.org/web/2025/https://zoo.sandiegozoo.org/junglebells), as archived, read 2026-12-29: the same event was at "Bus Tour Unloading to Outback, Front Street".
+- Its photo on the 2026 page (file name `10041_SDZ26_WEB_JungleBells_HolidayLightCelebration_Thumb`, so made for the 2026 season; the day isn't given). It shows, behind a rail on the left of a curving path, a pink bird outlined in lights on one orange leg, in three or four strings of blue-white "water" between green reed outlines; trunks lit red on the left, violet-white in the middle and green on the right; round lanterns high in the trees; and two bright warm lamps low on the path's edge.
+- OpenStreetMap contributors, "Bus Tour Unloading", [way 666404430](https://www.openstreetmap.org/way/666404430).
+
+## Verified
+- The dates and hours, and everything listed from the photo.
+- The stretch of path, for 2025. That it is the same in 2026 is likely but not confirmed.
+
+## Estimated
+- The spot along that stretch: (157, 105.3), just past the unloading shelter, on the left walking up.
+- The bird's size (2.3 m tall), scaled from the rail in the photo. The photo doesn't say which bird it is; it looks like a flamingo.
+- How far the colours reach (20 m), their brightness, which trees are lit, and where the lanterns hang.
+- That the figure and lanterns stay up, unlit, by day during the season and on December 24.
+
+## Not shown
+- The treats and presents, whatever makes the path interactive, a small lit figure by the green tree in the photo that I couldn't make out, and the two signs on the rail.
+- The red side's leaves come out orange, because all the lit groves share one orange.
+
+## Checked, 2026-12-29
+- By day and by simulated night, from eye level on the path at (153.5, 115), (158, 109.5), (162, 103.8), (166.5, 99) and (149, 130), in the standalone preview, not in the full game.
+- Uncapped speed at night, two runs of each: 322-333 fps before, 295-325 after. Longest frame 9 ms after; one of 53 ms before. No page errors.
+- The bird, reeds and frame stand off the paving, and the numbered signs and painted Outback posts stay in clear view.

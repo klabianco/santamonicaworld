@@ -4098,10 +4098,19 @@ function hippoActor(x,z,a,s){
    for(const side of [-1,1])for(let i=0;i<5;i++)B(h,'#524441',side*(.212+i*.049),-.046+.037*(i%2),1.327-.017*i,.011)
    for(const e of [-1,1]){
      B(h,c,e*.31,.36,.47,.126,.147,.15,round);B(h,'#1c1a19',e*.366,.414,.584,.045)
-     B(h,c,e*.21,.22,1.1,.13,.12,.14,round);B(h,'#3a2f2e',e*.21,.315,1.168,.064,.035,.052)}})
+     B(h,c,e*.21,.22,1.1,.13,.12,.14,round);B(h,'#3a2f2e',e*.21,.315,1.168,.064,.035,.052)
+     // Seen only when it gapes: the upper teeth, curving down, and the folds at the corners of the mouth.
+     mammalTail(h,'#d8b678',[[e*.33,-.17,1.03],[e*.345,-.25,1.06],[e*.33,-.31,1.04]],.05,.018)
+     mammalTail(h,'#dcc08a',[[e*.12,-.17,1.12],[e*.12,-.24,1.15],[e*.115,-.285,1.14]],.036,.018)
+     B(h,c,e*.4,-.17,.42,.07,.15,.16,round)}
+   B(h,'#d3a09a',0,-.155,.84,.43,.075,.44,round);B(h,'#8f4f4d',0,-.2,.5,.43,.17,.36,round)
+   for(let i=0;i<4;i++)B(h,'#c48d88',0,-.222+.006*i,.68+i*.11,.26-.02*i,.012,.02,round)})
  head.userData.ears=[-1,1].map(e=>limb(head,e*.36,.31,.05,q=>{B(q,c,e*.023,.069,0,.094,.14,.048,round);B(q,pink,e*.03,.09,.035,.058,.084,.022)}))
- head.userData.jaw=limb(head,0,-.185,.31,j=>{B(j,c,0,-.067,.55,.52,.16,.51,round);B(j,pink,0,.055,.55,.445,.051,.445,round)
-   for(const e of [-1,1])mammalTail(j,'#efe8d8',[[e*.36,0,.77],[e*.376,.141,.826],[e*.371,.265,.776]],.061,.012)})
+ head.userData.jaw=limb(head,0,-.185,.31,j=>{B(j,c,0,-.067,.55,.52,.16,.51,round);B(j,'#d9aaa4',0,.055,.55,.445,.051,.445,round)
+   // A broad tongue, two great curved tusks and four forward-leaning front teeth.
+   B(j,'#e2bdb7',0,.085,.42,.21,.06,.38,round);B(j,'#cf9d97',0,.12,.4,.02,.028,.3,round)
+   for(const e of [-1,1]){mammalTail(j,'#d9bb80',[[e*.35,0,.76],[e*.374,.13,.82],[e*.375,.23,.81],[e*.36,.285,.765]],.066,.024)
+     mammalTail(j,'#dcc28c',[[e*.1,.03,.82],[e*.1,.11,.91],[e*.095,.16,.955]],.05,.026);mammalTail(j,'#dcc28c',[[e*.215,.02,.8],[e*.22,.09,.86],[e*.215,.13,.885]],.036,.02)}})
  const ring=new T.Mesh(new T.RingGeometry(.97,1,48),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
  ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
  // Two small sprays follow the nostrils, including during a sleeping breath.
@@ -4149,31 +4158,45 @@ function hippoLife(g,poly,lvl,lure,herd){
  const spot=()=>herd?hippoSpot(g,herd,free):free()
  const top=-.49*s,low=floor-lvl+.88*s
  g.position.y=lvl+top;head.rotation.x=-.10
- let surfacing=false,doze=0,breath=0,nextB=0,goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
+ let surfacing=false,doze=0,breath=0,nextB=0,goal=null,depth=top,gape=0,heave=0,hx=-.10,jx=0,drops=null,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
  return (a,t,dt)=>{
    const p=g.position
-   const want=lure&&lure.on&&!lure.eaten&&(!lure.by||lure.by===a)
+   const M=lure&&lure.melon&&lure.melon.g===g?lure.melon:null
+   const want=!M&&lure&&lure.on&&!lure.eaten&&(!lure.by||lure.by===a)
    if(want){lure.by=a;under=0;goal=[lure.x,lure.z];const d=Math.hypot(lure.x-g.position.x,lure.z-g.position.z)
-     if(d<2.2*s&&yawn<=0){yawn=4;lure.chomp=2.2}}
+     if(d<2.2*s&&yawn<=0&&depth>top-.12){yawn=4;lure.chomp=2.2}}
    if(lure&&lure.by===a&&lure.chomp>0){lure.chomp-=dt;if(lure.chomp<=0){lure.eaten=true;lure.by=null;splash=.6}}
    if(lure&&lure.by===a&&!lure.on)lure.by=null
    if(want)doze=0
-   if(want);else if(doze>0){doze-=dt;nextB-=dt;goal=null;if(nextB<=0&&breath<=0&&doze>5){breath=4;nextB=50+Math.random()*50}
+   if(M){
+     // Watermelon. She comes up, swims to an open place near the visitors' side, where they see her in profile, turns to the keeper and holds her mouth wide.
+     doze=breath=0;if(under>0){under=0;surfacing=true}up=Math.max(up,40);nextYawn=Math.max(nextYawn,40);M.k=(M.k||0)+dt
+     if(!M.at){let bs=1e9;M.at=[p.x,p.z]
+       for(let i=0;i<200;i++){const q=free();if(!q)continue;const kd=Math.hypot(q[0]-M.from[0],q[1]-M.from[1]),d=Math.hypot(q[0]-p.x,q[1]-p.z);let ok=!herd||herd.list.every(o=>o===g||Math.hypot(o.position.x-q[0],o.position.z-q[1])>3.2)
+         for(let e=.1;ok&&e<1;e+=.1)ok=clear(p.x+(q[0]-p.x)*e,p.z+(q[1]-p.z)*e)
+         const n=nearest(...q),nd=n?.d??0,face=n?.X!=null&&nd?Math.abs((M.from[0]-q[0])*(n.X-q[0])+(M.from[1]-q[1])*(n.Z-q[1]))/kd/nd:0,sc=1.5*Math.abs(kd-6.5)+.2*d+.5*nd+4*face;if(ok&&sc<bs){bs=sc;M.at=q}}
+       goal=M.at}
+     if(M.k>40)goal=null
+     if(!goal){const off=wrapA(Math.atan2(M.from[0]-p.x,M.from[1]-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.45*dt,Math.min(.45*dt,off));if(Math.abs(off)<.06&&depth>top-.06&&yawn<=0)M.ready=true}
+     if(M.ph==='bite'){M.b+=dt;if(M.b>7.5){M.ph='wait';M.ate=(M.ate||0)+1}}}
+   else if(want);else if(doze>0){doze-=dt;nextB-=dt;goal=null;if(nextB<=0&&breath<=0&&doze>5){breath=4;nextB=50+Math.random()*50}
      if(breath>0){breath-=dt;if(breath<2.4&&breath+dt>=2.4){splash=.6;flick=.8}}
      if(doze<=0){up=45+Math.random()*60;breath=0}}
    else if(under>0){under-=dt;if(!goal)goal=spot()
      if(under<=0){surfacing=true;up=45+Math.random()*60}}
    else{up-=dt;nextYawn-=dt
      if(up<=0&&yawn<=0){if(Math.random()<.4){doze=120+Math.random()*120;nextB=40+Math.random()*30;goal=null}else{under=15+Math.random()*20;goal=spot()}}
-     if(nextYawn<=0&&yawn<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150;stir(g.position.x,g.position.z,4)}
+     if(nextYawn<=0&&yawn<=0&&under<=0&&doze<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150;stir(g.position.x,g.position.z,4)}
      if(Math.random()<dt/6)flick=.5}
    const spd=under>0||want?.6:.12
    if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z
      if(Math.hypot(dx,dz)<(want?1.6*s:.8))goal=null
      else{const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,off))
        const v=spd*dt*Math.max(0,Math.cos(off)),nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v
-       if(clear(nx,nz)){p.x=nx;p.z=nz}else goal=null}}
-   else if(under<=0&&doze<=0&&!want&&Math.random()<dt/25)goal=spot()
+       const near=herd&&herd.list.some(o=>{if(o===g)return false;const d=Math.hypot(o.position.x-nx,o.position.z-nz);return d<2.5&&d<Math.hypot(o.position.x-p.x,o.position.z-p.z)})
+       // Another hippo ahead: turn on the spot toward the goal, and give it up only if the way there is still blocked.
+       if(near){if(Math.abs(off)<.3)goal=null}else if(clear(nx,nz)){p.x=nx;p.z=nz}else goal=null}}
+   else if(M);else if(under<=0&&doze<=0&&!want&&Math.random()<dt/25)goal=spot()
    else if(herd&&herd.watch===g&&under<=0&&doze<=0&&!want&&yawn<=0){const o=herd.list.filter(q=>q!==g);if(o.length===2){const mx=(o[0].position.x+o[1].position.x)/2,mz=(o[0].position.z+o[1].position.z)/2,off=wrapA(Math.atan2(mx-p.x,mz-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.15*dt,Math.min(.15*dt,off))}}
    const dz=doze>0&&!want,want2=under>0?low:dz?(breath>0?top-.24*s:low):top
    depth+=(want2-depth)*Math.min(1,dt*(under>0?.6:dz?(breath>0?1.6:.8):.9));g.userData.doze=dz?(breath>0?2:1):0
@@ -4183,9 +4206,20 @@ function hippoLife(g,poly,lvl,lure,herd){
    g.userData.legs.forEach((leg,i)=>leg.rotation.x=stride*(i===1||i===2?1:-1))
    const foot=Math.max(.59,.246*Math.abs(Math.sin(stride))+.536*Math.cos(stride)+.048)
    p.y=lvl+Math.max(low+(foot-.59)*s,depth+.03*Math.sin(t*.7+a.seed)*Math.min(1,(depth-low)*3))
-   if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*Math.min(1,(4-yawn)/4));head.rotation.x=-.10-.65*k;jaw.rotation.x=1.25*k}
-   else if(dz&&breath>0){head.rotation.x+=(-.35-head.rotation.x)*Math.min(1,dt*2)}
-   else{head.rotation.x+=(-.10-head.rotation.x)*Math.min(1,dt*3);jaw.rotation.x*=.9}
+   // Gaping, it heaves its chest up so that the lower jaw lies level just above the water and the upper jaw tips far back.
+   const held=M&&M.ready&&(M.ph==='wait'&&!M.last||M.ph==='bite'&&M.b<.65),bite=M&&M.ph==='bite'?M.b:0
+   if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*Math.min(1,(4-yawn)/4));gape=k*k*(3-2*k)}
+   else gape+=Math.max(-dt/(bite?.3:.9),Math.min(dt/1.3,(held?1:0)-gape))
+   const lift=gape*gape*(3-2*gape);heave+=(lift-heave)*Math.min(1,dt*3.2);g.rotation.x=-.17*heave;p.y+=.17*s*heave
+   if(M){M.wide=held&&gape>.98;jaw.updateWorldMatrix(true,false);M.mouth=jaw.localToWorld((M.mouth||new T.Vector3()).set(0,.2,.4));M.shut=bite>.65&&gape<.45
+     if(bite>.95&&!M.last&&!drops){drops=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:'#e0332e',size:.05,transparent:true,depthWrite:false}));drops.geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(66),3));drops.frustumCulled=false;g.add(drops)}}
+   if(drops){const k=bite-.85,A=drops.geometry.attributes.position;drops.visible=k>0&&k<1.1
+     // Juice bursts out at the lips and falls into the water.
+     if(drops.visible){for(let i=0;i<22;i++){const e=i%2?1:-1,q=Math.abs(Math.sin(i*7.3)),w=Math.abs(Math.sin(i*3.1));A.setXYZ(i,e*(.5+k*(.25+.5*q)),.25+k*(.5+.9*w)-3.2*k*k,1.5+.6*w+k*.5*q)}A.needsUpdate=true;drops.material.opacity=Math.min(1,(1.1-k)*3)}}
+   let hw=-.10,hr=3,jw=0;if(bite>1){ // Crunching, head a little up, jaws working.
+     const e=Math.min(1,(bite-1)*3,(7.5-bite)*2);hw=-.24-.04*Math.sin(bite*7);hr=5;jw=e*.2*Math.max(0,Math.sin((bite-1)*7));if(Math.random()<dt)flick=.5}
+   else if(dz&&breath>0){hw=-.35;hr=2}
+   hx+=(hw-hx)*Math.min(1,dt*hr);jx+=(jw-jx)*Math.min(1,dt*14);head.rotation.x=hx-.72*lift;jaw.rotation.x=jx+1.12*lift
    if(flick>0){flick-=dt;const f=.7*Math.sin(t*30);el.rotation.z=f;er.rotation.z=-f}else{el.rotation.z*=.8;er.rotation.z*=.8}
    if(surfacing&&p.y+.68*s>lvl){surfacing=false;splash=1;flick=1.2}
    splash=Math.max(0,splash-dt*.5);ring.visible=depth>top-.6;waterRing(g,ring,(lvl-p.y)/s+.03)
@@ -4316,7 +4350,7 @@ AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
  const lure={on:false},herd={list:[],names:[]}
  for(const [x,z,a,s,n] of [[-101.65,400.4,-.96,1,'Funani'],[-97,405,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);herd.names.push(n);if(n==='Funani')herd.watch=A.g}
  if(herd.list.length){cichlids(poly,lvl,herd);tigerfish(poly,lvl,herd)}
- keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2})}])
+ keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2,melon:()=>herd.watch,stand:[-101.6,392.2],door:[-95.5,388.5]})}])
 
 // Gorilla Tropics: a western lowland gorilla troop that moves like real gorillas. They knuckle-walk on their long arms,
 // slowly (about a slow human stroll), and spend most of their time sitting: looking about, or foraging, picking food from
@@ -6487,22 +6521,42 @@ function scatterFeed(poly,o={}){
    }})
  return food
 }
+// A half round of watermelon, flesh side forward (z): striped green rind, pale rim, red flesh, black seeds.
+function melonWedge(){const g=new T.Group(),mat=(c,o)=>new T.MeshLambertMaterial({color:c,side:T.DoubleSide,...o}),R0=.19
+ const rind=new T.SphereGeometry(R0,20,10,Math.PI,Math.PI),A=rind.attributes.position,col=[],a=new T.Color('#2f6b2c'),b=new T.Color('#8fb85a'),q=new T.Color()
+ for(let i=0;i<A.count;i++){const w=Math.sin(Math.atan2(A.getY(i),A.getX(i))*9);q.copy(w>.1?b:a);col.push(q.r,q.g,q.b)}rind.setAttribute('color',new T.Float32BufferAttribute(col,3))
+ g.add(new T.Mesh(rind,mat('#ffffff',{vertexColors:true})))
+ for(const [r0,z,c] of [[R0,.001,'#dfe6b0'],[R0*.87,.004,'#e8423a']]){const m=new T.Mesh(new T.CircleGeometry(r0,24),mat(c));m.position.z=z;g.add(m)}
+ const seed=new T.SphereGeometry(.011,6,4),black=mat('#2a1712');for(let i=0;i<14;i++){const t=i*2.4,d=R0*(.3+.42*((i*5)%7)/7),m=new T.Mesh(seed,black);m.position.set(Math.cos(t)*d,Math.sin(t)*d,.006);m.scale.set(.7,1.3,.5);m.rotation.z=t+Math.PI/2;g.add(m)}
+ return g}
 function keeperFeed(poly,lvl,lure,o={}){
  const n=o.n||[3,5],gap=o.gap||[2,5],margin=o.margin||1.5
  let best=null,bd=-1;for(const [x,z] of poly){const d=nearest(x,z).d;if(d>bd){bd=d;best=[x,z]}}
  const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),ox=best[0]-c[0],oz=best[1]-c[1],ol=Math.hypot(ox,oz)||1
- const stand=[best[0]+ox/ol*1.4,best[1]+oz/ol*1.4],door=[best[0]+ox/ol*9,best[1]+oz/ol*9]
+ const stand=o.stand||[best[0]+ox/ol*1.4,best[1]+oz/ol*1.4],door=o.door||[best[0]+ox/ol*9,best[1]+oz/ol*9]
  const fish=new T.Mesh(new T.SphereGeometry(.12,6,4),new T.MeshLambertMaterial({color:o.food||'#b9c3c6'}));if(o.big)fish.scale.setScalar(o.big);else fish.scale.set(1,.5,2.4);fish.visible=false
  const ring=new T.Mesh(new T.RingGeometry(.3,.45,16),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false
  actor(()=>keeperModel(door),g=>{
    g.add(fish,ring);const W=(x,y,z,m)=>{m.position.copy(g.worldToLocal(new V(x,y,z)))}
-   let wait=20+Math.random()*30,mode='off',left=0,fishLeft=0,u=0,from=null,to=null,ph=0
+   const melon=o.melon&&melonWedge();if(melon){g.add(melon);melon.visible=false}
+   let round=0,wait=20+Math.random()*30,mode='off',left=0,fishLeft=0,u=0,from=null,to=null,ph=0
    const arm=g.userData.arm,legs=g.userData.legs
    const walk=(tx,tz,dt)=>{const p=g.position,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);if(d<.1)return true
      const v=Math.min(d,1.2*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);ph+=v/.7*Math.PI;legs.forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+i*Math.PI));arm.rotation.x=-.3*Math.sin(ph);return false}
    return (a,t,dt)=>{
      if(mode==='off'){a.hidden=true;wait-=dt;if(wait<=0){mode='in';a.hidden=false;fishLeft=n[0]+Math.floor(Math.random()*(n[1]-n[0]+1))}return}
-     if(mode==='in'){if(walk(...stand,dt)){mode='aim';left=2;legs.forEach(l=>l.rotation.x=0);g.rotation.y=Math.atan2(c[0]-stand[0],c[1]-stand[1])}return}
+     if(mode==='in'){if(walk(...stand,dt)){mode='aim';left=2;legs.forEach(l=>l.rotation.x=0);g.rotation.y=Math.atan2(c[0]-stand[0],c[1]-stand[1])
+         // Every other visit it is watermelon, for one hippo that waits with its mouth open.
+         const who=melon&&round++%2===0&&o.melon();if(who&&!lure.on){lure.melon={g:who,from:stand,ph:'wait'};mode='call';left=70;fishLeft=3}}return}
+     if(melon&&/call|toss|munch/.test(mode)){const M=lure.melon,to=M.mouth;left-=dt
+       if(to)g.rotation.y+=wrapA(Math.atan2(to.x-g.position.x,to.z-g.position.z)-g.rotation.y)*Math.min(1,dt*3)
+       if(mode==='call'){arm.rotation.x+=((M.wide?-.7:-.35)-arm.rotation.x)*Math.min(1,dt*3);if(M.wide){M.held=(M.held||0)+dt;if(M.held>1.4){mode='toss';u=0;M.held=0;from=[g.position.x,g.position.y+1.6,g.position.z];W(...from,melon);melon.visible=true}}else if(left<=0){lure.melon=null;mode='out'}}
+       else if(mode==='toss'){u=Math.min(1,u+dt/1.15);arm.rotation.x=-.7-2.1*Math.min(1,u*4)+2.4*Math.max(0,u-.25)
+         W(from[0]+(to.x-from[0])*u,from[1]+(to.y-from[1])*u+Math.sin(Math.PI*u)*1.9,from[2]+(to.z-from[2])*u,melon);melon.rotation.set((1-u)*9,M.g.rotation.y-g.rotation.y,(1-u)*2);if(u>=1){M.ph='bite';M.b=0;mode='munch';fishLeft--;M.last=false}}
+       else{arm.rotation.x*=.95;if(melon.visible){if(M.shut)melon.visible=false;else{W(to.x,to.y,to.z,melon);melon.rotation.set(0,M.g.rotation.y-g.rotation.y,0)}}
+         if(fishLeft<=0&&M.b>1.2)M.last=true
+         if(M.ph==='wait'){if(fishLeft>0){mode='call';left=30}else{lure.melon=null;mode='out'}}}
+       return}
      if(mode==='aim'){left-=dt;arm.rotation.x=-.5*Math.min(1,(2-left));if(left<=0&&!lure.on){mode='throw';u=0
          let tx=c[0],tz=c[1];for(let k=0;k<20;k++){const x=c[0]+(Math.random()-.5)*10,z=c[1]+(Math.random()-.5)*10;if(insideBy(x,z,poly,margin)){tx=x;tz=z;break}}
          from=[g.position.x,g.position.y+1.6,g.position.z];to=[tx,lvl,tz];fish.visible=true}return}
@@ -10408,7 +10462,11 @@ function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null
  if(F.wait>0){F.wait-=dt;h.rotation.x+=(.5+.05*Math.sin(t*9)-h.rotation.x)*e;h.rotation.y+=(.35*Math.sin(t*.9+F.ph)-h.rotation.y)*e;u.sniffing=1}
  else{u.sniffing=0
    if(!F.goal){if(F.home&&!F.dodge&&fennecClear(p.x,p.z,home[0],home[1]))F.goal=[home[0],home[1]]
-     else for(let i=0;i<30&&!F.goal;i++){const an=Math.random()*6.3,r=(F.home?.6:2)+Math.random()*4,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(fennecClear(p.x,p.z,x,z))F.goal=[x,z]}
+     else{
+       // Nose to nose with the other fox, short steps will do as long as they lead away from it. Otherwise the two can hold each
+       // other in a corner all night.
+       const M=u.mate?.position,tight=M&&Math.hypot(M.x-p.x,M.z-p.z)<.65
+       for(let i=0;i<30&&!F.goal;i++){const an=Math.random()*6.3,r=tight?.3+Math.random()*2:(F.home?.6:2)+Math.random()*4,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(fennecClear(p.x,p.z,x,z)&&!(tight&&(M.x-p.x)*(x-p.x)+(M.z-p.z)*(z-p.z)>0))F.goal=[x,z]}}
      F.dodge=false}
    if(F.goal){const dx=F.goal[0]-p.x,dz=F.goal[1]-p.z,d=Math.hypot(dx,dz)
      const M=u.mate?.position,near=M?Math.hypot(M.x-p.x,M.z-p.z):9

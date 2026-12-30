@@ -81,3 +81,6 @@ Behaviour notes for the fennec fox (`fennecFox` in `wild-walk/life.js`; placed i
 - Fault: in the morning, a fox whose straight way home just grazed a rock stopped, chose the same line again, and stood there for good.
 - Fix: once blocked, it goes round by another spot first.
 - Check: `tests/zoo-path-canopies.cjs` with 14 random sequences. The one that froze (seed 853 after the hyrax young were added) now digs three times by day.
+
+### 2026-12-30: no more stand-offs at night
+- Rarely, the two foxes met in a corner and stood facing each other until morning, because each only looked for places past the other. Now a fox that close to its brother steps away first. Found by `tests/zoo-path-canopies.cjs`: 27 m walked in the night instead of 110-130 m.

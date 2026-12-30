@@ -8,6 +8,7 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
 | H1 | SDZWA story "Every Day's a Pool Party" (Ellie McMillan): the herd is "Funani, Amahle, and Lupe". "Funani and Amahle are a mother-daughter duo, and they live with adult hippo Guadelupe, or 'Lupe'"; Funani is "the group's matriarch"; Amahle was "born in 2020" and "is the youngest"; Lupe is "in her 20s". "Funani can often be found where she can keep an eye on both Amahle and Lupe." "Funani and Lupe often keep their distance from each other, but Amahle has the best of both worlds with them." 110 ft of underwater glass; hippos keep cool in the water by day. | 2026-07-01 | https://sandiegozoowildlifealliance.org/story-hub/2026/every-days-pool-party |
 | H2 | Axios San Diego: Hippo Trail reopened after renovation, with underwater viewing. | 2024-03-13 | https://www.axios.com/local/san-diego/2024/03/13/san-diego-zoo-hippo-habitat-reopen |
 | H3 | San Diego Zoo Animals & Plants "Hippo": "they can hold their breath for five minutes or longer when submerged. Hippos can even sleep underwater, using a reflex that allows them to bob up, take a breath, and sink back down without waking up." | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/hippo |
+| H4 | Photos in H1. T2026_0289_068, captioned "Funani enjoys watermelon on a sunny summer day": at the surface, chest up, lower jaw lying level at the water, upper jaw tipped far back, a chunk of watermelon with red flesh and seeds between the tusks. T2026_0289_085: Amahle gaping the same way. T2026_0290_005: visitors on the deck above the pool. | 2026-07-01 | same page |
 
 ## Changelog
 ### 2026-12-16: three hippos, sized and spaced as the zoo describes them
@@ -64,3 +65,22 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
 - Verified: tigerfish live in the hippo pool.
 - Estimates: which tigerfish species, how many, their size, keeping together, their route, depth and speed.
 - Known faults: a fish can briefly brush a hippo or another fish.
+
+### 2026-12-30: Funani opens wide for watermelon
+- Source: H4.
+- Before:
+  - The keeper only dropped green pieces in the water.
+  - A yawning hippo's lower jaw hung under the water, and the mouth had no upper teeth, tongue or throat.
+- Change (`hippoActor`, `hippoLife`, `keeperFeed`, `melonWedge`):
+  - Every other keeper visit, starting with the first, is watermelon. Funani swims to an open place near the glass, turns to the keeper and holds her mouth wide open. The keeper lobs in a wedge. She holds it a moment, snaps shut with a burst of juice, chews, and opens up again: three wedges a visit.
+  - New mouth: pink palate, dark red throat, broad tongue, big curved lower tusks, front teeth and upper teeth.
+  - Gaping, for watermelon or in a yawn, she heaves her chest up so the lower jaw lies just above the water.
+  - The keeper stands on the bank at the north end, so visitors at the glass see her from the side and a little in front.
+  - The hippos stay at least 2.5 m apart, centre to centre. Before, they could swim into each other.
+- Check:
+  - Best from Hippo Trail near (-107.3, 401.2), through the glass, 6-9 m away.
+  - Six seeded runs of 22 minutes: six wedges each, all land in her mouth, lower lip always above the water, no jumps (`tests/zoo-hippo-melon.cjs`).
+  - 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+- Verified: Funani eats watermelon at the surface with her mouth wide open, and how her mouth and teeth look.
+- Estimates: that a keeper throws it from the bank, where they stand, how often, three wedges, the wedge's size, the chewing and the juice, and that it happens all year (the photo is from summer).
+- Known faults: the throw is 7-10 m, which is long; the pool's level floor starts well away from the bank.

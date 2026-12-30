@@ -556,5 +556,19 @@
     "tests": [
       "zoo-siamangs.cjs"
     ]
+  },
+  {
+    "habitat": "Africa Rocks · Madagascar Forest",
+    "species": "Red ruffed lemur",
+    "variants": [
+      "Red ruffed lemur"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2020/01/29/what-is-that-ruckus-in-africa-rocks",
+    "date": "2020-01-29",
+    "notes": "The story names the family of four, their white feet, their loud group calls and the way they hang head down by their feet to feed. The bough, its place, the flowers and the timings are estimates. The calls are silent.",
+    "tests": [
+      "zoo-ruffed-lemurs.cjs"
+    ]
   }
 ]

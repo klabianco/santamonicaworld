@@ -14566,3 +14566,85 @@ function leafcutters(){
      for(const m of [body,leg,sail])m.instanceMatrix.needsUpdate=true}});one.far=11;return one
 }
 AREA_HOOKS.push([168,446.7,leafcutters])
+// Red ruffed lemurs in Africa Rocks' Madagascar Forest: a family of four on a bough at eye level. They hang head down by
+// their feet to feed at flowers, and when one starts to call, all four join in. Sources and guesses: habitats/red-ruffed-lemur.md.
+// White hind feet tell them apart: Arche has two, Mahery only the left, Morticia and Mahitsy none. Mahitsy means "crooked".
+const RUFFED=[{name:'Morticia',size:1.03},{name:'Arche',size:1.02,white:[-1,1]},{name:'Mahery',size:1,white:[1]},{name:'Mahitsy',size:.97,crooked:true}],RUFFED_R=.058
+function ruffedLemurActor(x,y,z,a,who=0){
+ const W=RUFFED[who],g=group(scene,x,y,z,a),rust='#a23c14',glow='#bd5420',black='#1d1816',u=g.userData;g.scale.setScalar(W.size)
+ const body=limb(g,0,0,0,b=>{mammalContour(b,rust,[[-.13,.002,0,0],[-.127,.002,.026,.029],[-.116,.003,.05,.055],[-.096,.004,.07,.077],[-.07,.006,.084,.091],[-.02,.008,.093,.1],[.06,.01,.086,.094],[.14,.014,.08,.088],[.22,.02,.076,.084],[.27,.026,.062,.068],[.295,.03,0,0]],true)
+   mammalContour(b,black,[[-.09,-.02,0,0],[-.07,-.026,.03,.05],[-.03,-.034,.05,.062],[.06,-.032,.054,.063],[.14,-.026,.047,.06],[.2,-.02,.036,.054],[.24,-.012,0,0]],true)
+   for(let i=0;i<54;i++){const q=(i%9-4)*.33+.1*Math.sin(i*2.7),z=-.075+Math.floor(i/9)*.056+.015*Math.sin(i*4.1);L(b,['#ab4218','#9a3812','#b34a1c'][i%3],[Math.sin(q)*.084,.012+Math.cos(q)*.089,z+.022],[Math.sin(q)*.088,.011+Math.cos(q)*.093,z-.026],.007,cone)}})
+ const head=limb(body,0,.05,.3,h=>{B(h,black,0,.004,.03,.05,.048,.054,round);mammalContour(h,black,[[.05,-.004,.034,.033],[.085,-.012,.024,.022],[.112,-.017,.017,.0155],[.124,-.018,.009,.009],[.127,-.018,0,0]],true);B(h,'#0c0a0a',0,-.012,.124,.009,.007,.006,round)
+   // The ruff: thick rust fur round the cheeks and over the ears, and the white patch on the nape.
+   for(const s of [-1,1]){for(const [i,[px,py,pz,r]] of [[.05,.034,-.004,.03],[.058,.006,-.006,.032],[.05,-.026,-.004,.03],[.026,-.048,.004,.028]].entries())B(h,i%2?glow:rust,s*px,py,pz,r,r*1.05,r*.72,round)
+     B(h,'#c9a227',s*.027,.014,.0725,.0115,.0115,.007,round);B(h,'#100d0c',s*.0285,.014,.0785,.0055,.0055,.003,round)}
+   B(h,rust,0,.01,-.022,.055,.056,.04,round);B(h,'#efe7d8',0,.047,-.022,.032,.022,.034,round);B(h,'#efe7d8',0,.03,-.05,.036,.03,.026,round)})
+ const jaw=limb(head,0,-.024,.045,j=>{mammalContour(j,black,[[0,0,.022,.008],[.04,-.002,.014,.007],[.062,-.001,.007,.005],[.066,-.001,0,0]],true);B(j,'#b5504f',0,.0055,.03,.0145,.004,.03,round);B(j,'#e9dfca',0,.007,.057,.006,.004,.004,round)})
+ const LEN=[[.135,.15],[.175,.185]],legs=[];for(const f of [0,1])for(const s of [-1,1]){const [A,Bn]=LEN[f],snow=f&&W.white?.includes(s)
+   legs.push({f,s,A,Bn,up:limb(g,0,0,0,p=>{L(p,rust,[0,-.01,0],[0,A*.6,0],f?.05:.034);B(p,rust,0,A*.22,0,f?.052:.036,A*.42,f?.058:.038,round);L(p,f?rust:glow,[0,A*.55,0],[0,A,0],f?.032:.024)}),lo:limb(g,0,0,0,p=>{L(p,f?rust:black,[0,0,0],[0,Bn*.6,0],f?.026:.02);L(p,black,[0,Bn*.5,0],[0,Bn,0],.0155);B(p,snow?'#efe9dc':black,0,Bn,0,.021,.02,.024,round);for(const q of [-1,0,1])L(p,snow?'#efe9dc':black,[q*.01,Bn,.008],[q*.015,Bn+.006,.038],.006)})})}
+ const tail=[];for(let i=0;i<6;i++)tail.push(limb(i?tail[i-1]:g,0,i?-.108:0,0,p=>{const r=[.031,.034,.036,.036,.035,.032][i];L(p,black,[0,.006,0],[0,-.112,0],r*.93);B(p,black,0,-.054,0,r,.085,r,round);B(p,black,0,-.108,0,r*.95,r*.95,r*.95,round);if(i===5)B(p,'#262120',0,-.1,0,.026,.05,.026,round)}))
+ const up=new V(0,1,0),hp=new V(),ft=new V(),kn=new V(),side=new V(),dir=new V(),mix=(p,q,k)=>p+(q-p)*k,SIT=[.12,.03,.05,.05,.02,-.05],STAND=[.95,-.1,-.12,-.16,-.2,-.2],HANG=[3,-.3,-1,-1,-.5,.05]
+ // o: k 0 sits, 1 stands; h 0 on top, 1 hanging below; gait is the step cycle and go its strength; ground(x,z) keeps a
+ // foot on the bough; call 0-1 opens the mouth.
+ u.pose=o=>{const {k,h,t=0,gait=0,go=0,call=0,look=0,nod=0,seed=0}=o,breath=.004*Math.sin(t*1.6+seed),pulse=call*Math.pow(Math.max(0,Math.sin(t*13+seed)),1.5)
+   let hy=mix(.1,.24,k)+breath*.5+.008*go*Math.sin(gait*tau*2),hz=mix(-.06,-.13,k),pitch=mix(-1+.05*breath,.03,k)-.07*pulse-.12*call
+   if(h>0){const ang=mix(Math.atan2(hz,hy+.05),2.66,h),r=mix(Math.hypot(hz,hy+.05),.235,h);hy=-.05+r*Math.cos(ang);hz=r*Math.sin(ang);pitch=mix(pitch,1.6+.05*Math.sin(t*1.9+seed),h)}
+   body.position.set(0,hy,hz);body.rotation.x=pitch;body.scale.y=1+breath;const c=Math.cos(pitch),s=Math.sin(pitch)
+   const gaze=mix(.02+nod-.32*call,.1,k*(1-h)),fed=-.62+.16*Math.sin(t*2.6+seed)*(h>.98?1:0);head.rotation.set(mix(-pitch*mix(.94,1,k)+gaze,fed,h),look*(1-h),0,'YXZ');jaw.rotation.x=.12*h*(h>.98?Math.max(0,Math.sin(t*5+seed)):0)+call*.34+pulse*.42
+   legs.forEach((l,i)=>{const {f,s:q,A,Bn}=l;if(f)hp.set(q*.05,hy-.02,hz);else hp.set(q*.05,hy+(.0)*c-.225*s,hz+(.0)*s+.225*c)
+     const p=((gait+[0,.5,.5,0][i])%1+1)%1,stand=p<.6,off=(stand?.075-.15*p/.6:-.075+.15*(p-.6)/.4)*go,lift=stand?0:.045*Math.sin((p-.6)/.4*Math.PI)*go
+     let x,y,z,on=1;if(f){x=q*mix(.05,.035,k);z=mix(.045,-.12,k)+off;y=0}else{x=mix(q*.055,q*.032,k);z=mix(.115,.15,k)+off;y=mix(.15,0,k);on=k;if(h>0){x=mix(x,q*.045,h);y=mix(y,hy-.43,h)+.02*Math.sin(t*3.1+q)*h;z=mix(z,hz+.03,h)}}
+     ft.set(x,y,z);if(on>0&&o.ground){const r=o.ground(x*W.size,z*W.size);ft.set(mix(x,r[0]/W.size,on),mix(y,r[1]/W.size,on),mix(z,r[2]/W.size,on))}else if(on===1)ft.y=0;ft.y+=lift+(on?.012:0)
+     if(f)side.set(q*.55,mix(.35,.1,h),1);else side.set(q*.35,-.1,mix(mix(-.5,-1,k),.4,h));katydidKnee(hp,ft,A,Bn,side,kn)
+     l.up.position.copy(hp);l.up.quaternion.setFromUnitVectors(up,dir.copy(kn).sub(hp).normalize());l.lo.position.copy(kn);l.lo.quaternion.setFromUnitVectors(up,dir.copy(ft).sub(kn).normalize());l.lo.scale.y=Math.max(1,ft.distanceTo(kn)/Bn);l.stretch=ft.distanceTo(kn)/Bn})
+   tail[0].position.set(0,hy+.09*s+.02*c,hz-.09*c+.02*s);tail.forEach((e,i)=>{e.rotation.x=mix(mix(SIT[i],STAND[i],k),HANG[i],h)+(.03+.05*call)*Math.sin(t*(1.1+call*2)+seed-i*.5)*(i?1:.4);e.rotation.z=(i?.035+.07*call:0)*Math.sin(t*(.7+call*2.2)+seed*2-i*.45)+(W.crooked&&i===4?.75:0)})
+   Object.assign(u,{hy,hz,pitch})}
+ u.pose({k:0,h:0});Object.assign(u,{species:'red ruffed lemur',who:W.name,limbs:legs,head,jaw,tailSegments:tail});return g}
+// Picks a line for the bough: in the hollow between the walkways, a few metres off the path, clear of trunks and rocks.
+function ruffedPlace(spots){
+ const trunks=[...spots.map(([x,z])=>[x,z,.2]),...data.trees.filter(([x,z])=>x>-80&&x<-45&&z>-28&&z<14).map(([x,z])=>[x,z,.45])],away=(x,z,a,b)=>{let m=9;for(const [u,v,r] of trunks){const dx=b[0]-a[0],dz=b[1]-a[1],k=Math.max(0,Math.min(1,((u-a[0])*dx+(v-a[1])*dz)/(dx*dx+dz*dz)));m=Math.min(m,Math.hypot(a[0]+dx*k-u,a[1]+dz*k-v)-r)}return m};let best=null
+ for(let x=-65;x<=-57;x+=.5)for(let z=-13;z<=-4;z+=.5)for(let q=0;q<6;q++){const a=q*Math.PI/6,c=Math.cos(a)*2.6,s=Math.sin(a)*2.6,A=[x-c,z-s],E=[x+c,z+s],n=nearest(x,z);if(!n?.s)continue
+   const gap=away(0,0,A,E);if(gap<.55)continue;let near=9,far=0,seen=0;for(const k of [-1,-.5,0,.5,1]){const m=nearest(x+c*k,z+s*k),d=m.d-m.s.width/2;near=Math.min(near,d);far=Math.max(far,d);if(away(0,0,[n.X,n.Z],[x+c*k,z+s*k])>.12)seen++}
+   if(near<2.4||far>6.5||H(x,z)>n.Y-.4)continue;const vx=n.X-x,vz=n.Z-z,d=Math.hypot(vx,vz),square=Math.abs(-s*vx+c*vz)/(2.6*d),score=seen*1.2+square*3-Math.abs(d-5)*.4+Math.min(gap,1.2);if(!best||score>best.score)best={score,A,E,view:[n.X,n.Y,n.Z],seen,gap,near}}
+ return best}
+function ruffedLemurs(spots){
+ const at=ruffedPlace(spots);ruffedLemurs.at=at;if(!at)return
+ const top=at.view[1]+1.12,[A,E]=[at.A,at.E],bark=['#a09484','#938676'],T0=new V(E[0]-A[0],0,E[1]-A[1]),L0=T0.length();T0.normalize();let F=new V(-T0.z,0,T0.x);if(F.x*(at.view[0]-A[0])+F.z*(at.view[2]-A[1])<0){F.negate()}
+ const len=L0,pt=(s,l=0,y=0)=>new V(A[0]+T0.x*s+F.x*(l+.05*Math.sin(s*1.7)),top+y+.05*Math.sin(s*1.25+.6),A[1]+T0.z*s+F.z*(l+.05*Math.sin(s*1.7)))
+ for(let i=0;i<26;i++)L(scene,bark[0],pt(-.25+i*(len+.5)/26,0,-RUFFED_R).toArray(),pt(-.25+(i+1)*(len+.5)/26,0,-RUFFED_R).toArray(),RUFFED_R+(i<2||i>23?-.008:0))
+ // Two leaning trunks carry it, forking as they pass.
+ for(const [s,lean,w] of [[.35,-.5,.13],[len-.4,.55,.12]]){const p=pt(s,-.1,-.06),q=pt(s+lean*.7,-.55,0),y=H(q.x,q.z),m=pt(s+lean*.25,-.36,0);m.y=(y+p.y)/2;L(scene,bark[1],[q.x,y-.2,q.z],m.toArray(),w);L(scene,bark[1],m.toArray(),p.toArray(),w*.8);const f=pt(s-lean*.5,-.35,.85),f2=pt(s+lean*.55,-.7,1.05);L(scene,bark[1],p.toArray(),f.toArray(),w*.5);L(scene,bark[0],m.toArray(),f2.toArray(),w*.42);yardObstacle(q.x,q.z,.35)
+   for(let i=0;i<16;i++){const e=i%2?f:f2,j=i*2.4,r=.1+.2*((i*.618)%1);const o=B(scene,['#5d8a3c','#739c48','#4b7532'][i%3],e.x+Math.cos(j)*r,e.y+.05+.16*Math.sin(i*1.7),e.z+Math.sin(j)*r,.035,.008,.085,round);o.rotation.set(.5*Math.sin(i),j,0,'YXZ')}}
+ for(let i=0;i<9;i++){const s=.15+i*len/9.3,a=pt(s,-.03,-.03),b=pt(s+.12*Math.sin(i*2.1),-.24-.08*Math.sin(i),.2+.1*Math.sin(i*1.3));L(scene,bark[1],a.toArray(),b.toArray(),.011);for(let j=0;j<6;j++){const q=j*2.4+i,o=B(scene,['#5d8a3c','#739c48','#4b7532'][j%3],b.x+Math.cos(q)*.06,b.y-.025*j+.03,b.z+Math.sin(q)*.06,.024,.006,.06,round);o.rotation.set(.45*Math.sin(j+i),q,0,'YXZ')}}
+ // Flowers on short drooping shoots, one within reach of each lemur.
+ const zone=len/4,flowers=[0,1,2,3].map(i=>zone*(i+.5)+[.12,-.1,.1,-.12][i]);for(const [i,s] of flowers.entries()){const a=pt(s+.27,.03,-.06),b=pt(s+.24,.14,-.38),c=pt(s+.03,.12,-.76);L(scene,'#7d6d52',a.toArray(),b.toArray(),.012);L(scene,'#6f7a45',b.toArray(),c.toArray(),.008)
+   for(let j=0;j<9;j++){const q=j*2.4,o=B(scene,['#4f7d35','#6a9843'][j%2],c.x+Math.cos(q)*.07,c.y+.03-.012*j,c.z+Math.sin(q)*.07,.024,.005,.055,round);o.rotation.set(.6,q,0,'YXZ')}
+   for(let j=0;j<3;j++){const q=j*2.1+i,fx=c.x+Math.cos(q)*.05,fy=c.y-.03-.035*j,fz=c.z+Math.sin(q)*.05;for(let m=0;m<5;m++){const e=m*tau/5;const o=B(scene,m%2?'#d9472f':'#e65a3c',fx+Math.cos(e)*.026,fy,fz+Math.sin(e)*.026,.019,.006,.027,round);o.rotation.set(-.35,Math.PI/2-e,0,'YXZ')}L(scene,'#f0c94a',[fx,fy,fz],[fx,fy+.045,fz],.005)}}
+ const front=Math.atan2(F.x,F.z),along=Math.atan2(T0.x,T0.z),rr=(p,q)=>p+Math.random()*(q-p),all=[],song={next:rr(18,45),on:0,met:false,lead:0,count:0}
+ RUFFED.forEach((who,i)=>all.push(actor(()=>{const p=pt(zone*(i+.5));return ruffedLemurActor(p.x,p.y,p.z,front,i)},g=>{
+   const u=g.userData,st=u.st={s:zone*(i+.5)+rr(-.2,.2),want:null,yaw:front+rr(-.3,.3),face:front,k:0,h:0,hang:0,gait:0,v:0,call:0,wait:rr(3,16),look:0,aim:0,join:0,turn:0,i,nap:0};st.want=st.s;u.all=all;u.song=song
+   const ground=(x,z)=>{const c=Math.cos(st.yaw),n=Math.sin(st.yaw),wx=x*c+z*n,wz=-x*n+z*c,d=wx*T0.x+wz*T0.z,l=Math.max(-.04,Math.min(.04,wx*F.x+wz*F.z)),q=pt(st.s+d,l,Math.sqrt(RUFFED_R**2-l*l)-RUFFED_R),dx=q.x-g.position.x,dz=q.z-g.position.z;return [dx*c-dz*n,q.y-g.position.y,dx*n+dz*c]}
+   return (a,t,dt)=>{dt=Math.min(dt,.05)
+     const hour=habitatClock().hour,night=hour<7||hour>18.5
+     if(i===0){// One starts, the others take it up within a second or so.
+       if(song.on>0){song.on-=dt;if(song.on<=0)song.next=rr(80,170)}else if(!night&&(song.next-=dt)<0){song.on=rr(9,14);song.lead=Math.floor(rr(0,4));song.count++;all.forEach((o,j)=>{o.g.userData.st.join=j===song.lead?0:rr(.5,1.8)})}
+       if(!song.met&&typeof lifeCam!=='undefined'&&lifeCam&&Math.hypot(lifeCam.position.x-g.position.x,lifeCam.position.z-g.position.z)<12){song.met=true;song.next=Math.min(song.next,rr(9,16))}}
+     const sing=song.on>1.2&&(st.join-=dt)<0
+     if(song.on>0){st.hang=0;st.want=st.s;st.wait=Math.max(st.wait,rr(2,7))}
+     else if(night){st.hang=0}
+     else if((st.wait-=dt)<0&&st.h===(st.hang?1:0)&&Math.abs(st.want-st.s)<.004){
+       if(st.hang){st.hang=0;st.wait=rr(6,16)}
+       else if(Math.random()<.45){st.want=flowers[i];st.face=front;st.hang=1;st.wait=rr(14,24)}
+       else{st.want=Math.max(zone*i+.24,Math.min(zone*(i+1)-.24,st.s+rr(.25,.8)*(Math.random()<.5?-1:1)));st.face=front+rr(-.7,.7);st.wait=rr(9,24)}}
+     // Keep room between neighbours: a hanging one needs its flower, so the others give way.
+     const far=st.want-st.s,go=Math.abs(far)>.004,turnTo=y=>{const e=wrapA(y-st.yaw),r=Math.max(-2,Math.min(2,e*4));st.turn+=(r-st.turn)*Math.min(1,dt*8);st.yaw+=st.turn*dt;return Math.abs(e)}
+     let step=0,wk=0,wh=0;if(st.h>0&&(go||!st.hang))wh=0
+     else if(go){wk=1;const e=turnTo(along+(far>0?0:Math.PI));const top2=st.k>.95&&e<.2?Math.min(.34,.03+Math.abs(far)*1.6):0;st.v+=Math.max(-dt*1.6,Math.min(dt*.7,top2-st.v));step=Math.min(Math.abs(far),st.v*dt);st.s+=Math.sign(far)*step;st.gait+=step/.26}
+     else{st.v=0;const e=turnTo(st.face);wk=e>.3?1:0;if(st.hang&&e<.06&&st.k<.01)wh=1}
+     if(st.h===0||st.h===1&&wh)st.k+=Math.max(-dt*1.5,Math.min(dt*1.5,(st.h?0:wk)-st.k));st.hq=(st.hq||0)+Math.max(-dt*.62,Math.min(dt*.62,wh-(st.hq||0)));st.h=st.hq*st.hq*(3-2*st.hq)
+     st.go=(st.go||0)+((step>0?1:0)-(st.go||0))*Math.min(1,dt*7);st.call+=Math.max(-dt*2.2,Math.min(dt*2.2,(sing&&st.h===0&&st.k<.05?1:0)-st.call));st.nap+=((night?1:0)-st.nap)*Math.min(1,dt)
+     if(Math.random()<dt*.3)st.aim=rr(-.8,.8);st.look+=(st.aim*(1-st.call*.7)*(1-st.nap)-st.look)*Math.min(1,dt*2.5)
+     const p=pt(st.s);g.position.copy(p);g.rotation.y=st.yaw;const k=st.k*st.k*(3-2*st.k);u.pose({k,h:st.h,t,gait:st.gait,go:st.go,call:st.call,look:st.look,nod:.55*st.nap,seed:i*1.9,ground})}})))
+ all.forEach(o=>o.far=48);Object.assign(ruffedLemurs,{all,pt,flowers,len,song})
+}

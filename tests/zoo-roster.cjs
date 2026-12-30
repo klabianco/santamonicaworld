@@ -123,7 +123,7 @@ function roster(){
  m('Ocelot',()=>catActor(0,0,0,'ocelot',OCELOT_LIMB.k))
  r('Siamese crocodile',()=>siameseCrocodileActor(0,0,0,0))
  r('West African dwarf crocodile',()=>dwarfCrocodileActor(0,0,0,0))
- r('Burmese star tortoise',()=>starTortoiseActor(0,0,0,0));r('Dwarf caiman',()=>dwarfCaimanActor(0,0,0,0));r('Red diamond rattlesnake',()=>rattlesnakeActor(0,0,0,0,'red'));r('Southwestern speckled rattlesnake',()=>rattlesnakeActor(0,0,0,0,'speckled'));r('Southern Pacific rattlesnake',()=>rattlesnakeActor(0,0,0,0,'pacific'));r('Mang Mountain pit viper',()=>mangViperActor(0,0,0,0));r('Golden orb weaver',()=>orbWeaverActor(0,0,0,0));r('Leafcutter ant',()=>leafcutterActor(0,0,0,0));r('Red-headed agama, male',()=>agamaActor(0,0,0,0,true));r('Red-headed agama, female',()=>agamaActor(0,0,0,0,false))
+ r('Burmese star tortoise',()=>starTortoiseActor(0,0,0,0));r('Dwarf caiman',()=>dwarfCaimanActor(0,0,0,0));r('Red diamond rattlesnake',()=>rattlesnakeActor(0,0,0,0,'red'));r('Southwestern speckled rattlesnake',()=>rattlesnakeActor(0,0,0,0,'speckled'));r('Southern Pacific rattlesnake',()=>rattlesnakeActor(0,0,0,0,'pacific'));r('Mang Mountain pit viper',()=>mangViperActor(0,0,0,0));r('Golden orb weaver',()=>orbWeaverActor(0,0,0,0));r('Leafcutter ant',()=>leafcutterActor(0,0,0,0));r('Red ruffed lemur',()=>ruffedLemurActor(0,0,0,0));r('Red-headed agama, male',()=>agamaActor(0,0,0,0,true));r('Red-headed agama, female',()=>agamaActor(0,0,0,0,false))
  r('Madagascar big-headed turtle',()=>riverTurtleActor(0,0,0,0,true))
  r('West African mud turtle',()=>riverTurtleActor(0,0,0,0,false))
  b('White-breasted cormorant',()=>cormorantActor(0,0,0,0))

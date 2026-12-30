@@ -1962,7 +1962,8 @@ function ethiopianHighlands(){
  for(let i=0;i<160;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#769134','#a6b95a','#859948']),[x,g,z],[x+(R()-.5)*.6,g+.45+R()*.4,z+(R()-.5)*.6],.05,cone)}
  const kinds=['male','female','female','gelada','female','male','gelada','female','gelada']
  const grd=[];for(let i=0,n=0;i<120&&n<7;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;grd.push([x,z,['female','gelada','male','female','gelada','female','female'][n++]])}
- baboonTroop(poly,free,sit,kinds,grd,null,rocks)
+ // Where the baby's mother sits down with her: ground that shows over the wall, and the spot on the path it shows from.
+ baboonTroop(poly,free,sit,kinds,grd,null,rocks,[[69.4,-94.6,77.2,-92.7],[58.8,-113.6,53.7,-119.1],[67.6,-95.2,77.4,-94.2],[60.4,-112.6,53.7,-119.1],[67.6,-81.4,77,-86.6],[70.4,-75.6,80.6,-81.3]])
 }
 AREA_HOOKS.push([62,-90,ethiopianHighlands])
 

@@ -7926,7 +7926,84 @@ function rockYard(rocks,free,seats){
      if(open(bx,bz)&&top(mx,mz)<my+.1&&top(ex,ez)<s[1]+.1){ways.set(s,[[bx,H(bx,bz),bz],[mx,my,mz],[ex,s[1],ez],s]);break}}})
  return {open,out,settle,ways,top}
 }
-function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
+// Baby Makeda (born June 25, 2026) and her mother, Lex. She rides on her mother's back, and when Lex sits down by the path she
+// climbs off to play: first with her mother keeping hold of her tail, then loose close by. Sources and guesses are in
+// habitats/hamadryas-baboon.md. `step(dt,t,play)` runs after the mother has been posed; it returns true once the baby is back.
+const INFANT_TAIL=.22
+function baboonInfant(g,ok){
+ const u=g.userData,fur='#2b2624',skin='#dd9f90',arms=[u.legs[0],u.legs[1]],kid={at:'ride',k:0,arm:0,side:1,hops:0,held:0,tugs:0}
+ const p=limb(g,0,0,0,()=>{}),body=limb(p,0,.13,0,b=>{
+   B(b,fur,0,0,0,.049,.052,.092,round);B(b,fur,0,.006,.05,.046,.05,.05,round);B(b,skin,0,-.004,-.084,.024,.024,.014,round)})
+ const head=limb(body,0,.05,.098,h=>{
+   B(h,fur,0,.012,-.008,.05,.05,.052,round);B(h,skin,0,-.006,.026,.037,.037,.03,round);B(h,skin,0,-.02,.054,.022,.018,.026,round)
+   B(h,'#b9756a',0,-.031,.07,.014,.003,.009,round)
+   for(const e of [-1,1]){B(h,skin,e*.052,.008,-.006,.009,.021,.017,round);B(h,'#1d1512',e*.0155,.007,.051,.0062,.0066,.004,round);B(h,'#6d3f38',e*.006,-.013,.079,.003,.003,.002,round)}})
+ const legs=[[-1,.06],[1,.06],[-1,-.055],[1,-.055]].map(([e,z])=>limb(body,e*.032,-.01,z,q=>monkeyLeg(q,fur,.122,z>0,'#c98d80','#c98d80')))
+ const tail=limb(p,0,.15,-.08,q=>{const l=INFANT_TAIL,at=[[0,0],[.022,-l*.25],[.03,-l*.5],[.022,-l*.75],[0,-l]];for(let i=0;i<4;i++){L(q,fur,[0,...at[i]],[0,...at[i+1]],.0085);B(q,fur,0,...at[i],.0085)}B(q,fur,0,0,-l,.011,.011,.018,round)})
+ p.traverse(m=>{m.castShadow=false});p.rotation.order='YXZ';p.scale.setScalar(1/g.scale.x)
+ const up=new V(0,1,0),P=new V,Q=new T.Quaternion,A=new V,QA=new T.Quaternion,E=new T.Euler(0,0,0,'YXZ'),hand=new V,m=new T.Matrix4,qi=new T.Quaternion,v=new V,q1=new T.Quaternion,loose=new T.Quaternion().setFromEuler(new T.Euler(-.35,0,0)),grab=new T.Quaternion
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ let yaw=0,x=0,z=0,goal=null,rest=0,play=0,ph=0,grip=0,tug=0,nextTug=0,phi=0,sit=0,leap=0,left=0,pace=0
+ // Where she clings: lying along her mother's back.
+ const seat=(o,q)=>{o.set(0,.13,.13).applyQuaternion(u.body.quaternion).add(u.body.position).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position);q.copy(g.quaternion).multiply(u.body.quaternion)}
+ const stand=(o,q)=>{const s=Math.sin(yaw),c=Math.cos(yaw);o.set(x,H(x,z),z);q.setFromEuler(E.set(-Math.atan((H(x+s*.08,z+c*.08)-H(x-s*.08,z-c*.08))/.16),yaw,0))}
+ const base=()=>g.rotation.y+kid.side*1.25
+ // At the end of her tail, pulling away from her mother's hand.
+ const leash=()=>{const y=hand.y-H(hand.x+Math.sin(phi)*.24,hand.z+Math.cos(phi)*.24)-.15,l=INFANT_TAIL*.96,d=.08+Math.sqrt(Math.max(.0012,l*l-y*y));x=hand.x+Math.sin(phi)*d;z=hand.z+Math.cos(phi)*d}
+ const pick=()=>{for(let i=0;i<14;i++){const a=g.rotation.y+(Math.random()-.5)*3.6,d=.58+Math.random()*.42,X=g.position.x+Math.sin(a)*d,Z=g.position.z+Math.cos(a)*d;if(ok(X,Z))return [X,Z]}return null}
+ const head2=(to,dt,v)=>{const dx=to[0]-x,dz=to[1]-z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-yaw);yaw+=Math.max(-7*dt,Math.min(7*dt,off));if(d<.04)return true
+   const w=Math.min(d,v*Math.max(0,Math.cos(off))*dt);x+=Math.sin(yaw)*w;z+=Math.cos(yaw)*w
+   // Round her mother, not through her.
+   const mx=x-g.position.x,mz=z-g.position.z,r=Math.hypot(mx,mz)||.01;if(r<.4){const o=Math.min(.4-r,1.2*dt);x+=mx/r*o;z+=mz/r*o}
+   pace=v;return false}
+ kid.reset=side=>{kid.side=side}
+ kid.step=(dt,t,on)=>{
+   let gait=0,cling=0,pickUp=0,hx=.1,hy=0,want=0;pace=0;kid.k+=dt
+   const go=s=>{kid.at=s;kid.k=0}
+   if(kid.at==='ride'){cling=1;if(on){want=1;if(kid.arm>.98&&kid.k>1){phi=base();go('off');A.copy(P);QA.copy(Q);kid.from=1}}else kid.k=0}
+   else want=kid.at==='off'||kid.at==='held'?1:0
+   kid.arm+=Math.max(-dt/.6,Math.min(dt/.6,want-kid.arm));const w=ease(kid.arm),arm=arms[kid.side>0?1:0]
+   // Now and then her mother draws the tail in.
+   if(kid.at==='held'){nextTug-=dt;if(nextTug<=0){tug=1;nextTug=2.6+Math.random()*2;kid.tugs++}}
+   if(tug>0)tug=Math.max(0,tug-dt/1.1)
+   const pull=tug>0?Math.sin(Math.PI*tug)**2:0
+   if(w>0){arm.rotation.x+=(.5+.18*pull-arm.rotation.x)*w;arm.rotation.z=kid.side*(.95-.34*pull)*w}else arm.rotation.z=0
+   g.updateMatrix();u.body.updateMatrix();arm.updateMatrix();m.multiplyMatrices(g.matrix,u.body.matrix).multiply(arm.matrix);hand.set(0,-.385,.03).applyMatrix4(m)
+   if(kid.at==='off'){leash();yaw=phi;stand(P,Q);const e=Math.min(1,kid.k/.6);leap=Math.sin(Math.PI*e)*.09;P.lerp(A,1-ease(e));P.y+=leap;q1.copy(Q);Q.copy(QA).slerp(q1,ease(e));cling=1-ease(e);if(e>=1){go('held');left=9+Math.random()*6;nextTug=2+Math.random()}}
+   else if(kid.at==='held'){
+     // She scampers from side to side as far as the tail lets her.
+     kid.held+=dt;const was=phi;phi=base()+.6*Math.sin(kid.k*1.15)*ease(kid.k/1.5);leash();yaw=phi+.5*Math.sin(kid.k*1.15+1.4)*ease(kid.k/1.5);gait=.5+Math.min(.5,Math.abs(phi-was)/dt*.9);pace=.35;hy=.5*Math.sin(kid.k*.9);stand(P,Q)
+     if(kid.k>left&&tug<=0&&Math.abs(phi-base())<.1){go('loose');left=10+Math.random()*9;goal=null;rest=0}}
+   else if(kid.at==='loose'){
+     left-=dt
+     if(!ok(x,z))left=Math.min(left,0)
+     if(rest>0){rest-=dt;if(play===1){const j=kid.k%.62/.62;leap=.1*4*j*(1-j);if(rest<=0)rest=j>.06&&j<.94?.001:0}else if(play===2){sit=1;pickUp=1;hx=.55}else hy=.7*Math.sin(kid.k*2)
+       if(rest<=0){leap=0;goal=null}}
+     else if(left<=0)go('home')
+     else{if(!goal)goal=pick();if(!goal)go('home');else if(head2(goal,dt,1)){play=Math.floor(Math.random()*3);rest=play===1?1.24:1.2+Math.random()*1.8;if(play===1){kid.hops++;kid.k=0}}else gait=1}
+     stand(P,Q);P.y+=leap}
+   else if(kid.at==='home'){const a=base(),to=[g.position.x+Math.sin(a)*.44,g.position.z+Math.cos(a)*.44];gait=1
+     if(kid.k>6||Math.hypot(to[0]-x,to[1]-z)<.05){const off=wrapA(Math.atan2(g.position.x-x,g.position.z-z)-yaw);yaw+=Math.max(-7*dt,Math.min(7*dt,off));gait=.4;if(Math.abs(off)<.05){go('up');stand(A,QA)}}else head2(to,dt,.9)
+     stand(P,Q)}
+   else if(kid.at==='up'){const e=Math.min(1,kid.k/.6);seat(P,Q);P.lerp(A,1-ease(e));P.y+=Math.sin(Math.PI*e)*.09;q1.copy(Q);Q.copy(QA).slerp(q1,ease(e));cling=ease(e);if(e>=1){go('ride');kid.back=1}}
+   if(kid.at==='ride'){seat(P,Q);cling=1}
+   // Pose. She bounds, forelegs and hind legs in turn.
+   const f=Math.min(1,dt*12);sit=kid.at==='loose'&&rest>0&&play===2?Math.min(1,sit+dt*5):Math.max(0,sit-dt*5)
+   ph+=dt*(9+9*pace);const c=Math.sin(ph)*gait
+   body.position.y+=((.13-.045*sit)+(gait?.012*Math.abs(Math.sin(ph))*gait:0)-body.position.y)*f;body.rotation.x+=(-.85*sit+.1*c-body.rotation.x)*f
+   legs.forEach((l,i)=>{const e=i%2?1:-1,front=i<2;l.rotation.x+=((front?1:-1)*.6*c*(1-sit)+sit*(front?(pickUp?.1-.7*Math.max(0,Math.sin(t*5)):.5):-.75)+(leap>.01?(front?-.5:.5):0)+cling*(front?-.45:.35)-l.rotation.x)*f;l.rotation.z+=(cling*e*1.25-l.rotation.z)*f})
+   head.rotation.x+=(hx+.7*sit-.35*cling-head.rotation.x)*f;head.rotation.y+=((cling?.5*Math.sin(t*.6):hy)-head.rotation.y)*f
+   tail.position.set(0,.15-.05*sit,-.08);tail.quaternion.slerp(loose,f)
+   grip+=Math.max(-dt/.25,Math.min(dt/.25,(kid.at==='held'?1:0)-grip))
+   // Into the mother's own space, so the two are shown and hidden together.
+   qi.copy(g.quaternion).invert();p.position.copy(P).sub(g.position).applyQuaternion(qi).divideScalar(g.scale.x);p.quaternion.copy(qi).multiply(Q)
+   let long=1;if(grip>0){v.copy(hand).sub(P).applyQuaternion(q1.copy(Q).invert()).sub(tail.position);const d=v.length();grab.setFromUnitVectors(A.set(0,0,-1),v.divideScalar(d));tail.quaternion.slerp(grab,grip);long+=(d/INFANT_TAIL-1)*grip}
+   tail.scale.set(1,1-.95*grip,long)
+   u.head.rotation.y+=((kid.at==='ride'?0:Math.max(-1,Math.min(1,wrapA(Math.atan2(P.x-g.position.x,P.z-g.position.z)-g.rotation.y))))*.8-u.head.rotation.y)*(on?Math.min(1,dt*4):0)
+   const done=kid.back;kid.back=0;return !!done}
+ kid.g=p;kid.hand=hand;kid.tail=tail;kid.body=body;kid.legs=legs;kid.P=P;return kid
+}
+function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks,nook){
  const yard=rocks&&rockYard(rocks,free,seats)
  if(yard){free=yard.open
    // Anyone whose place is inside a rock starts on open ground beside it.
@@ -7949,11 +8026,15 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
  const one=(x,y,z,kind,seat)=>{const hold={},st={g:null,mode:'',req:0,kind,food:0};troop.push(st);if(seat)taken.add(seat)
    actor(()=>baboonActor(x,y,z,Math.random()*6.3,kind),g=>{
      const u=g.userData;st.g=g;let mate=null
+     // The first female on the ground is the baby's mother, if the yard has places for them to play.
+     const kid=nook&&!seat&&kind==='female'&&!troop.some(q=>q.kid)?baboonInfant(g,(X,Z)=>free(X,Z)&&trunkGap(X,Z)>.25&&!troop.some(m=>m!==st&&m.g&&Math.hypot(m.g.position.x-X,m.g.position.z-Z)<.75)):null
+     if(kid){st.kid=u.kid=kid;kid.wait=8+Math.random()*20}
+     let face1=0
      const roam=roamer(g,poly,{speed:kind==='gelada'?.7:.9,leg:.4,swing:.5,bob:.03,graze:.5,pause:[4,12],space:1.2,turn:2,ground:H,
        spot:()=>st.want||spot(),interrupt:()=>st.now&&!(st.now=0),atGoal:at=>{if(at===st.want){st.want=null;st.start=1}return 0},
        extra:(g,t,dt,mode,a)=>{u.tail.rotation.x=mode==='walk'?-.1:.3;sitPose(g,mode!=='walk',dt,mode==='graze',t);if(mode==='look')u.head.rotation.y=.7*Math.sin(t*.5+a.seed);if(u.lip)geladaLip(g,t,dt,mode,troop,st)}})
      let grazer=null,meal=kind==='gelada'?4+Math.random()*25:1e9,at=seat,mode=seat?'seat':'ground',left=(seat?40:30)+Math.random()*60,from=null,to=null,uu=0,dur=.7,base=null
-     const groomStart=p=>{const P=troop.find(q=>q!==st&&q.mode==='ground'&&q.g&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<10);if(!P)return false
+     const groomStart=p=>{const P=troop.find(q=>q!==st&&!q.kid&&q.mode==='ground'&&q.g&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<10);if(!P)return false
        const ry=P.g.rotation.y,bx=P.g.position.x-Math.sin(ry)*.6,bz=P.g.position.z-Math.cos(ry)*.6;if(!free(bx,bz))return false
        P.req=P.dur=45+Math.random()*40;mate=P;base=[bx,bz];mode='togroom';left=15;return true}
      let way=[],leap=false,hold=0,face0=null,stuck=0
@@ -7964,15 +8045,15 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
            u.head.rotation.x=.72*u.level;u.head.rotation.y*=.85;u.herd=1;if(!F.call||F.call.m!==st)st.stare=Math.min(st.stare,1);if(st.stare<=0)u.herd=0;return}
          st.hn=(st.hn===undefined?20+Math.random()*40:st.hn)-dt
          if(st.hn<=0){st.hn=40+Math.random()*60;const dd=q=>Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)
-           const F=troop.find(q=>q.kind==='female'&&q.g&&q.mode==='ground'&&!q.call&&dd(q)>7&&dd(q)<25&&!troop.some(m=>m!==st&&m.kind==='male'&&m.g&&Math.hypot(m.g.position.x-q.g.position.x,m.g.position.z-q.g.position.z)<Math.hypot(p.x-q.g.position.x,p.z-q.g.position.z)))
+           const F=troop.find(q=>q.kind==='female'&&q.g&&q.mode==='ground'&&!q.call&&!(q.kid&&q.want)&&dd(q)>7&&dd(q)<25&&!troop.some(m=>m!==st&&m.kind==='male'&&m.g&&Math.hypot(m.g.position.x-q.g.position.x,m.g.position.z-q.g.position.z)<Math.hypot(p.x-q.g.position.x,p.z-q.g.position.z)))
            if(F){const fq=F.g.position,d=dd(F);let to=null;for(const r of [1.6,2.4,3.2]){const X=p.x+(fq.x-p.x)/d*r,Z=p.z+(fq.z-p.z)/d*r;if(free(X,Z)){to=[X,Z];break}}
              if(to){st.stare=5+Math.random()*2;st.tgt=F;F.call={m:st,to,left:25}}}}}
        if(st.call&&mode==='ground'){mode=st.mode='come'}
        if(mode==='come'){const C=st.call,dx=C.to[0]-p.x,dz=C.to[1]-p.z,d=Math.hypot(dx,dz);C.left-=dt;u.come=1;sitPose(g,false,dt)
-         if(d<.15||C.left<=0){mode='near';st.call=null;u.come=0;left=20+Math.random()*25;const m=C.m.g.position;g.rotation.y=Math.atan2(m.x-p.x,m.z-p.z);return}
+         if(d<.15||C.left<=0){mode='near';st.call=null;u.come=0;left=20+Math.random()*25;const m=C.m.g.position;st.eye=Math.atan2(m.x-p.x,m.z-p.z);return}
          g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*5);const v=Math.min(d,1.5*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z)
          const ph=t*10;u.legs.forEach((l,i)=>l.rotation.x=.6*Math.sin(ph+((i===0||i===3)?0:Math.PI)));u.tail.rotation.x=-.1;return}
-       if(mode==='near'){sitPose(g,true,dt,true,t);if(left<=0){mode='ground';left=20+Math.random()*40}return}
+       if(mode==='near'){sitPose(g,true,dt,true,t);if(st.eye!==undefined){const o=wrapA(st.eye-g.rotation.y);g.rotation.y+=Math.max(-3*dt,Math.min(3*dt,o));if(Math.abs(o)<.01)st.eye=undefined}if(left<=0){mode='ground';left=20+Math.random()*40}return}
        if(st.req&&mode==='ground'){mode=st.mode='groomed';left=st.req;st.req=0}
        if(mode==='groomed'){sitPose(g,true,dt,false,t);u.head.rotation.x=1.3*u.level;u.head.rotation.y*=.95;if(left<=0){mode='ground';left=20+Math.random()*40}return}
        if(mode==='togroom'){let dx=base[0]-p.x,dz=base[1]-p.z;const d=Math.hypot(dx,dz)
@@ -7987,6 +8068,18 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
          if(Math.sin(t*.9+a.seed)>.97){fr.rotation.x=1.5;u.head.rotation.x=.9*u.level}
          if(left<=0||mate.mode!=='groomed'){mode='ground';left=30+Math.random()*60}return}
        if(mode==='shuffle'){if(!grazer(t,dt)){mode='ground';left=20+Math.random()*30;meal=20+Math.random()*30;u.blade.forEach(m=>m.visible=false)}return}
+       if(kid&&mode==='ground'){
+         kid.wait-=dt;const h=habitatClock().hour
+         if(kid.wait<=0&&!st.want&&!st.start){const s=nook.filter(q=>free(q[0],q[1])&&[0,1,2,3,4,5].every(a=>free(q[0]+Math.sin(a*1.047),q[1]+Math.cos(a*1.047)))&&!troop.some(m=>m!==st&&m.g&&Math.hypot(m.g.position.x-q[0],m.g.position.z-q[1])<1.7)).sort((A,B)=>Math.hypot(A[0]-p.x,A[1]-p.z)-Math.hypot(B[0]-p.x,B[1]-p.z)),q=h>7&&h<17.5&&s[Math.floor(Math.random()*Math.min(3,s.length))];if(q){st.want=st.see=q;st.now=1}else kid.wait=6}
+         if(kid.wait<-50){st.want=null;st.now=1;kid.wait=5}
+         if(st.start){st.start=0;mode=st.mode='mind';left=90;const n=st.see;kid.side=Math.random()<.5?-1:1
+           if(![0,.6,-.6].every(a=>{const b=(face1=Math.atan2(n[2]-p.x,n[3]-p.z)-kid.side*.6)+kid.side*1.25+a;return free(p.x+Math.sin(b)*.8,p.z+Math.cos(b)*.8)})){kid.side*=-1;face1+=-kid.side*1.2}}
+       }
+       if(mode==='mind'){
+         // Turn a flank to the path, sit, and let her down to play.
+         const o=wrapA(face1-g.rotation.y);if(Math.abs(o)>.03&&!kid.down){g.rotation.y+=Math.max(-1.6*dt,Math.min(1.6*dt,o));sitPose(g,false,dt);const ph=t*7;u.legs.forEach((l,i)=>l.rotation.x+=(.25*Math.sin(ph+((i===0||i===3)?0:Math.PI))-l.rotation.x)*Math.min(1,dt*12));return}
+         kid.down=1;sitPose(g,true,dt,false,t);u.head.rotation.x=.95*u.level
+         if(kid.home){kid.home=kid.down=0;mode='ground';left=20+Math.random()*30;kid.wait=35+Math.random()*45}return}
        if(mode==='ground'&&kind==='gelada'){
          if(st.food>0){meal=Math.min(meal,st.food);st.food=0}
          meal-=dt
@@ -8002,7 +8095,7 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
          if(meal<-90){st.want=null;meal=20}
          if(st.start){st.start=0;mode=st.mode='shuffle';grazer=geladaGrazer(g,free,lawn);return}
        }
-       if(mode==='ground'){roam(a,t,dt);if(left<=0){if(Math.random()<.5&&groomStart(p))return;if(!seats.length)left=30+Math.random()*60}if(left<=0&&seats.length){const s=seats.filter(q=>!taken.has(q)).sort((A,B)=>Math.hypot(A[0]-p.x,A[2]-p.z)-Math.hypot(B[0]-p.x,B[2]-p.z))[0]
+       if(mode==='ground'){roam(a,t,dt);if(kid)return;if(left<=0){if(Math.random()<.5&&groomStart(p))return;if(!seats.length)left=30+Math.random()*60}if(left<=0&&seats.length){const s=seats.filter(q=>!taken.has(q)).sort((A,B)=>Math.hypot(A[0]-p.x,A[2]-p.z)-Math.hypot(B[0]-p.x,B[2]-p.z))[0]
            if(s){const b=yard.ways.get(s)[0];base=[b[0],b[2]];taken.add(s);at=s;mode='go';left=40}else left=30}return}
        if(mode==='go'){const dx=base[0]-p.x,dz=base[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4)
          sitPose(g,false,dt);if(left<=0){taken.delete(at);mode='ground';left=20;return}
@@ -8027,10 +8120,15 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
      }
      // Lean with the hill on the ground, and stay level on a rock or in a leap.
      const lean=dt=>{const px=g.rotation.x,pz=g.rotation.z,w=Math.min(1,dt*6);if(mode==='seat'||mode==='climb')g.rotation.x=g.rotation.z=0;else catGrade(g);g.rotation.x=px+(g.rotation.x-px)*w;g.rotation.z=pz+(g.rotation.z-pz)*w}
-     const live=yard?(a,t,dt)=>{brain(a,t,dt);lean(dt)
+     const live=yard?(a,t,dt)=>{brain(a,t,dt)
+       // Walk round the baby at play, not through her.
+       const mum=!kid&&mode!=='seat'&&mode!=='climb'&&troop.find(q=>q.kid&&q.kid.down)
+       if(mum){const p=g.position,m=mum.g.position,dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz)||.01;if(d<1.45){const w=Math.min(1.45-d,1.6*dt),e=Math.sin(g.rotation.y)*dz-Math.cos(g.rotation.y)*dx>0?1:-1,X=p.x+dx/d*w+dz/d*e*w*.7,Z=p.z+dz/d*w-dx/d*e*w*.7;if(free(X,Z)){p.x=X;p.z=Z;p.y=H(X,Z)}}}
+       lean(dt)
        if(mode==='seat'||mode==='climb')return
        // Give up on a place that a rock keeps the animal from reaching.
        if(yard.out(g.position,g.rotation.y)){stuck+=dt;if(stuck>5){stuck=0;st.now=1}}else stuck=Math.max(0,stuck-dt*.5)}:(a,t,dt)=>{brain(a,t,dt);lean(dt)}
+     if(kid)return (a,t,dt)=>{live(a,t,dt);if(kid.step(dt,t,!!kid.down))kid.home=1}
      if(kind!=='male')return live
      let next=10+Math.random()*40,k=-1,look=0,back=0
      return (a,t,dt)=>{

@@ -421,10 +421,12 @@
     "status": "documented",
     "source": "https://zoo.sandiegozoo.org/africa-rocks",
     "date": "undated",
-    "notes": "The Zoo describes rock hyraxes with klipspringers. Ledge positions and basking groups are estimated.",
+    "notes": "The Zoo describes rock hyraxes with klipspringers. Ledge positions and basking groups are estimated. The mother and two young follow a December 2016 Zoo story; their rock is estimated.",
     "tests": [
       "zoo-hoof-primates.cjs",
-      "zoo-stock.cjs"
+      "zoo-stock.cjs",
+      "zoo-hyrax.cjs",
+      "zoo-hyrax-young.cjs"
     ]
   },
   {

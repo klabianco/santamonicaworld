@@ -76,3 +76,8 @@ Behaviour notes for the fennec fox (`fennecFox` in `wild-walk/life.js`; placed i
   - About 60 fps, no page errors. `tests/zoo-path-canopies.cjs` follows three digging spells and checks that the sand is cleared away.
 - Verified: both foxes enjoy digging (F4) and the paw technique (F5). F5 also supports the hops to the planter, which are about 0.5 m each.
 - Estimates: how often and how long he digs, the pauses, the size and place of the scrape.
+
+### 2026-12-29: a fox that could freeze on its way home
+- Fault: in the morning, a fox whose straight way home just grazed a rock stopped, chose the same line again, and stood there for good.
+- Fix: once blocked, it goes round by another spot first.
+- Check: `tests/zoo-path-canopies.cjs` with 14 random sequences. The one that froze (seed 853 after the hyrax young were added) now digs three times by day.

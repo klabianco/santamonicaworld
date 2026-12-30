@@ -1949,15 +1949,25 @@ function aloeBloom(x,y,z){ALOE_SPOTS.push([x,y,z]);const mo=new Date().getMonth(
 function africaKopje(){
  const rock=['#b8ab98','#a89b88','#c8bca8'],free=(x,z,d)=>nearest(x,z).d>d
  // Clear of the mongooses' mound and marking stone.
- const clear=(x,z)=>Math.hypot(x-MONGOOSE_MOUND[0],z-MONGOOSE_MOUND[1])>.75&&Math.hypot(x-MONGOOSE_STONE.x+.3,z-MONGOOSE_STONE.z)>.8
+ const clear=(x,z)=>Math.hypot(x-MONGOOSE_MOUND[0],z-MONGOOSE_MOUND[1])>.75&&Math.hypot(x-MONGOOSE_STONE.x+.3,z-MONGOOSE_STONE.z)>.8&&Math.hypot(x-HYRAX_ROCK[0],z-HYRAX_ROCK[1])>1.3
  const tops=[],boulders=[]
  for(let i=0,n=0;i<200&&n<7;i++){const x=74+R()*32,z=-196+R()*18,s=1.6+R()*1.6;if(!free(x,z,s+3.8))continue;n++;const y=H(x,z)
    B(scene,rock[n%3],x,y+s*.35,z,s,s*.7,s*.85,round);B(scene,rock[(n+1)%3],x+s*.2,y+s*.85,z+s*.1,s*.65,s*.5,s*.6,round);tops.push([x+s*.2,y+s*1.33,z+s*.1]);boulders.push([x,z,s])
    for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}aloeBloom(X,Y,Z)}}
  const hy=tops.filter((q,k)=>k%2).map(([x,y,z])=>[x,y-.05,z]);klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]),{boulders,open:(x,z)=>free(x,z,3.4)&&clear(x,z)&&ALOE_SPOTS.every(([u,,v])=>Math.hypot(u-x,v-z)>.75)})
- hyraxes(hy,(x,z)=>free(x,z,4.5)&&clear(x,z),[...boulders,[MONGOOSE_MOUND[0],MONGOOSE_MOUND[1],.56],[MONGOOSE_STONE.x-.3,MONGOOSE_STONE.z,.68]])
+ hyraxes(hy,(x,z)=>free(x,z,4.5)&&clear(x,z),[...boulders,[MONGOOSE_MOUND[0],MONGOOSE_MOUND[1],.56],[MONGOOSE_STONE.x-.3,MONGOOSE_STONE.z,.68],[HYRAX_ROCK[0],HYRAX_ROCK[1],1.2]])
+ hyraxRock()
  groundHornbills((x,z)=>free(x,z,4.5)&&clear(x,z)&&!nearYard(x,z,BATELEUR_YARD,.7))
  mongooseCorner()
+}
+// The low sunning rock of the hyrax mother and her young: x, z and the height of its flat top above the ground.
+const HYRAX_ROCK=[87.9,-187.9,.5]
+function hyraxRock(){
+ const [x,z,h]=HYRAX_ROCK,g=H(x,z),geo=new T.SphereGeometry(1,30,22),q=geo.attributes.position
+ for(let i=0;i<q.count;i++){const X=q.getX(i),Y=q.getY(i),Z=q.getZ(i),w=(1+.05*Math.sin(X*5+Y*3)*Math.cos(Z*4-Y*2)+.03*Math.sin(X*8-Z*9))*(Y<0?Math.min(2.4,1/Math.sqrt(1.0001-Y*Y)):1);q.setXYZ(i,X*w,Math.min(.55,Y*w),Z*w)}
+ geo.computeVertexNormals();add(scene,geo,'#b3a591',x,g,z,1.12,h/.55,.82)
+ B(scene,'#a89b88',x+.95,g+.04,z-.35,.42,.26,.36,round);yardObstacle(x,z,.95)
+ hyraxFamily(x,g+h,z,Math.PI/2)
 }
 // The dwarf mongooses' corner, west of the big boulders and close to the path: a termite mound for the lookout, and an upright
 // stone they mark with scent. The mound, the stone and their places are guesses. Sources: habitats/dwarf-mongoose.md.

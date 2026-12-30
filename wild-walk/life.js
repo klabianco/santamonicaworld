@@ -8194,6 +8194,58 @@ function hyraxes(tops,open,boulders=[]){
        if(mode==='look')look(g,t,a)}}))}
 }
 
+// "Hop on Mom": a mother hyrax suns herself flat on a low rock while two half-grown young run round her, hop up on her back
+// and lie there. (x,y,z) is the middle of the rock's flat top. Sources and guesses: habitats/rock-hyrax.md.
+const HYRAX_BACK=[[.012,.174,-.115],[-.012,.166,.095]]
+function hyraxFamily(x,y,z,yaw){
+ const c=Math.cos(yaw),s=Math.sin(yaw),put=(p,u,h,w)=>p.set(x+c*u+s*w,y+h,z-s*u+c*w),seats=[null,null],kids=[],ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ const mum={jolt:0,side:0}
+ const flat=(u,f)=>{u.legs.forEach((l,j)=>{l.rotation.x=(j<2?-1.5:1.25)*f;l.rotation.z=(j%2?.35:-.35)*f})}
+ actor(()=>hyraxActor(x,y,z,yaw),g=>{const u=g.userData;return (a,t,dt)=>{
+   // Lying flat, breathing slowly. A landing youngster makes her dip and look round.
+   mum.jolt=Math.max(0,mum.jolt-dt*.7);flat(u,1);const n=mum.jolt
+   u.body.position.y=-.05+.003*Math.sin(t*1.5)-.012*Math.sin(Math.min(1,(1-n)*5)*Math.PI)*(n>0?1:0)
+   const want=n>0?mum.side*1.1:.7*Math.sin(t*.21+a.seed)*(Math.sin(t*.09+a.seed*3)>0?1:.15);u.head.rotation.y+=(want-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.06}})
+ for(let i=0;i<2;i++)actor(()=>{const g=hyraxActor(x,y,z,yaw);g.scale.setScalar(.52);g.userData.head.scale.setScalar(1.16);return g},g=>{
+   // Round her the young keep to an oval ring; th is the place on it, 0 at her nose.
+   const u=g.userData,p=g.position,me={i,th:i*Math.PI+1.2,on:-1,mode:'rest'};kids.push(me)
+   put(p,.255*Math.sin(me.th),0,.41*Math.cos(me.th))
+   let left=1+Math.random()*3,runs=1+Math.random()*3|0,goal=0,dir=1,v=0,ph=0,k=0,from=null,to=null,h0=0,h1=0,low=0
+   const ring=th=>[.255*Math.sin(th),.41*Math.cos(th)],mod=v=>((v%6.283)+6.283)%6.283
+   const hop=(A,B,yw,md)=>{from=A;to=B;h0=g.rotation.y;h1=h0+wrapA(yw-h0);k=0;me.mode='hop';me.next=md}
+   const dash=()=>{const o=kids[1-i],other=o.on<0?mod(o.th-me.th):null,chase=o.mode==='run';dir=chase?o.dir:Math.random()<.5?1:-1
+     let room=other==null?7:dir>0?other-.95:mod(-other)-.95;if(room<.5&&other!=null&&!chase){dir=-dir;room=dir>0?other-.95:mod(-other)-.95}
+     if(room<.5)return false;goal=Math.min(room,.9+Math.random()*4.5);me.mode='run';me.dir=dir;return true}
+   return (a,t,dt)=>{
+     if(kids.length<2)return
+     u.body.position.y=-.045*low;flat(u,low*.95)
+     if(me.mode==='hop'){k+=dt/.34;const e=Math.min(1,k),q=[0,1,2].map(j=>from[j]+(to[j]-from[j])*e);put(p,q[0],q[1]+.34*e*(1-e),q[2]);g.rotation.y=h0+(h1-h0)*ease(e*1.3);low*=.7
+       u.body.rotation.x=-.45*Math.cos(e*Math.PI);u.legs.forEach((l,j)=>l.rotation.x=Math.sin(e*Math.PI)*(j<2?-.9:.9));u.head.rotation.x=0
+       if(k>=1){u.body.rotation.x=0;me.mode=me.next;if(me.on>=0){mum.jolt=1;mum.side=Math.sign(from[0])||1;left=22+Math.random()*40}else left=.4+Math.random()}
+       return}
+     if(me.mode==='ride'){ // Sprawled on her back, head up now and then.
+       low+=(1-low)*Math.min(1,dt*3);const q=HYRAX_BACK[me.on];put(p,q[0],q[1]+.002*Math.sin(t*1.5),q[2]);u.head.rotation.y+=(.8*Math.sin(t*.5+a.seed+i)*Math.max(0,Math.sin(t*.19+i*2))-u.head.rotation.y)*Math.min(1,dt*4);u.head.rotation.x=-.12+.2*Math.max(0,Math.sin(t*.13+i*3))
+       if((left-=dt)<=0){const w=(Math.random()<.5?1:-1)*(1.57+(me.on?-1:1)*(.05+Math.random()*.3)),r=ring(w),o=kids[1-i];if(o.mode==='run'||o.mode==='hop'||o.on<0&&Math.abs(wrapA(o.th-w))<1){left=.5;return}
+         seats[me.on]=null;me.on=-1;me.th=w;runs=2+Math.random()*5|0;hop(q,[r[0],0,r[1]],yaw+(w>0?1.57:-1.57),'rest')}
+       return}
+     low+=(0-low)*Math.min(1,dt*5)
+     if(me.mode==='run'){
+       const slow=Math.min(1,goal*3);v=Math.min(1.15*slow+.12,v+5*dt);const r0=ring(me.th),sp=Math.hypot(.255*Math.cos(me.th),.41*Math.sin(me.th)),d=Math.min(goal,v*dt/sp);me.th+=dir*d;goal-=d
+       const r=ring(me.th);put(p,r[0],0,r[1]);const want=yaw+Math.atan2(dir*.255*Math.cos(me.th),-dir*.41*Math.sin(me.th)),off=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-11*dt,Math.min(11*dt,off))
+       ph+=v*dt*30;p.y+=.012*Math.abs(Math.sin(ph/2));u.legs.forEach((l,j)=>l.rotation.x=.75*Math.min(1,v)*Math.sin(ph+(j<2?0:2.4)));u.body.rotation.x=.08*Math.sin(ph);u.head.rotation.x=-.08;u.head.rotation.y*=.9
+       if(goal<=.001){v=0;me.mode='rest';runs--;left=.6+Math.random()*2.4;u.body.rotation.x=0}
+       return}
+     // A short stop: sniff the rock or look about.
+     const r=ring(me.th);put(p,r[0],0,r[1]);u.legs.forEach(l=>{l.rotation.x*=.8});const sniff=Math.sin(a.seed*7+runs)>0;u.head.rotation.x+=((sniff?.4+.08*Math.sin(t*9):-.1)-u.head.rotation.x)*Math.min(1,dt*8);u.head.rotation.y+=((sniff?0:.8*Math.sin(t*1.3+i))-u.head.rotation.y)*Math.min(1,dt*6)
+     if((left-=dt)>0)return
+     // Up she goes, from her side, when there's a place free.
+     const side=Math.abs(Math.sin(me.th))>.8,e=Math.cos(me.th)<0?0:1,n=seats[e]===null?e:-1 // the place on its own side
+     if(runs<=0&&side&&n>=0&&(kids[1-i].mode==='rest'||kids[1-i].mode==='ride')){const want=yaw+Math.PI/2*-Math.sign(Math.sin(me.th)),off=wrapA(want-g.rotation.y);if(Math.abs(off)>.12){g.rotation.y+=Math.max(-7*dt,Math.min(7*dt,off));left=0;return}
+       seats[n]=me;me.on=n;hop([r[0],0,r[1]],HYRAX_BACK[n],yaw+(Math.random()-.5)*.5,'ride');return}
+     if(kids[1-i].mode==='hop'||!dash())left=.4+Math.random()}
+ })
+}
+
 // Binturongs (bearcats): slow, shaggy, flat-footed climbers. They amble about the floor of their enclosure, then haul
 // themselves deliberately up a sloping log to a high shelf, gripping with their long tail, and curl up up there to doze
 // for a long while before climbing back down head first (they can turn their hind feet backwards to do it). Guesses:
@@ -8981,7 +9033,8 @@ function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null
        const x=p.x+Math.sin(g.rotation.y)*v,z=p.z+Math.cos(g.rotation.y)*v
        // A clear chord does not guarantee clearance on the turning arc.
        if(v>0&&fennecClear(x,z,x,z)){p.x=x;p.z=z;mv=true}
-       else if(Math.abs(off)<.12)F.goal=null
+       // Blocked: the same straight line would block again, so go round by another spot first.
+       else if(Math.abs(off)<.12){F.goal=null;F.dodge=true}
      }
    }
  }

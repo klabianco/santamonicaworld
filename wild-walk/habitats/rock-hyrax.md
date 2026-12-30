@@ -7,8 +7,25 @@
 | RH1 | San Diego Zoo Animals & Plants "Rock Hyrax": "Each day starts with a group sunbathing session for several hours. Once warmed up, they head out for a short period of feeding"; rock and bush hyraxes "huddle together to warm up in the morning"; hyraxes "spend most of the time, however, doing nothing; only about five percent of their time is spent in active pursuits". | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/rock-hyrax |
 | RH2 | The same page: "Rock hyraxes feed in a circle formation, with their head pointing to the outside of the circle to keep an eye out for predators"; "During each feeding period, the dominant male pauses between bites to watch for danger." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/rock-hyrax |
 | RH3 | The same page, on the male: "He sounds a shriek alarm if he sees anything of concern, which sends all of the hyraxes scrambling for cover", "where they remain absolutely still until they think the danger has passed." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/rock-hyrax |
+| RH4 | ZOONOOZ, "Little Rockers": two male rock hyraxes born at the Zoo on August 6, 2016. At four months, senior keeper Victoria Girdler says, "they love to lie on their parents, like 'Hop on Pop,' except it's more often 'Hop on Mom'." A lead keeper saw them 20 minutes after birth "already running around and trying to jump up on the rocks". | December 19, 2016 | https://sandiegozoowildlifealliance.org/story-hub/zoonooz/little-rockers |
 
 ## Changes
+
+### 2026-12-29: Hop on Mom
+- Source: RH4.
+- Before: only adults, and the ones that bask on rocks lay high on the tall boulders.
+- Change:
+  - A mother suns herself flat on a low rock beside the path.
+  - Two half-grown young run round her, stop to sniff, hop up onto her back and lie there for 22-62 s. She dips and looks round when one lands.
+  - The other hyraxes, klipspringers and hornbills keep off the rock.
+- Where to stand: the path at about (87.6, -184.9), 3 m from the rock.
+- Check:
+  - `tests/zoo-hyrax-young.cjs`, six seeds, 15 simulated minutes each: 26 to 30 hops up, both on her back 37 to 50% of the time, never closer than 0.18 m to each other (middle to middle), never off the rock, bellies 0 to 2.5 cm into her back.
+  - Frame rate about 60 before and after, no page errors. Standalone preview only.
+  - In all 21 other zoo tests run, one failed and showed an old fault in the fennec fox. See fennec-fox.md.
+  - First tries: the two ran through each other, and one hopped across the other to reach the far place.
+- Estimates: the rock and its place, their size (0.52 of the adult), the running and all timings. The two in the story were born in 2016, so this shows a remembered moment, not today's animals. No photo of it could be opened.
+- Not done: the klipspringer calf that the same story says lay in the sun with them.
 
 ### 2026-12-29: the alarm
 - Source: RH3.

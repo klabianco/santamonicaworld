@@ -3358,6 +3358,57 @@ function flossTrees(){const month=habitatClock().month+1
  for(const [x,z,h,s] of FLOSS_TREES){const t=flossSilk(x,z,h,s,month),y=H(x,z);if(!flossTrees.built)EarthMotion.addPackSolid(trailSolids,x,z,t.trunk,y-.5,y+4.9*h/12.5)}
  flossTrees.built=true}
 AREA_HOOKS.push([238,286,flossTrees])
+// A ginkgo on the bank of Terrace Lagoon. It turns gold in late autumn, drops its leaves in a yellow ring on the bank and
+// the water, stands bare in winter and leafs out in spring. Sources and guesses: habitats/ginkgo.md.
+const GINKGO=[137.6,198.4,9.2,37]
+// For each month, 1 to 12: leaves (share of a full crown), how gold they are, leaves on the ground.
+const GINKGO_YEAR=[0,[.02,1,.6],[0,1,.12],[.1,0,0],[.75,0,0],[1,0,0],[1,0,0],[1,0,0],[1,0,0],[1,.02,0],[1,.12,0],[.97,.7,.12],[.66,1,1]]
+function ginkgoTree(cx,cz,tall,seed0,month){
+ let k=seed0*7919;const rnd=()=>(k=k*16807%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a),y=H(cx,cz),f=tall/9.2,bark='#83776a',young='#94897a',[leaf,gold,litter]=GINKGO_YEAR[month]
+ const mesh=()=>({p:[],n:[],i:[]}),put=(m,c)=>{if(!m.i.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(m.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(m.p.length/3*2).fill(0),2));g.setIndex(m.i);add(scene,g,c,cx,y,cz,1,1,1)}
+ // A straight, lightly furrowed trunk to the top, and limbs that climb steeply in loose tiers.
+ const at=h=>[.1*Math.sin(h*.7)*f,h*f,.08*Math.sin(h*.9+1)*f],R1=h=>(.17*(1-h/9.6)+.012)*f,world=p=>[cx+p[0],y+p[1],cz+p[2]],ends=[]
+ for(let h=-.3;h<8.8;h+=.65)L(scene,bark,world(at(h)),world(at(h+.68)),R1(h)*1.05)
+ for(let j=0;j<5;j++){const a=j*tau/5+.3;L(scene,bark,world([.13*f*Math.cos(a),.42*f,.13*f*Math.sin(a)]),world([.27*f*Math.cos(a),-.08,.27*f*Math.sin(a)]),.06*f)}
+ const limb=(o,az,el,l,w,d)=>{const n=d?3:5;let p=o;for(let j=0;j<n;j++){const e=el+.07*j+rr(-.06,.06),a=az+rr(-.14,.14),q=[p[0]+Math.cos(a)*Math.cos(e)*l/n,p[1]+Math.sin(e)*l/n,p[2]+Math.sin(a)*Math.cos(e)*l/n];L(scene,d?young:bark,world(p),world(q),w*(1-.7*j/n));if(d||j)ends.push([p,q]);if(!d&&j)limb(q,az+(j%2?1:-1)*rr(.5,1),el+rr(-.15,.25),l*rr(.3,.46)*(1-.08*j),w*.45,1);p=q}}
+ for(let j=0;j<17;j++){const t=j/16,h=2.5+5.7*t;limb(at(h),j*2.4+rr(-.25,.25),rr(.4,.62)+.35*t,(3.05-1.95*t+.35*Math.sin(j*2.1))*f*(j<2?.85:1),R1(h)*.52,0)}
+ ends.push([at(7.9),at(8.8)],[at(7.2),at(8)])
+ // A fan-shaped leaf on a stalk, notched in the middle, drawn large enough to read from the path.
+ const fan=(m,o,n,r,spin)=>{const s=[n[2],0,-n[0]];let l=Math.hypot(...s);if(l<.05){s[0]=1;s[2]=0;l=1}const u=s.map(v=>v/l),v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],c=Math.cos(spin),q=Math.sin(spin),b=m.p.length/3,P=(a,d,up=0)=>{const A=Math.cos(a)*d,B=Math.sin(a)*d,X=A*c-B*q,Y=A*q+B*c;m.p.push(o[0]+u[0]*X+v[0]*Y+n[0]*up,o[1]+u[1]*X+v[1]*Y+n[1]*up,o[2]+u[2]*X+v[2]*Y+n[2]*up)}
+   P(0,0);P(-1,r*.86,r*.12);P(-.45,r);P(0,r*.74,r*.06);P(.45,r);P(1,r*.86,r*.12);for(let j=0;j<6;j++)m.n.push(...n);for(let j=1;j<5;j++)m.i.push(b,b+j,b+j+1)}
+ const greens=[mesh(),mesh(),mesh()],golds=[mesh(),mesh(),mesh()],unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)},full=8200
+ for(let j=0;j<full;j++){const [a,b]=ends[Math.floor(rnd()*ends.length)],t=rnd(),o=[0,1,2].map(i=>a[i]+(b[i]-a[i])*t+rr(-.17,.17)),out=unit([o[0]*.5+rr(-.8,.8),.55+rr(-.4,.8),o[2]*.5+rr(-.8,.8)]),r=rr(.1,.155)*(leaf<.3&&month<5?.5:1),spin=rnd()*tau,on=rnd()<leaf,turned=rnd()<gold
+   if(on)fan((turned?golds:greens)[j%3],o,out,r,spin)}
+ greens.forEach((m,j)=>put(m,(month===3||month===4?['#94b84c','#86ad45','#a3c25a']:gold>.4?['#a9b340','#98a83c','#b6b944']:['#5f8f3a','#6d9c43','#527f34'])[j]));golds.forEach((m,j)=>put(m,['#fbcb2e','#ffd94a','#efb922'][j]))
+ // Fallen leaves: thickest under the crown. Paths are swept; on the pond they float.
+ const down=[mesh(),mesh(),mesh()],pond=data.water[0][0],pool=87.53
+ for(let j=0;j<1500*litter;j++){const a=rnd()*tau,d=.25+4.6*f*Math.pow(rnd(),.75),x=d*Math.cos(a),z=d*Math.sin(a),X=cx+x,Z=cz+z,wet=inside(X,Z,pond)&&H(X,Z)<pool,q=[rr(-.25,.25),1,rr(-.25,.25)],spin=rnd()*tau,r=rr(.075,.115),near=nearest(X,Z)
+   if(near&&near.d<(near.s?.width||2.5)/2+.06)continue
+   if(!wet&&inside(X,Z,pond))continue
+   const e=.12;if(!wet){q[0]+=(H(X-e,Z)-H(X+e,Z))/(2*e);q[2]+=(H(X,Z-e)-H(X,Z+e))/(2*e)}else q[0]=q[2]=0
+   fan(down[j%3],[x,(wet?pool+.034:H(X,Z)+.03)-y,z],unit(q),r,spin)}
+ down.forEach((m,j)=>put(m,['#e6b52a','#efc646','#c99a2c'][j]))
+ return {ends,trunk:.2*f,y}
+}
+// In late autumn a leaf or two lets go at a time and flutters down.
+function ginkgoFall(cx,cz,tree){
+ const m={p:[],i:[]},r=.1;for(const [a,d] of [[0,0],[-1,.86],[-.45,1],[0,.74],[.45,1],[1,.86]])m.p.push(Math.cos(a)*d*r-r*.5,0,Math.sin(a)*d*r);for(let j=1;j<5;j++)m.i.push(0,j+1,j)
+ const N=16,pond=data.water[0][0],one=actor(()=>{const g=group(scene,cx,0,cz,0),geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(m.p,3));geo.setIndex(m.i);geo.computeVertexNormals()
+   const q=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:'#f3c832',side:T.DoubleSide}),N);q.frustumCulled=false;g.add(q);g.userData.leaves=q;g.userData.species='Ginkgo leaves';return g},g=>{
+   const q=g.userData.leaves,M=new T.Matrix4(),E=new T.Euler(),Q=new T.Quaternion(),P=new V(),one3=new V(1,1,1),none=new V(0,0,0),rnd=(a,b)=>a+Math.random()*(b-a),leaves=Array.from({length:N},()=>({wait:rnd(0,26),y:0,down:0}));g.userData.fall=leaves
+   return (a,t,dt)=>{const gust=.5+.5*Math.sin(t*.21)*Math.sin(t*.083+1);for(const [i,f] of leaves.entries()){
+     if(f.wait>0){f.wait-=dt*(.4+1.6*gust);if(f.wait<=0){const [p,b]=tree.ends[Math.floor(Math.random()*tree.ends.length)],h=Math.random();f.x=p[0]+(b[0]-p[0])*h;f.z=p[2]+(b[2]-p[2])*h;f.y=tree.y+p[1]+(b[1]-p[1])*h;f.v=0;f.ph=rnd(0,6);f.sw=rnd(1.6,2.6);f.s=rnd(0,6);f.down=0;const X=cx+f.x,Z=cz+f.z;f.dx=rnd(-.1,.32);f.dz=rnd(-.3,.12)}}
+     else if(!f.down){f.v+=(.85-f.v)*Math.min(1,dt*2.5);f.ph+=dt*f.sw*2;f.s+=dt*1.7;f.y-=f.v*dt*(1+.45*Math.sin(f.ph*2));f.x+=(f.dx*(.4+gust)+.55*Math.cos(f.ph)*.6)*dt;f.z+=(f.dz*(.4+gust)+.4*Math.sin(f.ph*.7)*.6)*dt
+       const X=cx+f.x,Z=cz+f.z,G=inside(X,Z,pond)?Math.max(87.53+.034,H(X,Z)+.03):H(X,Z)+.04;f.tilt=Math.min(1,Math.max(0,(f.y-G)/.4));if(f.y<=G){f.y=G;f.down=rnd(12,30)}}
+     else if((f.down-=dt)<=0){f.down=0;f.wait=rnd(2,24)}
+     const show=f.wait<=0,c=f.tilt||0;E.set(.75*Math.sin(f.ph||0)*c,f.s||0,.6*Math.cos((f.ph||0)*.8)*c);M.compose(P.set(f.x||0,f.y||0,f.z||0),Q.setFromEuler(E),show?one3:none);q.setMatrixAt(i,M)}
+   q.instanceMatrix.needsUpdate=true}})
+ one.far=40;return one
+}
+function lagoonGinkgo(){const month=habitatClock().month+1,[x,z,h,s]=GINKGO,t=ginkgoTree(x,z,h,s,month)
+ if(!lagoonGinkgo.built)EarthMotion.addPackSolid(trailSolids,x,z,t.trunk,t.y-.4,t.y+2.6)
+ lagoonGinkgo.built=true;if(month>=11)ginkgoFall(x,z,t);return t}
+AREA_HOOKS.push([138,197,lagoonGinkgo])
 // Firespike in Fern Canyon (San Diego Zoo "Botanical Tours: Fern Canyon" brochure, July 2021: the tour goes "down Fern
 // Canyon Trail, ending on Center Street"; stop 12 is Odontonema tubaeforme, "this evergreen shrub thrives in the
 // understory. Upright panicles of bright red, waxy flowers bloom from late summer through winter"; "Firespike grows best

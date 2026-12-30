@@ -1107,6 +1107,7 @@ function parkerAviary([p]){
    perchedBird(x,y,z,fa,body,body,bill,bl,kind)}
  tamarinTrees(TAMARIN_AT[0],TAMARIN_AT[1])
  motmotBank(-12,277,.5,-13.1,277.7)
+ rockLek(-7.5,H(-7.5,278.15)+1.6,278.15)
  toucanPair(-16.2,H(-16.2,277.3)+2.05,277.3)
 }
 

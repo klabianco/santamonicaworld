@@ -543,6 +543,21 @@
     ]
   },
   {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Andean cock-of-the-rock (display pair and female)",
+    "variants": [
+      "Andean cock-of-the-rock male",
+      "Andean cock-of-the-rock female"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/park-it-at-parker",
+    "date": "2018-10-22",
+    "notes": "The Zoo placed this species here in 2018; its 2026 color guide names only the Safari Park. The display follows the Zoo's species page. Numbers, limbs and timings are estimates.",
+    "tests": [
+      "zoo-lek.cjs"
+    ]
+  },
+  {
     "habitat": "Pond between Upper Center and Front Street",
     "species": "Wild mallard",
     "variants": [

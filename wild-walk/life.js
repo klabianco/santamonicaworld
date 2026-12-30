@@ -2598,6 +2598,52 @@ function lagoonFooting(x,z){
 AREA_HOOKS.push([104,268,()=>flock(FLAMINGO_LAGOON,10,lagoonFooting,lagoonStarts)])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 
+// Andean cocks-of-the-rock in Parker Aviary: two males face off on a limb in bursts of bowing, bouncing and flapping while
+// a brown female looks on. Sources and guesses: habitats/cock-of-the-rock.md.
+function rockCockActor(x,y,z,a,hen){
+ // The origin is at the feet. The male's round crest hides most of his bill.
+ const g=group(scene,x,y,z,a),u=g.userData,co=hen?'#7d4527':'#f0561a',lt=hen?'#8c5230':'#fb6d26',bk=hen?'#5d3320':'#1b1a1d',gy=hen?'#6d412a':'#aeb1b3',lg=hen?'#5a4a2a':'#e8a33a'
+ for(const s of [-1,1]){L(g,lg,[s*.016,.045,0],[s*.017,.006,.003],.0042);for(const k of [-1,0,1])L(g,lg,[s*.017,.005,.003],[s*.017+k*.007,.002,.024],.003);L(g,lg,[s*.017,.005,.003],[s*.017,.001,-.014],.003)}
+ u.body=limb(g,0,.042,0,p=>{B(p,co,0,.045,.004,.047,.048,.074,round).rotation.x=-.55;B(p,lt,0,.06,.034,.038,.042,.04,round);B(p,co,0,.092,.044,.03,.036,.032,round)
+   L(p,bk,[0,.018,-.055],[0,-.025,-.135],.018);B(p,bk,0,-.028,-.14,.023,.006,.02,round).rotation.x=-.5
+   u.fold=[-1,1].map(s=>limb(p,0,0,0,w=>{B(w,bk,s*.043,.036,-.022,.012,.026,.064,round).rotation.x=-.6;B(w,gy,s*.034,.06,-.036,.017,.01,.032,round).rotation.x=-.6}))})
+ u.head=limb(u.body,0,.118,.052,h=>{B(h,co,0,.008,0,.026,.025,.029,round)
+   if(hen){B(h,co,0,.03,.02,.007,.016,.02,round);L(h,'#4a3a22',[0,.004,.024],[0,-.002,.05],.006,cone)}
+   else{L(h,'#e8a33a',[0,.0,.024],[0,-.006,.05],.0062,cone);B(h,lt,0,.031,.022,.0095,.034,.041,round);B(h,'#c23f12',0,.034,.023,.0102,.0265,.0325,round);B(h,lt,0,.033,.0225,.0108,.024,.03,round)}
+   for(const s of [-1,1]){B(h,hen?'#c9c2b0':'#f4e7b4',s*.0232,.01,.012,.0042,.0066,.0066,round);B(h,'#121011',s*.0262,.01,.0127,.0032)}})
+ u.jaw=limb(u.head,0,-.004,.022,j=>L(j,hen?'#4a3a22':'#d88f2c',[0,-.002,0],[0,-.004,.022],.0045,cone))
+ u.wings=[-1,1].map(s=>limb(u.body,s*.036,.066,-.004,p=>{B(p,bk,s*.07,0,-.014,.07,.008,.042,round);B(p,gy,s*.045,.006,-.03,.034,.006,.024,round);B(p,co,s*.03,.004,.012,.034,.008,.02,round);for(let i=0;i<5;i++)B(p,bk,s*(.115-.004*(i-1)**2),-.001,-.052+.015*i,.042,.004,.0095,round).rotation.y=s*.3}))
+ u.wings.forEach(w=>w.visible=false);u.species=hen?'Andean cock-of-the-rock female':'Andean cock-of-the-rock male';return g}
+function rockLek(x,y,z){
+ // A limb along x for the two males, and a second one above and behind for the female. y is the top of the males' limb.
+ const wood='#6a5a45',G=H(x-1.15,z-.15);L(scene,wood,[x-1.15,G-.15,z-.15],[x-1.08,y+1.05,z-.1],.05);L(scene,wood,[x-1.1,y-.03,z-.1],[x+1.05,y-.019,z],.019);L(scene,wood,[x+1.05,y-.019,z],[x+1.4,y+.12,z-.1],.011)
+ L(scene,wood,[x-1.09,y+.5,z-.11],[x+.55,y+.585,z-.42],.015);L(scene,wood,[x+.55,y+.585,z-.42],[x+.85,y+.78,z-.5],.009)
+ const rnd=(a,b)=>a+Math.random()*(b-a),st={mode:'glare',k:0,left:rnd(4,8),lead:0,near:false},HOME=[-.5,.5],YAW=[1.25,-1.25],sm=q=>q*q*(3-2*q)
+ const male=i=>g=>{const u=g.userData,s=i?-1:1;let off=0,o0=0,o1=0,hop=9,wait=0,bow=.3,hx=.1,hy=0,up=0,jaw=0,flap=0,ph=Math.random()*6,yaw=YAW[i]
+   return (a,t,dt)=>{
+     if(i===0){st.k+=dt;const h=habitatClock().hour,go=(m,l)=>{st.mode=m;st.k=0;st.left=l};if(st.k>st.left){
+       if(st.mode==='glare'){if(h>6.5&&h<18){st.lead=Math.random()<.5?0:1;go('call',2.2)}else go('glare',5)}
+       else if(st.mode==='call')go('frenzy',st.near?rnd(8,12):rnd(4,7));else go('glare',rnd(4,st.near?7:11))}}
+     // The one who calls first starts a beat before the other joins in.
+     const m=st.mode,k=st.k-(st.lead===i?0:m==='call'?.8:.15);let B0=.42,X=-.12,Y=0,U=0,J=0,F=0,f=6
+     if(m==='glare'){B0=.62;X=-.38;Y=.12*Math.tanh(4*Math.sin(t*.7+ph));U=-.012}
+     else if(m==='call'&&k>0){const q=(k%.75)/.75;f=11;B0=q<.45?.15:.7;X=q<.45?-.35:.1;J=q<.45?.5:0;U=q<.45?.008:-.01}
+     else if(m==='frenzy'&&k>0){f=12;const w=k*(6.4+.5*i)+ph,c=Math.sin(k*1.15+ph*.5);B0=c>.1?.75+.22*Math.sin(w):.28+.12*Math.sin(w);X=.42*Math.sin(w*1.5);Y=.3*Math.sin(w*.5);U=.013*Math.sin(w*2);J=Math.sin(w*.5)>.3?.4:0;F=c>-.35?1:0
+       if((wait-=dt)<=0&&hop>=1){wait=rnd(.55,1.3);o0=off;o1=Math.max(-.13,Math.min(.13,off+(Math.random()<.5?-1:1)*rnd(.07,.14)));hop=0}}
+     if(hop<1){hop=Math.min(1,hop+dt/.26);off=o0+(o1-o0)*sm(hop);F=1}
+     const e=Math.min(1,dt*f);bow+=(B0-bow)*e;hx+=(X-hx)*e;hy+=(Y-hy)*e;up+=(U-up)*e;jaw+=(J-jaw)*Math.min(1,dt*15);flap+=(F-flap)*Math.min(1,dt*9);const tw=m==='frenzy'?.22*Math.sin(t*2.3+ph):0;yaw+=(YAW[i]+tw-yaw)*Math.min(1,dt*5)
+     g.position.set(x+HOME[i]+off,y+(hop<1?.055*Math.sin(Math.PI*hop):0),z);g.rotation.set(0,yaw,0);u.body.rotation.x=bow;u.body.position.y=.042+up;u.head.rotation.set(hx-bow*.55,hy,0,'YXZ');u.jaw.rotation.x=jaw
+     const open=flap>.12;u.wings.forEach((w,j)=>{const q=j?1:-1;w.visible=open;w.scale.setScalar(.35+.65*flap);w.rotation.set(0,-q*.35*(1-flap),q*(.35+.6*Math.sin(t*44+ph))*flap)});u.fold.forEach(w=>w.visible=!open)
+     u.mode=m;u.off=off;u.hop=hop<1;u.flap=flap}}
+ // The female works her way along the upper limb in hops, closer when she is curious, then away again.
+ const at=q=>[x-.75+1.2*q,y+.518+.0622*q+.016,z-.174-.227*q],hen=g=>{const u=g.userData;let p=.15,p0=.15,p1=.15,hop=1,wait=2,aim=.15,rest=rnd(6,14),hx=0,hy=0,ph=Math.random()*6
+   return (a,t,dt)=>{if((rest-=dt)<=0){st.near=!st.near;aim=st.near?.62:.12;rest=st.near?rnd(18,32):rnd(16,30)}
+     if(hop>=1&&(wait-=dt)<=0&&Math.abs(aim-p)>.02){p0=p;p1=p+Math.max(-.12,Math.min(.12,aim-p));hop=0;wait=rnd(.5,1.4)}
+     if(hop<1){hop=Math.min(1,hop+dt/.28);p=p0+(p1-p0)*sm(hop)}
+     const v=at(p);g.position.set(v[0],v[1]+(hop<1?.05*Math.sin(Math.PI*hop):0),v[2])
+     const w=t*.75+ph,q=Math.tanh(5*Math.sin(w)),busy=st.mode==='frenzy';hx+=((busy?.5:.15)-hx)*Math.min(1,dt*5);hy+=(.55*q-hy)*Math.min(1,dt*7);u.head.rotation.set(hx-.05,hy,.12*q,'YXZ');u.body.rotation.x=.1+(busy?.2:0)*Math.min(1,hx*2);u.jaw.rotation.x=0;u.near=st.near;u.p=p}}
+ const birds=[0,1].map(i=>actor(()=>rockCockActor(x+HOME[i],y,z,YAW[i],false),male(i)));birds.push(actor(()=>rockCockActor(...at(.15),.35,true),hen));return birds
+}
 // A pair of keel-billed toucans in Parker Aviary toss a fruit to each other, bill to bill, until one of them eats it.
 // Sources and guesses: habitats/toucans.md.
 function keelToucanActor(x,y,z,a){

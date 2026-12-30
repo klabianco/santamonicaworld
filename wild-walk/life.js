@@ -8994,7 +8994,13 @@ function hyraxActor(x,y,z,a){
 function hyraxMorning(){const sp=habitatClock().sun
  if(sp)return sp.alt>.03&&Math.sin(sp.az)>.05?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
  const h=habitatClock().hour;return h>=7.5&&h<11.5?1.9:null}
-function hyraxes(tops,open,boulders=[]){
+// The last sun ("Soaking Up the Sun", San Diego Zoo, 2019-06-25: "When it starts getting cool again before sunset, rock hyrax
+// return to the top of those sunbaked rocks to absorb the remaining warmth. Then, they head back to a rock crevice until
+// morning."). Gives the way to face while the sun is low in the west, 'night' until sunrise, or null.
+function hyraxEvening(){const sp=habitatClock().sun
+ if(sp){const west=Math.sin(sp.az)<0;return west&&sp.alt>-.015&&sp.alt<.36?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):sp.alt<=.03?'night':null}
+ const h=habitatClock().hour;return h>=15.25&&h<17?-1.1:h>=17||h<6.75?'night':null}
+function hyraxes(tops,open,boulders=[],rock=null){
  // Boulders are [x, z, half-length]; at ground level each is an ellipse .866 of its full size.
  const rockRoom=(x,z)=>{let m=9;for(const [u,v,s] of boulders){const dx=x-u,dz=(z-v)/.85;m=Math.min(m,Math.hypot(dx,dz)-.866*s)}return m}
  const free=(x,z)=>open(x,z)&&rockRoom(x,z)>.2
@@ -9024,7 +9030,7 @@ function hyraxes(tops,open,boulders=[]){
  const around=(p,q)=>{const x=p.x-hs[0],z=p.z-hs[1],off=wrapA(q[2]-Math.atan2(x,z));if(Math.hypot(x,z)>2||Math.abs(off)<.6)return q
    const a=Math.atan2(x,z)+Math.max(-1,Math.min(1,off)),w=[hs[0]+Math.sin(a)*1.25,hs[1]+Math.cos(a)*1.25];return insideBy(...w,poly,.1)&&clear(p.x,p.z,...w)?w:q}
  const ringUp=t=>{feed.now=t;feed.next??=t+15+Math.random()*20;if(t<feed.next)return
-   feed.next=t+20;if(hyraxMorning()!=null)return
+   feed.next=t+20;if(hyraxMorning()!=null||rock&&hyraxEvening()!=null)return
    if(hd===1e9&&!hs){hd=1e8;pick()}if(!hs)return
    // Each takes the place nearest its own side, so nobody crosses the ring.
    const by=herd.map((g,i)=>[Math.atan2(g.position.x-hs[0],g.position.z-hs[1]),i]).sort((a,b)=>a[0]-b[0]);let turn=0;by.forEach(([a],k)=>{turn+=wrapA(a-by[0][0]-k*6.283/herd.length)/herd.length})
@@ -9060,8 +9066,66 @@ function hyraxes(tops,open,boulders=[]){
    u.head.rotation.x+=((down?1.22+.09*Math.sin(t*9+a.seed):i?.05+.04*Math.sin(t*11):-.18)-u.head.rotation.x)*e
    u.head.rotation.y+=((down?.25*Math.sin(t*.8+a.seed):u.fy)-u.head.rotation.y)*e}
 
+ // Evening on the flat rock: one after another they trot to its foot, hop up and lie close together, facing the sun. When it
+ // has set they hop down, last up first, and tuck in under the foot of a big boulder until morning.
+ const dusk={lane:null,up:[],beds:null},SEATS=[[0,.2],[-.25,.17],[.25,.18],[-.13,-.26],[.13,-.25]],LANE=[.95,-.31]
+ const foot=()=>[rock.x+LANE[0]*1.42,rock.z+LANE[1]*1.42],edge=()=>[rock.x+LANE[0]*.72,rock.z+LANE[1]*.6]
+ const sunSeat=(n,az)=>{const [u,v]=SEATS[n];return [rock.x-.05+Math.sin(az)*v+Math.cos(az)*u,rock.z+Math.cos(az)*v-Math.sin(az)*u]}
+ const beds=()=>{if(dusk.beds)return dusk.beds;const o=[],f=foot(),all=[]
+   for(const [u,v,s] of boulders)if(s>1.3)for(let k=0;k<72;k++){const a=k*.0873,x=u+Math.sin(a)*(.866*s+.26),z=v+Math.cos(a)*(.866*s+.26)*.85;if(insideBy(x,z,poly,.3)&&open(x,z)&&rockRoom(x,z)>.18&&trunkGap(x,z)>.4)all.push([x,z,Math.atan2(Math.sin(a),Math.cos(a)*.85),Math.hypot(x-f[0],z-f[1])+(clear(...f,x,z)?0:9)])}
+   all.sort((a,b)=>a[3]-b[3]);for(const q of all)if(o.length<RING&&!o.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<.36))o.push(q);return dusk.beds=o}
+ const turnTo=(g,yaw,most)=>{const off=wrapA(yaw-g.rotation.y);g.rotation.y+=Math.max(-most,Math.min(most,off));return Math.abs(off)}
+ const trot=(g,q,dt,top,y)=>{const u=g.userData,p=g.position,dx=q[0]-p.x,dz=q[1]-p.z,d=Math.hypot(dx,dz);if(d<.015)return true
+   const off=d>.06?turnTo(g,Math.atan2(dx,dz),6*dt):0;u.pace=Math.min(top,(u.pace||0)+2.5*dt,.12+d*4);const v=Math.min(d,u.pace*Math.max(0,Math.cos(off))*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=y??H(p.x,p.z)
+   u.step=(u.step||0)+v*19;u.legs.forEach((l,j)=>l.rotation.x=.5*Math.min(1,u.pace*2)*Math.sin(u.step+(j===0||j===3?0:Math.PI)));return false}
+ const ease=(g,dt,low,hx,hy,k=4)=>{const u=g.userData,e=Math.min(1,dt*k);u.body.position.y+=(low-u.body.position.y)*e;u.body.rotation.x*=1-e;u.head.rotation.x+=(hx-u.head.rotation.x)*e;u.head.rotation.y+=(hy-u.head.rotation.y)*e;return e}
+ const still=(g,dt)=>g.userData.legs.forEach(l=>l.rotation.x*=1-Math.min(1,dt*8))
+ // From anywhere in the yard to the rock's foot: a grid of clear spots, each knowing the next one on the shortest way there.
+ let ways=null
+ const wayTo=p=>{const f=foot();if(clear(p.x,p.z,...f))return f
+   if(!ways){const G=.6,ok=new Map(),key=(i,j)=>i*1000+j;for(let i=0;i*G<32;i++)for(let j=0;j*G<18;j++){const x=74.2+i*G,z=-195.8+j*G;if(insideBy(x,z,poly,.15)&&trunkGap(x,z)>.4&&rockRoom(x,z)>.2)ok.set(key(i,j),{i,j,x,z,d:1e9,to:null})}
+     const line=[];for(const n of ok.values())if(Math.hypot(n.x-f[0],n.z-f[1])<2&&clear(n.x,n.z,...f)){n.d=Math.hypot(n.x-f[0],n.z-f[1]);line.push(n)}
+     for(let k=0;k<line.length;k++){const n=line[k];for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const m=ok.get(key(n.i+u,n.j+v)),d=n.d+Math.hypot(u,v)*G;if(m&&m!==n&&d<m.d-1e-6&&clear(m.x,m.z,n.x,n.z)){m.d=d;m.to=n;line.push(m)}}}
+     ways=[...ok.values()].filter(n=>n.d<1e9)}
+   let best=null,bd=1e9;for(const n of ways){const l=Math.hypot(n.x-p.x,n.z-p.z);if(l<1.6&&l+n.d<bd&&(l<.3||clear(p.x,p.z,n.x,n.z))){bd=l+n.d;best=n}}
+   if(!best){for(const n of ways){const l=Math.hypot(n.x-p.x,n.z-p.z);if(l<bd){bd=l;best=n}}return best?[best.x,best.z]:null}
+   // Cut the corners that can be cut.
+   let go=best;for(let n=best,k=0;n&&k<12;n=n.to,k++)if(clear(p.x,p.z,n.x,n.z))go=n;return [go.x,go.z]}
+ // Walks to q round whatever is in the way, waiting behind anyone nearer to it.
+ const goTo=(g,q,t,dt)=>{const u=g.userData,p=g.position,d=Math.hypot(q[0]-p.x,q[1]-p.z)
+   if(herd.some(o=>o!==g&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<.42&&Math.hypot(q[0]-o.position.x,q[1]-o.position.z)<d-.02&&o.userData.eve&&o.userData.eve!=='sun'&&o.userData.eve!=='sleep')){u.pace=0;still(g,dt);return false}
+   if(!u.via||t>u.viaAt){u.via=u.eve==='go'?wayTo(p):toRing(p,q);u.viaAt=t+4;if(!u.via){u.eve=null;u.fresh=true;u.eveAt=t+60;return false}}
+   if(trot(g,u.via,dt,1.1)){if(Math.hypot(u.via[0]-q[0],u.via[1]-q[1])<.02){u.via=null;return true}u.via=null}return false}
+ const evening=(g,i,a,t,dt)=>{if(!rock)return false;const u=g.userData,p=g.position,az=hyraxEvening(),sun=typeof az==='number'
+   if(!u.eveSet){u.eveSet=true;u.eveAt=t+(sun?0:2+i*1.5) // Someone who arrives late in the day finds them already settled.
+     if(sun){const q=sunSeat(i,az);p.set(q[0],rock.y,q[1]);g.rotation.y=az;u.eve='sun';u.n=i;dusk.up[i]=g}
+     else if(az==='night'&&beds()[i]){const q=beds()[i];p.set(q[0],H(q[0],q[1]),q[1]);g.rotation.y=q[2];u.eve='sleep'}}
+   if(!u.eve){if(az===null){u.eveAt=t+2+Math.random()*14;return false}if(t<u.eveAt||t<scare.end||feed.end>t)return false;u.eve=sun?'go':'bed';u.pace=0;u.via=null}
+   const hop=(A,B,ya,yb,next)=>{u.k=Math.min(1,u.k+dt/.42);const k=u.k;p.set(A[0]+(B[0]-A[0])*k,ya+(yb-ya)*k+.2*4*k*(1-k),A[1]+(B[1]-A[1])*k);u.body.rotation.x=(yb>ya?-.55:.3)*Math.sin(k*Math.PI);u.legs.forEach((l,j)=>l.rotation.x=(j<2?-.7:.8)*Math.sin(k*Math.PI));if(k===1){u.body.rotation.x=0;u.pace=.3;u.eve=next}}
+   const f=foot(),e=edge(),fy=H(f[0],f[1])
+   if(u.eve==='go'){ease(g,dt,0,.05,0)
+     if(!sun){u.eve='bed';u.via=null;return true}
+     const near=Math.hypot(p.x-f[0],p.z-f[1]);if(near<.95&&dusk.lane&&dusk.lane!==g){u.pace=0;still(g,dt);turnTo(g,Math.atan2(rock.x-p.x,rock.z-p.z),2*dt);return true}
+     if(near<.95)dusk.lane=g
+     if(goTo(g,f,t,dt))u.eve='crouch'}
+   else if(u.eve==='crouch'){still(g,dt);ease(g,dt,-.02,-.25,0,8);if(turnTo(g,Math.atan2(e[0]-f[0],e[1]-f[1]),5*dt)<.05){u.k=0;u.body.position.y=0;u.eve='up'}}
+   else if(u.eve==='up')hop(f,e,fy,rock.y,'seat')
+   else if(u.eve==='seat'){if(u.n==null){u.n=0;while(dusk.up[u.n])u.n++;dusk.up[u.n]=g}ease(g,dt,0,.1,0)
+     const q=sunSeat(u.n,sun?az:-1.1);if(trot(g,q,dt,.5,rock.y)){u.eve='sun';dusk.lane=null}}
+   else if(u.eve==='sun'){still(g,dt);const watch=u.n===0?Math.max(0,Math.sin(t*.19+a.seed)):Math.max(0,Math.sin(t*.11+a.seed*2)-.55)
+     if(sun){turnTo(g,az+.12*Math.sin(a.seed*7+u.n),.8*dt);u.rest=0}
+     ease(g,dt,-.034+.003*Math.sin(t*1.5+a.seed),.02-.3*watch,(u.n===0?.7:.35)*Math.sin(t*.33+a.seed)*watch,1.6)
+     // The last one up is the first to leave.
+     if(!sun&&(u.rest=(u.rest||0)+dt)>3+Math.random()*2&&!dusk.lane&&!dusk.up.slice(u.n+1).some(Boolean)){dusk.lane=g;u.eve='back';u.pace=0}}
+   else if(u.eve==='back'){ease(g,dt,0,.05,0);if(trot(g,e,dt,.6,rock.y)){u.eve='brink'}}
+   else if(u.eve==='brink'){still(g,dt);ease(g,dt,0,.3,0,6);if(turnTo(g,Math.atan2(f[0]-e[0],f[1]-e[1]),5*dt)<.05){u.k=0;u.eve='down'}}
+   else if(u.eve==='down'){hop(e,f,rock.y,fy,'bed');if(u.eve==='bed'){dusk.up[u.n]=null;u.n=null;dusk.lane=null;u.via=null}}
+   else if(u.eve==='bed'){const q=beds()[i];if(az!=='night'||!q){u.eve=null;u.eveAt=t+5;u.fresh=true;return false}ease(g,dt,0,.05,0);if(goTo(g,q,t,dt))u.eve='sleep'}
+   else if(u.eve==='sleep'){if(az!=='night'){u.eve=null;u.eveAt=t+5;u.fresh=true;return false}still(g,dt);turnTo(g,beds()[i][2],2*dt);ease(g,dt,-.035+.003*Math.sin(t*1.1+a.seed),.12,0,2)}
+   return true}
+
  for(let i=0;i<RING;i++){const st=spot();if(!st)return;let seat=null;const seatOf=()=>{if(hd===1e9&&!hs){hd=1e8;pick()}if(!seat&&hs){const az=hyraxMorning()??1.9,across=i<3?(i-1)*.23:(i-3.5)*.23,along=i<3?.17:-.2;seat=[hs[0]+Math.sin(az)*along+Math.cos(az)*across,hs[1]+Math.cos(az)*along-Math.sin(az)*across]}return seat}
-   actor(()=>{const g=hyraxActor(st[0],H(...st),st[1],Math.random()*6.3);herd.push(g);return g},g=>roamer(g,poly,{speed:1,leg:.08,swing:.6,bob:.01,turn:4,graze:.6,pause:[6,25],space:.25,rise:()=>scare.end>feed.now?scare.end-feed.now+Math.random()*4:0,
+   actor(()=>{const g=hyraxActor(st[0],H(...st),st[1],Math.random()*6.3);herd.push(g);return g},g=>{const day=roamer(g,poly,{interrupt:g=>{const f=g.userData.fresh;g.userData.fresh=false;return f},speed:1,leg:.08,swing:.6,bob:.01,turn:4,graze:.6,pause:[6,25],space:.25,rise:()=>scare.end>feed.now?scare.end-feed.now+Math.random()*4:0,
      spot:()=>{const p=g.position,u=g.userData;if(!(u.hq>0)&&hyraxMorning()!=null&&seatOf())return toRing(p,seat);if(feed.now<feed.end-8&&(feed.now<feed.from+60||atRing(i,p)<1))return toRing(p,around(p,feed.seats[i]));for(let i=0;i<20;i++){const q=spot();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<8;for(let k=1;k<6&&ok;k++)ok=open(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok&&clear(p.x,p.z,...q))return q}return null},
      atGoal:(at,g)=>{const m=hyraxMorning();if(m==null){if(atRing(i,g.position)<1e8&&atRing(i,g.position)>=1)return -.05;if(atRing(i,g.position)<1)return -(feed.end-feed.now+Math.random()*3);if(feed.next>feed.now&&feed.next-feed.now<90)return -(Math.min(6+Math.random()*30,feed.next-feed.now)+Math.random()*2)}
        if(m!=null&&seat&&!(g.userData.hq>0))return Math.hypot(g.position.x-seat[0],g.position.z-seat[1])<1?-(90+Math.random()*90):-(.5+Math.random());return Math.random()<.7?-(30+Math.random()*60):0},
@@ -9074,7 +9138,7 @@ function hyraxes(tops,open,boulders=[]){
        if(mode==='look'&&seat&&a.az!=null&&Math.hypot(p.x-seat[0],p.z-seat[1])<1){const f=Math.min(1,dt*.6);p.x+=(seat[0]-p.x)*f;p.z+=(seat[1]-p.z)*f;p.y=H(p.x,p.z)
          g.rotation.y+=wrapA(a.az-g.rotation.y)*Math.min(1,dt);u.body.position.y+=(-.03-u.body.position.y)*f;u.head.rotation.y*=.95;u.head.rotation.x=-.15;return}
        if(u.body.position.y<-.001)u.body.position.y*=.9
-       if(mode==='look')look(g,t,a)}}))}
+       if(mode==='look')look(g,t,a)}});return (a,t,dt)=>evening(g,i,a,t,dt)||day(a,t,dt)})}
 }
 
 // "Hop on Mom": a mother hyrax suns herself flat on a low rock while two half-grown young run round her, hop up on her back

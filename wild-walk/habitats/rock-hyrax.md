@@ -8,8 +8,24 @@
 | RH2 | The same page: "Rock hyraxes feed in a circle formation, with their head pointing to the outside of the circle to keep an eye out for predators"; "During each feeding period, the dominant male pauses between bites to watch for danger." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/rock-hyrax |
 | RH3 | The same page, on the male: "He sounds a shriek alarm if he sees anything of concern, which sends all of the hyraxes scrambling for cover", "where they remain absolutely still until they think the danger has passed." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/rock-hyrax |
 | RH4 | ZOONOOZ, "Little Rockers": two male rock hyraxes born at the Zoo on August 6, 2016. At four months, senior keeper Victoria Girdler says, "they love to lie on their parents, like 'Hop on Pop,' except it's more often 'Hop on Mom'." A lead keeper saw them 20 minutes after birth "already running around and trying to jump up on the rocks". | December 19, 2016 | https://sandiegozoowildlifealliance.org/story-hub/zoonooz/little-rockers |
+| RH5 | "Soaking Up the Sun": "Later, as the day gets hotter, they cool off by resting inside the rock crevices. When it starts getting cool again before sunset, rock hyrax return to the top of those sunbaked rocks to absorb the remaining warmth. Then, they head back to a rock crevice until morning." | June 25, 2019 | https://sandiegozoowildlifealliance.org/story-hub/zoonooz/soaking-up-the-sun |
 
 ## Changes
+
+### 2026-12-30: the last sun
+- Source: RH5.
+- Before: the five ground hyraxes nibbled and wandered on through dusk and all night.
+- Change:
+  - While the real San Diego sun is low in the west (below about 20 degrees, some 1.5 to 2 hours before sunset), the five trot one by one to a flat, knee-high rock near the path, hop up and lie close together, facing the sun. One keeps watch.
+  - After sunset they hop down, last up first, and tuck in side by side under the foot of a big boulder until sunrise.
+  - Someone who arrives late in the day finds them already settled.
+  - The three hyraxes on the boulder tops were sunk about 10 cm into the rock. They now lie on it.
+- Where to stand: the path at about (94.2, -181.3), 4 m from the rock.
+- Check: `tests/zoo-hyrax-evening.cjs`, eight seeds: all five up 73 to 125 s after the sun gets low, all in bed about 20 s after it sets, nobody jumps, walks through the rock or leaves the yard.
+- Verified: that rock hyraxes return to warm rock tops before sunset and spend the night in a crevice (RH5, about the species, not this yard).
+- Estimates: the rock and its place, that they lie in a huddle, the order, all timings. The model has no crevices, so they sleep under a boulder's overhang.
+- Not done: the hyraxes on the boulder tops, and the mother with her young, stay where they are at night.
+- Older fault, seen before and after this change: in the morning one or two of the five sometimes fail to find their way to the heap.
 
 ### 2026-12-29: sunning with the klipspringer calf
 - Source: RH4. Victoria Girdler: "We'll find the klipspringer baby lying in the sun with the baby hyraxes." The caption adds that they "get along well and can be found sunning themselves together".

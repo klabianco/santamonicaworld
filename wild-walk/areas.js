@@ -3056,6 +3056,7 @@ function gharialPool(){
  for(const [x,z] of pool.slice(0,-1)){
    B(scene,'#928872',x,w-.26,z,1.12,.39,.7,stone)
  }
+ terrapinLog(w,[6.45,w+.1,458.5],[6.95,H(6.95,461.2)+.17,461.2],[5.9,461.45,1.45,1.55])
  gharials(pool,w,[[10.6,448.5],[11.5,455],[-6.5,449],[12,446]].filter(([x,z])=>insideBy(x,z,GHARIAL_YARD,1)&&!inside(x,z,pool)))
 }
 AREA_HOOKS.push([3,456,gharialPool])

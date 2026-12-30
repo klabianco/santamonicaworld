@@ -6470,6 +6470,52 @@ function softshell(shoal,pool,w){
      if(u.puffs){const on=mode==='dig'&&k<6||mode==='rise'&&k<1.6||mode==='strike'||mode==='draw'&&k<.5;u.puffs.forEach((m,i)=>{const q=((t*.55+i*.35)%1),a=i*2.4;m.visible=on||m.material.opacity>.02;m.position.set(Math.cos(a)*(.22+.24*q),.06+.12*q,Math.sin(a)*(.28+.26*q));m.scale.set(.09+.17*q,.03+.05*q,.09+.17*q);m.material.opacity+=((on?.2*(1-q):0)-m.material.opacity)*Math.min(1,dt*5)})}
    }})
 }
+// A male painted terrapin basking on a pale log at the pool's edge, craning its neck up at the sun, as in a visitor's
+// photo from the zoo. Sources and guesses are in habitats/gharial.md.
+function terrapinActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),u=g.userData,sh='#a09a7c',lt='#b4ad8d',bk='#26272a',skin='#4c4947',rust='#b0683f',ash='#c9c1b8'
+ const top=(X,Z)=>.05+.098*Math.sqrt(Math.max(0,1-(X/.132)**2-((Z+.005)/.186)**2))
+ u.body=limb(g,0,.055,0,b=>{B(b,'#c9b483',0,.036,0,.112,.024,.165,round);B(b,lt,0,.052,-.006,.15,.02,.2,round);B(b,sh,0,.05,-.005,.132,.098,.186,new T.SphereGeometry(1,20,7,0,6.2832,0,1.5708))
+   // Three broken black stripes, and a black blotch on each rim plate.
+   const bar=(X,z0,z1,r)=>{const n=3;for(let i=0;i<n;i++){const p=z0+(z1-z0)*i/n,q=z0+(z1-z0)*(i+1)/n;L(b,bk,[X,top(X,p)-r*.8,p],[X,top(X,q)-r*.8,q],r)}}
+   for(const [z0,z1] of [[.15,.1],[.088,.03],[.018,-.045],[-.057,-.115]])bar(0,z0,z1,.016)
+   for(const s of [-1,1])for(const [z0,z1] of [[.1,.045],[.033,-.03],[-.042,-.1]])bar(s*.07,z0,z1,.0145)
+   for(let i=0;i<9;i++)for(const s of [-1,1]){const q=.35+i*.29;const X=s*.123*Math.sin(q),Z=-.005+.174*Math.cos(q);B(b,bk,X,top(X,Z)-.003,Z,.021,.0075,.018,round).rotation.set(.5*Math.cos(q),0,-s*.75*Math.sin(q))}
+   B(b,skin,0,.045,-.2,.02,.014,.05,round).rotation.x=.25})
+ // The neck is one unit long and stretched to reach; the head rides on its end.
+ u.neck=limb(u.body,0,.05,.155,n=>{L(n,rust,[0,0,0],[0,0,1],.0245);for(const s of [-1,1])L(n,skin,[s*.011,-.0115,0],[s*.01,-.0115,1],.016)})
+ u.head=limb(u.body,0,.06,.2,h=>{B(h,ash,0,.002,.012,.029,.026,.036,round);B(h,ash,0,.006,.044,.018,.0175,.03,round);B(h,'#39393b',0,.0115,.066,.0118,.0105,.0125,round);B(h,rust,0,-.004,-.016,.028,.026,.022,round)
+   L(h,'#d8402f',[0,.0235,.004],[0,.0175,.056],.0068);B(h,'#d8402f',0,.0245,0,.0095,.005,.014,round)
+   for(const s of [-1,1]){B(h,'#5b5a5c',s*.0135,.0135,.046,.0075,.0075,.0145,round);B(h,'#0d0d0f',s*.0185,.0145,.044,.005)}})
+ u.lids=limb(u.head,0,0,0,h=>{for(const s of [-1,1])B(h,'#8d8882',s*.0182,.0145,.044,.0062)});u.lids.visible=false
+ u.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>{const l=limb(g,s*(d>0?.098:.105),.07,d*.125,p=>{L(p,skin,[0,0,0],[s*.03,-.45,d>0?.022:-.03],.023);L(p,skin,[s*.03,-.45,d>0?.022:-.03],[s*.04,-.93,d>0?.035:-.05],.02)})
+   const f=limb(g,s*(d>0?.138:.145),-.026,d*.125+(d>0?.04:-.052),p=>{B(p,skin,0,0,.008,.026,.009,.032,round);for(const k of [-1,0,1])L(p,'#2c2b2b',[k*.013,-.001,.034],[k*.016,-.005,.044],.0028)});f.rotation.y=s*(d>0?.35:2.6);return l})
+ // up: 0 resting with the neck folded, 1 front raised and neck stretched.
+ u.pose=(up,yaw=0,nod=0)=>{const tilt=.02+.21*up,len=.03+.15*up,pit=.1+.72*up+nod;u.body.rotation.x=-tilt;u.body.position.y=-.022+.034*up
+   u.neck.scale.z=len;u.neck.rotation.set(-pit,yaw,0,'YXZ');u.head.position.set(Math.sin(yaw)*Math.cos(pit)*len,.05+Math.sin(pit)*len,.155+Math.cos(yaw)*Math.cos(pit)*len);u.head.rotation.set(-pit*.72+tilt*.3,yaw*1.35,0,'YXZ')
+   u.legs.forEach((l,i)=>{l.position.y=u.body.position.y+.036+(i<2?1:-1)*.125*Math.sin(tilt);l.scale.y=l.position.y+.028})}
+ u.pose(0);u.species='Painted terrapin';return g}
+function terrapinLog(w,A,Z,sand){
+ // A strip of sand down to the water, laid over the ground and tucked under at its rim.
+ if(sand){const [sx,sz,rx,rz]=sand,v=[],ix=[],n=40,m=7;for(let j=0;j<=m;j++)for(let i=0;i<n;i++){const a=i/n*6.2832,q=j/m*(1+.09*Math.sin(3*a+1)+.06*Math.sin(5*a)),X=sx+rx*q*Math.cos(a),Y=sz+rz*q*Math.sin(a);v.push(X,H(X,Y)+(j===m?-.06:.035),Y);if(j<m){const p=j*n+i,k=j*n+(i+1)%n;ix.push(p,k,p+n,k,k+n,p+n)}}
+   const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(v,3));s.setIndex(ix);s.computeVertexNormals();s.setAttribute('uv',new T.Float32BufferAttribute(v.flatMap((q,i)=>i%3===0?[q,v[i+2]]:[]),2));add(scene,s,'#cfbc90',0,0,0,1,1,1)
+   for(let i=0;i<9;i++){const a=i*2.4,q=.35+.5*((i*5%9)/9),X=sx+rx*q*Math.cos(a),Y=sz+rz*q*Math.sin(a);B(scene,i%2?'#a69c89':'#8f8778',X,H(X,Y)+.04,Y,.035+.008*(i%4),.022,.03+.01*(i%3),round)}}
+ const yaw=Math.atan2(Z[0]-A[0],Z[2]-A[2]),len=Math.hypot(Z[0]-A[0],Z[2]-A[2]),lift=Math.atan2(Z[1]-A[1],len),log=group(scene,A[0],A[1],A[2],yaw);log.rotation.order='YXZ';log.rotation.x=-lift
+ const c=new T.CylinderGeometry(.215,.175,len,14,9);c.rotateX(Math.PI/2);const p=c.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),z=p.getZ(i),a=Math.atan2(Y,X),k=1+.05*Math.sin(3*a+z*2)+.035*Math.sin(7*a+z*.8);p.setXYZ(i,X*k,Math.min(Y*k,.17),z)}c.computeVertexNormals()
+ add(log,c,'#a89c88',0,-.17,len/2,1,1,1)
+ for(let i=0;i<9;i++){const a=.35+i*.3,z=.15+(i*.37%1)*(len-1.1),r=.162+.036*(z+.3)/len;if(Math.sin(a)>.86)continue;L(log,i%2?'#7f7363':'#8c806e',[r*Math.cos(a),r*Math.sin(a)-.172,z],[(r+.006)*Math.cos(a+.05),(r+.006)*Math.sin(a+.05)-.172,z+.55+.1*(i%3)],.008)}
+ L(log,'#9a8e7a',[-.12,-.1,len*.8],[-.32,.05,len*.87],.045)
+ const at=len*.46;const rnd=(a,b)=>a+Math.random()*(b-a)
+ actor(()=>{const g=terrapinActor(A[0]+Math.sin(yaw)*at,A[1]+Math.tan(lift)*at,A[2]+Math.cos(yaw)*at,yaw);g.rotation.order='YXZ';g.rotation.x=-lift;return g},g=>{const u=g.userData;let up=.8,goal=1,left=rnd(20,60),look=0,to=0,next=3,nod=0,nt=0,blink=rnd(2,6),shut=0
+   return (a,t,dt)=>{const h=habitatClock().hour,day=h>8&&h<17.5
+     if((left-=dt)<=0){goal=goal?0:1;left=goal?rnd(45,150):rnd(15,45)}
+     if(!day)goal=0
+     // The neck slides out slowly, over several seconds, and in a little faster.
+     const s=Math.max(-dt*.3,Math.min(dt*.16,goal-up));up+=s
+     if((next-=dt)<=0){next=rnd(5,16);to=rnd(-.55,.55);nt=rnd(-.12,.1)}
+     look+=(to*(.25+.75*up)-look)*Math.min(1,dt*.9);nod+=(nt*up-nod)*Math.min(1,dt*.7)
+     if((blink-=dt)<=0){shut=goal?.22:rnd(2,7);blink=shut+rnd(3,9)}shut-=dt;u.lids.visible=shut>0||!day;u.up=up;u.pose(up*up*(3-2*up),look,nod)}})
+}
 // Spots where a whole gharial fits under water, side-on to the nearest path: [x, z, heading].
 function gharialLie(pool,w){let best=null
  for(let i=0;i<260;i++){const xs=pool.map(q=>q[0]),zs=pool.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs)),a=Math.random()*6.283,s=Math.sin(a),c=Math.cos(a)

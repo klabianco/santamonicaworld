@@ -654,9 +654,23 @@
     "status": "documented",
     "source": "https://sandiegozoowildlifealliance.org/story-hub/2018/06/26/a-jewel-of-a-pool",
     "date": "2018-06-26",
-    "notes": "The Zoo describes these turtles digging into round sand pits in this pool and striking at fish. One turtle, its size and the pit's place are estimates, and so is whether they are still there.",
+    "notes": "The Zoo describes these turtles digging into round sand pits in this pool and striking at fish; a 2022 news report puts three here. We show one. Its size and the pit's place are estimates.",
     "tests": [
       "zoo-softshell.cjs"
+    ]
+  },
+  {
+    "habitat": "Reptile Walk · Mixed-species pool",
+    "species": "Painted terrapin",
+    "variants": [
+      "Painted terrapin"
+    ],
+    "status": "documented",
+    "source": "https://commons.wikimedia.org/wiki/File:Turtle_Stretching_Its_Neck.jpg",
+    "date": "2008-02-25",
+    "notes": "Pose and colours follow a visitor's photo of a male at the Zoo. That the photo shows this pool, and the log's place, are estimates.",
+    "tests": [
+      "zoo-terrapin.cjs"
     ]
   },
   {

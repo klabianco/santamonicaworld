@@ -500,5 +500,20 @@
     "tests": [
       "zoo-mole-rats.cjs"
     ]
+  },
+  {
+    "habitat": "Center Street · bear yards",
+    "species": "Sloth bear",
+    "variants": [
+      "Sloth bear",
+      "Sloth bear cub"
+    ],
+    "status": "documented",
+    "source": "https://www.yahoo.com/news/see-two-sloth-bear-cubs-165319609.html",
+    "date": "2025-02-14",
+    "notes": "Shala and her two cubs (born December 2024) came into view on Upper Center Street in February 2025; zoo sources say cubs ride on the mother's back. Satellite photos show two yards inside the mapped Andean bear outline. Which one is the sloth bears', the logs and all timings are estimates.",
+    "tests": [
+      "zoo-sloth-bears.cjs"
+    ]
   }
 ]

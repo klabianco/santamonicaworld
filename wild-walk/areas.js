@@ -2280,25 +2280,37 @@ function northBears(){
    // Reserve a clear bank just above the near corner of the pool.
    const bank=[98.7,111.9],nearBank=(x,z)=>!andean&&Math.hypot(x-bank[0],z-bank[1])<3.3
    const wet=(x,z)=>!andean&&Math.hypot(x-100,(z-103)/.7)<6
-   for(let i=0,n=0;i<90&&n<6;i++){const [x,z]=rp();if(!free(x,z,5)||wet(x,z)||nearBank(x,z))continue;n++;const s=1+R()*1.4;B(scene,rock[n%3],x,H(x,z)+s*.3,z,s,s*.65,s*.85,round)}
-   for(let i=0,n=0;i<90&&n<3;i++){const [x,z]=rp();if(!free(x,z,5)||wet(x,z)||nearBank(x,z))continue;n++;const y=H(x,z),a=R()*6.3;L(scene,'#6b5a46',[x-Math.cos(a)*2,y+.3,z-Math.sin(a)*2],[x+Math.cos(a)*2,y+.4,z+Math.sin(a)*2],.3)}
+   const props=[]
+   for(let i=0,n=0;i<90&&n<6;i++){const [x,z]=rp();if(!free(x,z,5)||wet(x,z)||nearBank(x,z))continue;n++;const s=1+R()*1.4;props.push([x,z,s]);B(scene,rock[n%3],x,H(x,z)+s*.3,z,s,s*.65,s*.85,round)}
+   for(let i=0,n=0;i<90&&n<3;i++){const [x,z]=rp();if(!free(x,z,5)||wet(x,z)||nearBank(x,z))continue;n++;const y=H(x,z),a=R()*6.3;for(const k of [-1.5,-.5,.5,1.5])props.push([x+Math.cos(a)*k,z+Math.sin(a)*k,.6]);L(scene,'#6b5a46',[x-Math.cos(a)*2,y+.3,z-Math.sin(a)*2],[x+Math.cos(a)*2,y+.4,z+Math.sin(a)*2],.3)}
    if(!andean){const cx=100,cz=103,cy=H(cx,cz)+.08,sh=new T.Shape();for(let k=0;k<12;k++){const a=k/12*6.283,r=4.2+(k%3)*.5,X=cx+Math.cos(a)*r,Z=cz+Math.sin(a)*r*.7;k?sh.lineTo(X,-Z):sh.moveTo(X,-Z)}
      const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);pg.translate(0,cy,0);add(scene,pg,'#4f7f86',0,0,0,1,1,1)
      const st=[[110,88],[106,95],[103,99]];for(let j=1;j<st.length;j++){const [x,z]=st[j-1],[u,v]=st[j];Q(scene,'#5a8f96',(x+u)/2,(H(x,z)+H(u,v))/2+.06,(z+v)/2,1.3,.05,Math.hypot(u-x,v-z)+.5).rotation.y=Math.atan2(u-x,v-z)}
      for(let i=0,n=0;i<80&&n<5;i++){const [x,z]=rp();if(!free(x,z,6)||nearBank(x,z)||Math.hypot(x-cx,z-cz)<6)continue;n++;const y=H(x,z);L(scene,'#5a4636',[x,y,z],[x,y+1.2,z],.12);L(scene,'#2f5a3c',[x,y+.8,z],[x,y+6,z],1.4,cone)}}
-   else for(let i=0,n=0;i<80&&n<4;i++){const [x,z]=rp();if(!free(x,z,6))continue;n++;const y=H(x,z),h=4+R()*2;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.2)
+   else for(let i=0,n=0;i<80&&n<4;i++){const [x,z]=rp();if(!free(x,z,6))continue;n++;const y=H(x,z),h=4+R()*2;props.push([x,z,.25]);L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.2)
      for(let k=0;k<3;k++){const a=k*2.1+R();L(scene,'#7a6a52',[x,y+h*.5+k*.5,z],[x+Math.cos(a)*1.8,y+h*.7+k*.5,z+Math.sin(a)*1.8],.09)}B(scene,'#4b7f3f',x,y+h+.4,z,2,1,2,round)}
    const bears=[]
    const food=andean?null:scatterFeed(p,{n:[4,6],colors:['#b9c3c6','#c0703a','#9a4a5a','#b9c3c6']})
    for(let i=0,n=0;i<300&&n<2;i++){
-     const [x,z]=!andean&&i===0?bank:rp()
+     let [x,z]=!andean&&i===0?bank:rp()
      if(!free(x,z,4.5)||nearest(x,z).d>9||n&&nearBank(x,z))continue
      n++
      const a=!andean&&i===0?-.65:Math.atan2(70-x,150-z)+R()-.5
-     actor(()=>bearActor(x,z,a,andean),g=>{bears.push(g);const o=bearRoam(andean,bears);if(food){o.spot=food.spot(g,o.spot);o.atGoal=food.atGoal;o.interrupt=food.interrupt}return roamer(g,p,o)})}
+     if(andean&&!inside(x,z,ANDEAN_HALF))[x,z]=n===1?[60,150]:[53,143]
+     actor(()=>bearActor(x,z,a,andean),g=>{bears.push(g);const o=bearRoam(andean,bears);if(food){o.spot=food.spot(g,o.spot);o.atGoal=food.atGoal;o.interrupt=food.interrupt}return roamer(g,andean?ANDEAN_HALF:p,o)})}
+   if(andean){slothDivide();slothFamily(props)}
  }
 }
 AREA_HOOKS.push([62,140,northBears])
+// Satellite photos show two yards inside the Andean bear outline, with a spur of tan rockwork between them that runs back to
+// the den building they share. The nearer one keeps the Andean bears; the farther one is the sloth bears' (habitats/sloth-bear.md).
+function slothDivide(){
+ const [x,z]=[69.2,145.4],[u,v]=[57.4,127.4],D=Math.hypot(u-x,v-z),n=17,tan=['#b79f80','#a89072','#c2ab8b'],first=!slothDivide.built,yaw=Math.atan2(u-x,v-z)
+ // Long overlapping ledges, each course set back from the one below, and a broken top line.
+ for(let i=0;i<n;i++){const q=(i+.5)/n,X=x+(u-x)*q,Z=z+(v-z)*q,y=H(X,Z),h=1.7+.3*Math.sin(i*1.3)+.18*Math.sin(i*2.9)
+   for(let k=0;k<4;k++){const w=Math.sin(i*2.7+k*1.9)*.14,f=k/3,m=B(scene,tan[(i+k*2)%3],X+Math.cos(yaw)*w,y+h*(.1+.25*k),Z-Math.sin(yaw)*w,.98-.42*f,h*.19,1.35-.25*f,round);m.rotation.set(.06*Math.sin(i*3+k),yaw+.12*Math.sin(i*4+k*2),.1*Math.sin(i*1.7+k*2.3))}}
+ if(first){slothDivide.built=true;for(let i=0;i<4;i++){const f=q=>[x+(u-x)*q,z+(v-z)*q],[a,b]=f(i/4),[c,d]=f((i+1)/4);EarthMotion.wall(trailSolids,a,b,c,d,Math.min(H(a,b),H(c,d))-.5,Math.max(H(a,b),H(c,d))+2.2)}}
+}
 
 // Two Tiger Trail neighbours from OpenStreetMap's animal points: Malayan tapirs (48,378) on the trail's west side and the
 // fishing cat (75,346) on the east side of its bend. Edges are offsets of the trail (4 m in, 16-18 m out) with glass and a low

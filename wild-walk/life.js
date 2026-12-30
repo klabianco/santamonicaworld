@@ -6282,7 +6282,7 @@ function andeanClimb(g,t,dt){
 }
 function bearRoam(andean,bears=[]){
  const pool=andean?null:[100,103],mont=!andean&&bears.length===2
- const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
+ const yard=andean?ANDEAN_HALF:GRIZZLY_YARD
  const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),st=andean?null:{rub:null},tr=andean?[]:data.trees.filter(([x,z,h])=>h>4&&inside(x,z,yard))
  const spot=()=>{if(andean&&!BEAR_NEST.busy?.parent&&Math.random()<.35)return bearNest().base
    if(st)st.rub=null;if(tr.length&&Math.random()<.12){const [x,z,h]=pick(tr),a=Math.random()*6.3,X=x+1.35*Math.sin(a),Z=z+1.35*Math.cos(a);if(insideBy(X,Z,yard,1.2)&&!(pool&&Math.hypot(X-pool[0],(Z-pool[1])/.7)<4.5)){st.rub=[x,z,Math.min(.39,h*.018)];return [X,Z]}}
@@ -6306,6 +6306,165 @@ function bearRoam(andean,bears=[]){
    }:(g,t,dt,mode,a)=>{const u=g.userData;if(mont&&!u.montana){u.montana=1;g.scale.setScalar(g.scale.x*1.05)}
      if(mont){const inP=grizzlyWet(g.position.x,g.position.z);if(mode==='walk'||!inP)u.soakLeft=null;else if(u.soakLeft==null)u.soakLeft=40+Math.random()*60;else u.soakLeft=Math.max(0,u.soakLeft-dt)}
      if(grizzlyPlay(g,t,dt,mode,a,bears))return;life(g,t,dt,mode,a)}}
+}
+// Shala and her two cubs, sloth bears in the farther of the two yards on the Andean bears' outline (habitats/sloth-bear.md).
+// The cubs ride on her back, holding her long hair. When she stops to rake at a rotten log and suck up insects, they climb
+// down her flank and nose along the log beside her, then climb back up, and she waits for both before she walks on.
+const ANDEAN_HALF=[[55.4,161.4],[68.4,146.6],[56.1,127.7],[42.6,137.6],[49.9,151.6],[55.4,161.4]]
+const SLOTH_YARD=[[70.6,144.4],[80.2,133.9],[65.2,120.8],[58.4,126.1],[70.6,144.4]]
+// Long loose hair: flat tapering locks that leave the skin at a slant, bend over and hang. They are lit like the skin below,
+// so they read as a coat instead of separate sticks. Each lock: [root, way out, way it hangs, skin normal, length, half width].
+function slothHair(b,cols,locks){
+ const P=new V(),W=new V();
+ cols.forEach((col,m)=>{const pos=[],nor=[],idx=[]
+   locks.forEach(([A,D,E,N,len,w],i)=>{if(i%cols.length!==m)return
+     const D1=new V(...D).normalize(),E1=new V(...E).normalize(),N1=new V(...N).normalize(),k0=pos.length/3;W.crossVectors(D1,N1).normalize()
+     for(const [q,f] of [[0,.8],[.35,1],[.7,.66],[1,0]]){P.set(...A).addScaledVector(D1,len*(q-q*q*.5)).addScaledVector(E1,len*q*q*.62)
+       for(const e of f?[-1,1]:[0]){pos.push(P.x+W.x*w*f*e,P.y+W.y*w*f*e,P.z+W.z*w*f*e);nor.push(N1.x,N1.y,N1.z)}}
+     for(const [a,c,d] of [[0,1,2],[1,3,2],[2,3,4],[3,5,4],[4,5,6]])idx.push(k0+a,k0+c,k0+d,k0+a,k0+d,k0+c)})
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setIndex(idx);add(b,g,col,0,0,0,1,1,1)})
+}
+function slothShag(b,cols,rows,o){
+ const n=o.n,z0=o.from??rows[1][0],z1=o.to??rows[rows.length-2][0],locks=[]
+ for(let i=0;i<n;i++){
+   const f=(i*.7549)%1,a=(i*.5698%1)*Math.PI*2,z=z0+(z1-z0)*f;let j=1;while(j<rows.length-1&&rows[j][0]<z)j++
+   const A=rows[j-1],C=rows[j],q=(z-A[0])/(C[0]-A[0]),m=k=>A[k]+(C[k]-A[k])*q,w=m(2),d=m(3),x=w*Math.cos(a),y=m(1)+d*Math.sin(a)
+   const nx=Math.cos(a)/w,ny=Math.sin(a)/d,nl=Math.hypot(nx,ny),X=nx/nl,Y=ny/nl,up=Math.max(0,Math.sin(a)),len=o.len*(.7+.6*((i*.3819)%1))*(1-.2*up)*(1-.45*Math.max(0,-Math.sin(a))),j1=.22*Math.sin(i*7)
+   if(o.skip&&o.skip(x,y,z))continue
+   locks.push([[x-X*.012,y-Y*.012,z],[X*o.lift+j1,Y*o.lift-.3*(1-up),(o.back??-.7)+.2*Math.sin(i*3)],[X*.12+j1*.6,-.8*(1-.8*up)-.05*up,-.45],[X,Y,.1],len,o.w])}
+ slothHair(b,cols,locks)
+}
+function slothBearActor(x,z,a,cub=false){
+ const c=cub?'#2d2721':'#1d1b19',cols=cub?['#352e26','#443a30','#2a241e']:['#24211e','#36312b','#1a1816'],muz=cub?'#b3a08c':'#b4a798',cream=cub?'#e8d5bd':'#dcc7a0',claw='#ddd2b6'
+ const g=group(scene,x,H(x,z),z,a),u=g.userData,rows=[[-.23,.18,0,0],[-.183,.17,.18,.24],[-.064,.17,.33,.36],[.136,.18,.39,.4],[.374,.185,.395,.41],[.596,.195,.375,.41],[.764,.21,.36,.385],[.911,.219,.315,.33],[1.057,.234,.27,.27],[1.21,.249,.2,.19],[1.297,.25,0,0]]
+ g.scale.setScalar(cub?.27:.78);u.species='sloth bear'
+ u.body=limb(g,0,.45,-.45,b=>{
+   mammalContour(b,c,rows,true)
+   slothShag(b,cols,rows,{n:cub?420:1000,len:cub?.19:.24,lift:cub?.42:.3,w:cub?.02:.02,to:.95,skip:(x,y,z)=>z>.9&&y<.24&&Math.abs(x)<.27})
+   slothShag(b,cols,rows,{n:cub?260:620,len:cub?.22:.34,lift:.45,w:.021,from:.68,to:1.16,back:-.5,skip:(x,y,z)=>z>.9&&y<.24&&Math.abs(x)<.27})
+   // The pale chest mark: a wide U or V across the front, below the throat.
+   for(const e of [-1,1])for(let i=0;i<7;i++){const q=i/6,X=e*(.03+.2*q),Y=-.05+.2*q*q+.03*q,Z=1.0-.04*q
+     B(b,cream,X,Y,Z,.052,.04,.055,round).rotation.z=e*(.35+.8*q);slothHair(b,[cream],[-1,0,1].map(k=>[[X+k*.022,Y+.02,Z+.035],[k*.3+e*.1,-.7,.5],[k*.1,-1,0],[0,0,1],.15,.02]))}
+ })
+ u.head=limb(u.body,0,.245,1.25,h=>{
+   const skull=[[-.18,.019,0,0],[-.112,.015,.188,.188],[.013,.012,.225,.205],[.126,.004,.19,.175],[.205,-.003,.13,.125],[.262,-.014,.09,.085],[.285,-.024,0,0]]
+   mammalContour(h,c,skull,true)
+   // A long, nearly bare pale muzzle with loose lips.
+   mammalContour(h,muz,[[.1,-.02,.09,.1],[.17,-.012,.128,.132],[.235,-.026,.11,.107],[.3,-.043,.093,.087],[.365,-.05,.08,.071],[.405,-.053,.053,.048],[.417,-.054,0,0]],true)
+   B(h,'#7b625a',0,-.02,.4,.056,.038,.032,round)
+   for(const e of [-1,1])B(h,'#2a1d1a',e*.026,-.018,.426,.014,.012,.009)
+   slothShag(h,cols,skull,{n:cub?280:380,len:cub?.13:.15,lift:.45,w:.016,from:-.12,to:.1,back:-.6})
+   for(const e of [-1,1]){
+     B(h,'#40342d',e*.098,.058,.168,.042,.034,.03,round)
+     B(h,'#5a341c',e*.095,.058,.196,.021,.02,.013,round);B(h,'#0b0a09',e*.095,.058,.206,.013,.013,.008);B(h,'#fcf6dc',e*.1,.064,.213,.0036)
+     // Big ears set wide, lost in long hair.
+     B(h,c,e*.2,.155,-.02,.085,.095,.04,round).rotation.z=-e*.6
+     const E=[];for(let i=0;i<90;i++){const q=(i*.618)%1,w=e*(.2+2.1*q),r=.03+.075*((i*.7549)%1),k=i%2?1:-1,X=Math.sin(w),Y=Math.cos(w);E.push([[e*.2+X*r,.155+Y*r,-.02+k*.025],[X,Y,k*.35],[X*.4,-.8,-.1],[X*.4,Y*.4,k],(cub?.13:.18)*(.7+.6*((i*.5698)%1)),.014])}
+     slothHair(h,cols,E)
+   }
+   u.lips=limb(h,0,-.095,.36,p=>{B(p,'#7f6259',0,0,.02,.056,.028,.05,round);B(p,'#33201d',0,-.003,.066,.02,.012,.008)})
+ })
+ if(cub)u.head.scale.setScalar(1.28)
+ const foot=(parent,X,front)=>limb(parent,X,front?.05:.5,front?.868:-.418,l=>{
+   const leg=[[.357,0,0,0],[.237,0,.132,.158],[.096,0,.17,.2],[-.081,front?-.028:.035,.148,.168],[-.198,front?-.033:.04,.12,.135],[-.322,front?.006:-.039,.11,.124],[-.41,.007,.1,.096],[-.465,.02,0,0]]
+   mammalContour(l,c,leg)
+   const E=[];for(let i=0;i<(cub?80:170);i++){const w=i*2.4,y=.12-.46*((i*.7549)%1),r=.158-.085*((.12-y)/.46),X=Math.sin(w),Z=Math.cos(w);E.push([[X*r*.9,y,Z*r],[X*.4,-.7,Z*.4-.15],[X*.1,-1,-.15],[X,.1,Z],.17,.016])}
+   slothHair(l,cols,E)
+   B(l,c,0,-.425,.05,.128,.075,front?.164:.184,round);B(l,'#3a302b',0,-.476,.066,.078,.022,.088)
+   for(let i=-2;i<=2;i++){const Z=.158-.009*i*i+(front?0:.018),n=front?.14:.07
+     B(l,c,i*.045,-.448,Z,.036,.05,.052)
+     L(l,claw,[i*.046,-.45,Z+.02],[i*.05,-.462,Z+.02+n*.6],.0155);L(l,claw,[i*.05,-.462,Z+.02+n*.57],[i*.052,-.492,Z+.02+n],.0155,cone)}
+ })
+ u.legs=[foot(u.body,-.21,true),foot(u.body,.21,true),foot(g,-.21,false),foot(g,.21,false)]
+ return g
+}
+// Where a cub is on its way between its mother's back (0) and the ground beside her (1): [across, up, turn, pitch] in her own
+// frame. It turns to face her spine, backs over the side and goes down her flank tail first.
+const SLOTH_RIDE=[[0,0,.99,0,0],[.22,.1,1.01,1.35,-.12],[.5,.42,.83,Math.PI/2,-1.1],[.72,.5,.42,Math.PI/2,-1.25],[1,.98,0,Math.PI/2,0]]
+function slothRide(k){
+ let i=1;while(i<SLOTH_RIDE.length-1&&SLOTH_RIDE[i][0]<k)i++
+ const A=SLOTH_RIDE[i-1],C=SLOTH_RIDE[i],q=(k-A[0])/(C[0]-A[0]),s=(j,m)=>{const P=SLOTH_RIDE[Math.max(0,j-1)],N=SLOTH_RIDE[Math.min(SLOTH_RIDE.length-1,j+1)];return j===0||j===SLOTH_RIDE.length-1?0:(N[m]-P[m])/(N[0]-P[0])},w=C[0]-A[0],a=q*q*(3-2*q),b=q*(1-q)*(1-q)*w,d=-q*q*(1-q)*w
+ return [1,2,3,4].map(m=>A[m]+(C[m]-A[m])*a+s(i-1,m)*b+s(i,m)*d)
+}
+function slothFamily(props){
+ const Y=SLOTH_YARD,front=[74.9,139.8],F=slothFamily,ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ props=props.filter(([x,z])=>inside(x,z,SLOTH_YARD))
+ for(const [x,z,r] of props)yardObstacle(x,z,r)
+ const gap=(x,z)=>Math.min(trunkGap(x,z),...props.map(([u,v,r])=>Math.hypot(u-x,v-z)-r))
+ // Two rotten logs, each square to the walkway, so she stands side-on to the visitors while she works at one.
+ const along=Math.atan2(80.2-69.5,133.9-145.7),logs=[]
+ for(const want of [[76.4,134.6],[71.4,140.4]]){let best=null,bs=-1e9
+   for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++)for(const e of [0,Math.PI]){const x=want[0]+i*.45,z=want[1]+j*.45,w=along+e,c=Math.cos(w),n=Math.sin(w),at=(X,Z)=>[x+c*X+n*Z,z-n*X+c*Z]
+     // The spot she stands on, the log ahead of her and the cubs' side toward the path.
+     const side=((front[0]-x)*c-(front[1]-z)*n)>0?1:-1,need=[[0,0,.55],[0,-.7,.4],[side*.8,-.2,.3],[side*.9,.4,.3],[side*1.4,.4,.3],[0,.95,.35],[1.1,.95,.3],[-1.1,.95,.3]]
+     if(logs.some(l=>Math.hypot(l.x-x,l.z-z)<4))continue
+     let ok=true,g=9;for(const [X,Z,r] of need){const q=at(X,Z);if(!insideBy(q[0],q[1],Y,.7)||nearest(...q).d<3){ok=false;break}const v=gap(...q)-r;if(v<0){ok=false;break}g=Math.min(g,v)}
+     if(!ok)continue
+     const hs=[at(-.3,-.4),at(.3,.4),at(side*1.4,.4),at(1.1,.95),at(-1.1,.95)].map(q=>H(...q)),tilt=Math.max(...hs)-Math.min(...hs),s=Math.min(g,.5)-tilt*2.5-.25*Math.hypot(x-want[0],z-want[1])
+     if(s>bs){bs=s;best={x,z,a:w,side,at,tilt}}}
+   if(best)logs.push(best)}
+ F.logs=logs;if(!logs.length)return
+ for(const l of logs){const P=q=>{const [x,z]=l.at(q,.98);return [x,H(x,z)+.17,z]},a=P(-1.25),b=P(1.25)
+   L(scene,'#8d7a62',a,b,.23);L(scene,'#b5a48a',P(-1.27),P(-1.2),.17);L(scene,'#b5a48a',P(1.2),P(1.27),.17)
+   for(let i=0;i<13;i++){const q=-1.1+i*.185,[x,z]=l.at(q,.98-.13*Math.sin(i*2.1)),y=H(...l.at(q,.98))+.33+.03*Math.sin(i*1.7),[X,Z]=l.at(q+.3,.98-.12*Math.sin(i*2.1))
+     L(scene,['#a8957b','#6f5d49','#c0ae93'][i%3],[x,y,z],[X,y+.03+.03*Math.sin(i*3),Z],.045,cone)}
+   for(let i=0;i<12;i++){const [x,z]=l.at(-.55+.1*i,.62+.12*Math.sin(i*2.7));B(scene,['#6f5d49','#9d8a70'][i%2],x,H(x,z)+.02,z,.07,.022,.035,round).rotation.y=i*1.3}}
+ const clearRun=(ax,az,bx,bz,skip)=>{const D=Math.hypot(bx-ax,bz-az),n=Math.ceil(D/.3);for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;if(!insideBy(x,z,Y,1)||gap(x,z)<.5)return false
+   for(const l of logs)for(const q of [-1,0,1]){const [u,v]=l.at(q,.98),d=Math.hypot(u-x,v-z);if(d<.9&&!(l===skip&&i>n-4)&&d<Math.hypot(u-ax,v-az))return false}}return true}
+ const S=F.state={log:null,k:0,stay:0,last:null,digs:0},cubs=F.cubs=[],start=logs[0].at(0,-2.6)
+ const home=insideBy(...start,Y,1)&&gap(...start)>.5?start:[logs[0].x,logs[0].z]
+ const mom=F.mom=actor(()=>slothBearActor(...home,logs[0].a),g=>roamer(g,Y,{speed:.62,leg:.5,swing:.36,bob:.02,gait:'pace',pause:[4,9],graze:0,turn:.9,space:.01,margin:.85,pivot:true,
+   spot:()=>{const p=g.position,l=logs.filter(l=>l!==S.last).sort(()=>Math.random()-.5)[0]
+     if(l&&(!S.stroll||Math.random()<.7)){if(clearRun(p.x,p.z,l.x,l.z,l)){S.stroll=0;return S.goal=[l.x,l.z]}}
+     for(let i=0;i<60;i++){const x=58+Math.random()*22,z=121+Math.random()*24;if(!insideBy(x,z,Y,1.3)||Math.hypot(x-p.x,z-p.z)<3||Math.hypot(x-front[0],z-front[1])>14||!clearRun(p.x,p.z,x,z))continue;S.stroll=1;S.last=null;return [x,z]}return null},
+   atGoal:at=>{const l=logs.find(l=>l.x===at[0]&&l.z===at[1]);if(!l)return -(4+Math.random()*5)
+     S.log=S.last=l;S.k=0;S.digs++;S.from=[g.position.x,g.position.z,g.rotation.y];S.stay=42+Math.random()*26;return S.stay},
+   rise:()=>S.log||cubs.some(c=>c.k>0)?.4:0,
+   extra:(g,t,dt,mode,a)=>{const u=g.userData,l=S.log,[fl,fr]=u.legs,p=g.position,mix=(o,k,v,w)=>o[k]+=(v-o[k])*w,e=Math.min(1,dt*4)
+     let dig=0
+     // Set off gently, and put a raised paw down first.
+     S.w=mode==='walk'?Math.min(1,(S.w||0)+dt/.45):0;for(const m of u.legs){if(mode==='walk')m.rotation.x*=ease(S.w);else if(mode==='rise')m.rotation.x*=1-Math.min(1,dt*5)}
+     if(l){S.k+=dt;const q=ease(S.k/2.2);p.x=S.from[0]+(l.x-S.from[0])*q;p.z=S.from[1]+(l.z-S.from[1])*q;p.y=H(p.x,p.z);const w=wrapA(l.a-S.from[2]);g.rotation.y=S.from[2]+w*q
+       if(q<1)for(const [i,m] of u.legs.entries())mix(m.rotation,'x',.22*Math.sin(Math.PI*q)*Math.sin(q*9+(i%2)*Math.PI),e*2)
+       dig=ease((S.k-2.2)/1.2)*ease((S.stay-S.k)/1.2);if(S.k>=S.stay){S.log=null}}
+     // Rake with one forepaw after the other, then push the muzzle in and suck.
+     const c=((l?S.k:0)-2.2)%9,rake=dig*ease(c/.5)*ease((4.2-c)/.6),suck=dig*ease((c-4.4)/.7)*ease((8.9-c)/.5),r=Math.max(0,c)*5.2,pw=(s,o)=>-.62-.42*Math.cos(r+o)
+     S.rake=rake;S.suck=suck
+     if(mode!=='walk'&&S.k>=2.2||rake>0){fl.rotation.x=fl.rotation.x*(1-rake)+rake*pw(0,0)*(.5+.5*Math.min(1,1+Math.sin(r*.5)));fr.rotation.x=fr.rotation.x*(1-rake)+rake*pw(0,Math.PI)*(.5+.5*Math.min(1,1-Math.sin(r*.5)))}
+     mix(u.body.rotation,'x',.1*dig,e)
+     const hx=mode==='walk'?.16+.05*Math.sin(t*2.4):dig*(.42+.1*suck+.025*suck*Math.sin(t*17)+.05*rake*Math.sin(r)),hy=mode==='walk'?.12*Math.sin(t*1.7):dig?dig*.16*Math.sin(t*.9):u.head.rotation.y
+     mix(u.head.rotation,'x',mode==='look'&&!dig?u.head.rotation.x:hx,e);mix(u.head.rotation,'y',hy,e)
+     u.lips.scale.z=1+suck*(1.1+.35*Math.sin(t*17));u.lips.position.z=.36+.02*suck
+     bearFeet(u,mode==='walk')}}))
+ // cub k: 0 on her back, 1 on the ground beside her.
+ for(const j of [0,1])cubs.push({j,k:0,z:j?.27:.82,home:j?-.5:.05,phase:j*2,off:null})
+ for(const c of cubs)c.a=actor(()=>slothBearActor(...home,0,true),g=>{const u=g.userData,q=new V(),M=mom.g,s=M.scale.y
+   return (a,t,dt)=>{
+     const l=S.log,p=g.position,body=M.userData.body,out=l&&S.k>3.5+c.j*3.4&&S.k<S.stay-11+(c.j?0:5)
+     let walk=0,sniff=0
+     if(!c.side)c.side=l?l.side:1
+     const side=c.side,pose=k=>{const [X,Y2,w,pi]=slothRide(k);q.set(side*X,Y2-.45,c.z);body.localToWorld(q);const b=ease((k-.72)/.28);if(b)q.y=q.y*(1-b)+H(q.x,q.z)*b;return [q.x,q.y,q.z,M.rotation.y-side*w,pi]}
+     if(c.k<=0&&l&&l.side)c.side=l.side
+     if(c.k<1){
+       // Down when she has settled at the log, up again before she leaves. She stands still for it.
+       const v=c.k;c.k=Math.max(0,Math.min(1,c.k+(out&&!c.up?dt/3.4:-dt/3.8)));if(c.k===0)c.up=false
+       const P=pose(c.k),f=c.off?ease((c.k-.55)/.45):0;if(f&&c.up){P[0]+=c.off[0]*f;P[2]+=c.off[1]*f;P[3]+=c.off[2]*f}
+       p.set(P[0],P[1],P[2]);g.rotation.y=P[3];g.rotation.x=P[4];c.v=v!==c.k?1:0
+       g.rotation.z=M.userData.body.rotation.z;if(c.k>=1){c.up=false;c.t=0}
+     }else{
+       // On the ground: along the log, nosing it, then back to the foot of her flank.
+       const goal=out?l.at(side*(c.j?.88:1.42),.36):(()=>{const P=pose(1);return [P[0],P[2]]})(),face=out?l.a:M.rotation.y-side*tau/4
+       const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
+       if(d>.05){const w=wrapA(Math.atan2(dx,dz)-g.rotation.y),r=Math.max(-2.4*dt,Math.min(2.4*dt,w));g.rotation.y+=r;const v=Math.min(d,.34*dt*Math.max(0,Math.cos(w))**2);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;walk=1}
+       else{const w=wrapA(face-g.rotation.y),r=Math.max(-1.8*dt,Math.min(1.8*dt,w));g.rotation.y+=r;walk=Math.abs(w)>.05?1:0;sniff=out&&!walk?1:0
+         if(!out&&!walk){const P=pose(1);c.off=[p.x-P[0],p.z-P[2],wrapA(g.rotation.y-P[3])];c.up=true;c.k=.9999}}
+       p.y=H(p.x,p.z);g.rotation.x*=1-Math.min(1,dt*4)
+     }
+     const on=1-ease(c.k/.95),e=Math.min(1,dt*5),climb=c.k>0&&c.k<1;c.phase+=dt*(walk||climb?9:0);c.w=(c.w||0)+((walk||climb?1:0)-(c.w||0))*e;c.s=(c.s||0)+(sniff-(c.s||0))*e
+     u.body.position.y=.45-.2*on;u.legs.forEach((m,i)=>{const o=i%2?1:-1;if(i>1)m.position.y=.5-.2*on;m.rotation.z=o*1.05*on;m.rotation.x=(climb?.3:.42)*c.w*Math.sin(c.phase+(i===0||i===3?0:Math.PI))+on*(i>1?.5:-.45)*(1-c.w)-(i===c.j?.5*c.s*Math.max(0,Math.sin(t*2.7+c.j)):0)})
+     u.head.rotation.x=.1*on+c.s*(.28+.08*Math.sin(t*3.1+c.j))-(climb?.12*Math.sin(Math.PI*c.k):0);u.head.rotation.y=(.5*on*Math.sin(t*.37+c.j*2.2)+.25*c.s*Math.sin(t*1.1+c.j*2))*(1-.6*c.w)
+     return true
+   }})
 }
 // Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting
 // low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).

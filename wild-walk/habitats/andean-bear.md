@@ -23,3 +23,6 @@ The page doesn't name the zoo's own bears or describe their yard. The library fa
   - Frame rate was 60 before and after.
 - Verified for the species: climbing, and leafy platforms used for eating and resting.
 - Estimates: that these bears have a platform, which tree and how high, the platform's look, how often, how long, climbing speed and limb order, coming down backwards, sitting upright, and what they eat up there.
+
+### 2026-12-30: their own yard
+- The mapped outline holds two yards in satellite photos. The Andean bears now keep to the near one, with their tree platform; a rock spur separates them from the sloth bears (see `sloth-bear.md`).

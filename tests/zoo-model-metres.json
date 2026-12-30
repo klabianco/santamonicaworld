@@ -182,5 +182,7 @@
   "Leafcutter ant": [0.01549, 0.02, 0.01507],
   "Red ruffed lemur": [0.34715, 1.12539, 0.45276],
   "Chinese giant salamander": [0.31033, 0.10793, 1.19999],
-  "Blue-eyed black lemur": [0.46333, 0.44263, 0.72363]
+  "Blue-eyed black lemur": [0.46333, 0.44263, 0.72363],
+  "Sloth bear": [0.86503, 0.87621, 1.62742],
+  "Sloth bear cub": [0.28174, 0.29327, 0.57326]
 }

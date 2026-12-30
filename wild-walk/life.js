@@ -8184,6 +8184,74 @@ function mongoosePack(poly,mound,stone,starts){
      if(k>=me.for){q=0;mongoosePose(u,0);u.mark=0;u.marks=(u.marks||0)+1;next();if(me.mode!=='dash'){me.mode='pause';left=.3}}
    }
  }))
+ return {list,open}
+}
+// Three half-grown pups that hardly ever hold still: they scamper about, and every little while two of them rear up, grapple,
+// topple over and roll about, taking turns on top, until one breaks away and the other gives chase.
+// home: the middle of the patch where they play. One brain moves all three.
+function mongoosePups({list,open},home,size=.6){
+ const Q0=size,P=[],lit={mode:'romp',left:3,k:0,bouts:0},ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},rnd=(a,b)=>a+Math.random()*(b-a),UP=new V(0,1,0)
+ const m4=new T.Matrix4(),X=new V(),q4=new T.Quaternion(),c0=new V(),f0=new V(),n0=new V(),C=new V(),D=new V(),E=new V()
+ // Put a pup's body in the air: c is its middle, f the way it faces, n the way its back points. blend mixes from where it was.
+ const place=(m,c,f,n,blend=1)=>{f0.copy(f).normalize();n0.copy(n).addScaledVector(f0,-n.dot(f0)).normalize();X.crossVectors(n0,f0);m4.makeBasis(X,n0,f0);q4.setFromRotationMatrix(m4);c0.copy(c).addScaledVector(n0,-.075*Q0)
+   if(blend<1){m.g.position.lerpVectors(m.p0,c0,blend);m.g.quaternion.slerpQuaternions(m.q0,q4,blend)}else{m.g.position.copy(c0);m.g.quaternion.copy(q4)}}
+ const hold=m=>{m.p0.copy(m.g.position);m.q0.copy(m.g.quaternion)}
+ // How close somebody's planned dash comes to a spot.
+ const line=(m,x,z)=>{const q=m.g.position,[gx,gz]=m.goal||[q.x,q.z],dx=gx-q.x,dz=gz-q.z,s=Math.max(0,Math.min(1,((x-q.x)*dx+(z-q.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(q.x+dx*s-x,q.z+dz*s-z)}
+ const roomy=(x,z)=>open(x,z)&&list.every(m=>lit.pair.includes(m)||line(m,x,z)>.27)
+ const free=(p,x,z,room=.24)=>{const d=Math.hypot(x-p.x,z-p.z),n=Math.max(1,Math.ceil(d/.1));for(let k=1;k<=n;k++){const a=p.x+(x-p.x)*k/n,b=p.z+(z-p.z)*k/n;if(!open(a,b))return false
+     for(const m of list)if(!P.includes(m)){const q=m.g.position,r=Math.hypot(q.x-a,q.z-b);if(r<room&&r<=Math.hypot(q.x-p.x,q.z-p.z)+.01*k||m.goal&&k>1&&line(m,a,b)<room)return false}}return true}
+ const run=(m,x,z,v,dt)=>{const p=m.g.position,u=m.g.userData,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d<.012)return true
+   const off=wrapA(Math.atan2(dx,dz)-m.yaw);m.yaw+=Math.max(-11*dt,Math.min(11*dt,off));const s=Math.min(d,v*dt*Math.max(0,Math.cos(off)));p.x+=dx/d*s;p.z+=dz/d*s;m.ph+=s/.045+(Math.abs(off)>.2?dt*9:0)
+   // Pups bound along, front end and back end by turns.
+   p.y=H(p.x,p.z)+.012*Math.max(0,Math.sin(m.ph))*Math.min(1,s/dt/.5);m.g.rotation.set(0,m.yaw,0);m.q+=(.13*Math.sin(m.ph+.8)-m.q)*Math.min(1,dt*14);mongoosePose(u,m.q);u.head.rotation.x*=.8;u.head.rotation.y*=.9;u.tail.rotation.x+=(.35-u.tail.rotation.x)*Math.min(1,dt*14)
+   const [fl,fr,bl,br]=u.legs,w=Math.sin(m.ph),y=Math.sin(m.ph+.5);e=Math.min(1,dt*20);[[fl,w],[fr,y],[bl,-w],[br,-y]].forEach(([l,a])=>l.rotation.x+=(.8*a-l.rotation.x)*e);return false}
+ const romp=(m,dt,t)=>{const p=m.g.position,u=m.g.userData,e=Math.min(1,dt*13)
+   if(m.goal){m.k+=dt;if(run(m,...m.goal,m.pace,dt)||m.k>4){m.goal=null;m.left=rnd(.15,1.3);m.up=Math.random()<.4;m.look=0}return}
+   m.left-=dt;p.y=H(p.x,p.z);m.g.rotation.set(0,m.yaw,0);m.q+=((m.up?-1.25:.1)-m.q)*Math.min(1,dt*10);mongoosePose(u,m.q);if((m.lt-=dt)<0){m.lt=rnd(.2,.8);m.look=rnd(-1.1,1.1)}
+   u.head.rotation.x+=((m.up?1.1:.36)-u.head.rotation.x)*e;u.head.rotation.y+=(m.look-u.head.rotation.y)*e;u.tail.rotation.x+=((m.up?1.2:.14)-u.tail.rotation.x)*e;u.legs.forEach((l,j)=>{l.rotation.x+=((m.up&&j<2?.35:0)-l.rotation.x)*e})
+   if(m.left<=0){for(let n=0;n<12;n++){const a=Math.random()*tau,r=rnd(.2,1),x=home[0]+Math.cos(a)*r,z=home[1]+Math.sin(a)*r;if(Math.hypot(x-p.x,z-p.z)<.25||P.some(o=>o!==m&&Math.hypot((o.goal||[o.g.position.x])[0]-x,(o.goal||[0,o.g.position.z])[1]-z)<.22)||lit.pair&&Math.hypot(C.x-x,C.z-z)<.34||!free(p,x,z))continue
+       if(lit.pair){const d=Math.hypot(x-p.x,z-p.z),s=Math.max(0,Math.min(d,((C.x-p.x)*(x-p.x)+(C.z-p.z)*(z-p.z))/d));if(Math.hypot(p.x+(x-p.x)*s/d-C.x,p.z+(z-p.z)*s/d-C.z)<.24)continue}
+       m.goal=[x,z];m.pace=rnd(.8,1.15);m.k=0;return}m.left=.25}}
+ const step=(t,dt)=>{lit.left-=dt;lit.k+=dt
+   if(lit.mode==='romp'&&lit.left<=0){lit.left=.4;const o=Math.floor(Math.random()*3),A=P[(o+1)%3],B0=P[(o+2)%3],a=A.g.position,b=B0.g.position;D.set(a.x-b.x,0,a.z-b.z)
+     if(!A.goal&&!B0.goal&&!A.up&&!B0.up&&D.length()>.14){D.normalize();C.set((a.x+b.x)/2,0,(a.z+b.z)/2);const w=.105*Q0/.6,ok=open(C.x+D.x*.3,C.z+D.z*.3)&&open(C.x-D.x*.3,C.z-D.z*.3)&&P[o].g.position.distanceTo(c0.set(C.x,a.y,C.z))>.3&&line(P[o],C.x,C.z)>.34
+       if(ok&&free(a,C.x+D.x*w,C.z+D.z*w,.3)&&free(b,C.x-D.x*w,C.z-D.z*w,.3)){lit.mode='meet';lit.k=0;lit.pair=[A,B0];A.goal=[C.x+D.x*w,C.z+D.z*w];B0.goal=[C.x-D.x*w,C.z-D.z*w]}}}
+   const pr=lit.pair;for(const m of P)if(!pr||!pr.includes(m))romp(m,dt,t)
+   if(!pr)return
+   const [A,B0]=pr,w=Q0,gy=H(C.x,C.z),go=(mode,left)=>{lit.mode=mode;lit.k=0;lit.for=left;hold(A);hold(B0)}
+   if(lit.mode==='meet'){let n=0;for(const [m,s] of [[A,-1],[B0,1]]){if(run(m,...m.goal,.9,dt)){const off=wrapA(Math.atan2(D.x*s,D.z*s)-m.yaw);m.yaw+=Math.max(-11*dt,Math.min(11*dt,off));m.g.rotation.set(0,m.yaw,0);m.q*=.8;mongoosePose(m.g.userData,m.q);if(Math.abs(off)<.08&&Math.abs(m.q)<.02)n++}}
+     if(n===2){for(const m of pr){m.goal=null;m.q=0;mongoosePose(m.g.userData,0)}E.set(D.z,0,-D.x);if(Math.random()<.5)E.negate();lit.roll=Math.PI/2;go('rear',.3)}else if(lit.k>5){for(const m of pr){m.goal=null;m.left=.2}lit.mode='romp';lit.pair=null;lit.left=1}return}
+   const k=Math.min(1,lit.k/lit.for),v=ease(k)
+   let paw=1,hug=0
+   if(lit.mode==='rear'||lit.mode==='grapple'){const th=(lit.mode==='rear'?v:1)*1.2+(lit.mode==='grapple'?.1*Math.sin(t*7):0),sw=lit.mode==='grapple'?.16*Math.sin(t*5.3)*Math.min(1,lit.k*3):0,gap=(.105/.6-(lit.mode==='rear'?v:1)*.105)*w
+     for(const [m,s] of [[A,1],[B0,-1]]){f0.copy(D).multiplyScalar(-s*Math.cos(th)).addScaledVector(UP,Math.sin(th)).addScaledVector(E,sw);n0.copy(UP).multiplyScalar(Math.cos(th)).addScaledVector(D,s*Math.sin(th));c0.copy(C).addScaledVector(D,s*gap).addScaledVector(E,sw*.06);c0.y=gy+(.07+.065*Math.sin(th)+.005*Math.cos(th))*w;place(m,c0.clone(),f0.clone(),n0.clone(),lit.mode==='rear'?Math.min(1,v*1.6):1);m.th=th}
+     paw=lit.mode==='rear'?v:1;hug=.25;if(k>=1){if(lit.mode==='rear')go('grapple',rnd(.9,2.2));else go('topple',.26)}}
+   else if(lit.mode==='topple'||lit.mode==='roll'||lit.mode==='pin'){
+     if(lit.mode==='roll'){const r=lit.from+(lit.to-lit.from)*v;C.addScaledVector(D,(r-lit.roll)*.055*w);lit.roll=r}
+     const wob=lit.mode==='pin'?.22*Math.sin(t*8.5):0,ro=lit.roll+wob,cs=Math.cos(ro),sn=Math.sin(ro);n0.copy(UP).multiplyScalar(cs).addScaledVector(D,sn);const N=n0.clone()
+     for(const [m,s] of [[A,1],[B0,-1]]){c0.copy(C).addScaledVector(N,s*.043*w).addScaledVector(E,s*(.012+.008*Math.sin(t*6))*w);c0.y=gy+(.043*Math.abs(cs)+.052+s*.043*cs)*w;m.under=s*cs<-.3;place(m,c0.clone(),E.clone().addScaledVector(N,.12*Math.sin(t*9+s)),N.clone().multiplyScalar(s),lit.mode==='topple'?v:1)
+       // Going over, the rump stays clear of the ground.
+       if(lit.mode==='topple'){f0.set(0,0,1).applyQuaternion(m.g.quaternion);n0.set(0,1,0).applyQuaternion(m.g.quaternion);m.th=Math.asin(Math.max(-1,Math.min(1,f0.y)));m.g.position.y=Math.max(m.g.position.y,gy+(.046+.115*Math.abs(f0.y)-.075*n0.y)*w)}}
+     hug=1
+     if(k>=1){if(lit.mode==='topple'){lit.rolls=2+Math.floor(Math.random()*4);lit.from=lit.roll;lit.to=Math.random()<.5?0:Math.PI;go('roll',.2)}
+       else if(lit.mode==='roll')go('pin',rnd(.45,1.3))
+       else if(--lit.rolls>0&&(roomy(C.x+D.x*.2,C.z+D.z*.2)||roomy(C.x-D.x*.2,C.z-D.z*.2))){const l=roomy(C.x+D.x*.2,C.z+D.z*.2),r=roomy(C.x-D.x*.2,C.z-D.z*.2),way=l&&r?Math.random()<.5?1:-1:l?1:-1;lit.from=lit.roll;lit.to=lit.roll+way*Math.PI;go('roll',rnd(.3,.45))}
+       else go('part',.42)}}
+   else{// Apart: the one underneath rights itself, and they stand side by side for an instant.
+     for(const [m,s] of [[A,1],[B0,-1]]){c0.copy(C).addScaledVector(D,s*.062*w/.6);c0.y=H(c0.x,c0.z)+.075*w+(k<1?.03*Math.sin(Math.PI*k):0);place(m,c0.clone(),E,UP,v);m.th=0}
+     paw=1-v;hug=1-v
+     if(k>=1){lit.mode='romp';lit.pair=null;lit.left=rnd(4,9);lit.bouts++;const [R1,F1]=Math.random()<.5?[A,B0]:[B0,A]
+       for(const m of pr){m.yaw=Math.atan2(E.x,E.z);m.q=0;m.goal=null;m.up=false;m.left=.1;for(const l of m.g.userData.legs)l.rotation.z=0}
+       for(let n=0;n<20;n++){const a=Math.random()*tau,r=rnd(.5,1.1),x=home[0]+Math.cos(a)*r,z=home[1]+Math.sin(a)*r,p=R1.g.position,d=Math.hypot(x-p.x,z-p.z);if(d<.6||P.some(o=>!pr.includes(o)&&line(o,x,z)<.3)||(x-p.x)*(p.x-F1.g.position.x)+(z-p.z)*(p.z-F1.g.position.z)<0||!free(p,x,z)||P.some(o=>!pr.includes(o)&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<.3))continue
+         const bx=x-(x-p.x)/d*.2,bz=z-(z-p.z)/d*.2;if(!free(F1.g.position,bx,bz))continue;R1.goal=[x,z];R1.pace=1.2;R1.k=0;F1.goal=[bx,bz];F1.pace=1.05;F1.k=0;break}
+       return}}
+   // Forepaws box and cling, hind feet kick, and each tries for the other's neck.
+   pr.forEach((m,i)=>{const u=m.g.userData,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*22),s=Math.sin(t*19+i*2),y=Math.sin(t*15+i*1.3)
+     const to=(l,a,b)=>{l.rotation.x+=(a*paw-l.rotation.x)*e;l.rotation.z+=(b*paw-l.rotation.z)*e}
+     const up=lit.mode==='rear'||lit.mode==='grapple'||lit.mode==='topple';to(fl,-.75+.45*s,-.35-.6*hug);to(fr,-.75-.45*s,.35+.6*hug);to(bl,up?m.th:.5+.5*y,up?-.12:-.75*hug);to(br,up?m.th:.5-.5*y,up?.12:.75*hug)
+     u.head.rotation.x+=(((m.under&&!up?.42:.12)+.3*Math.sin(t*10+i*3))*paw-u.head.rotation.x)*e;u.head.rotation.y+=(.55*Math.sin(t*6.3+i*2)*paw-u.head.rotation.y)*e;u.tail.rotation.x+=((up?m.th:m.under?-.3:.15)*paw+(up?.1:.22)*Math.sin(t*8+i)*paw-u.tail.rotation.x)*Math.min(1,dt*(up?26:12));if(up)u.tail.rotation.x=Math.max(u.tail.rotation.x,m.th-.06)})}
+ for(let i=0;i<3;i++)actor(()=>{const g=mongooseActor(home[0]+.3*Math.cos(i*2.1),home[1]+.3*Math.sin(i*2.1),Math.random()*6.3,size);g.userData.head.scale.setScalar(1.13);g.userData.pup=lit;return g},g=>{const m={g,i:0,mode:'pup',goal:null,yaw:g.rotation.y,q:0,ph:0,k:0,left:rnd(.2,1.5),lt:0,look:0,up:false,pace:1,p0:new V(),q0:new T.Quaternion()};P.push(m);list.push(m);return (A,t,dt)=>{if(!i&&P.length===3)step(t,dt)}})
 }
 // Rock hyraxes: plump little brown animals that spend much of the day sunning flat on the warm boulders, heads turning
 // to keep watch, and scurry about the ground below in short quick dashes between long stops to nibble. Guesses: how many,

@@ -10,7 +10,22 @@
 | DM5 | ZOONOOZ, "Rock On": "the Kopje's granite boulder habitat is shared by chubby little rock hyraxes, sleek dwarf mongooses, and nimble-footed klipspringers". | July 9, 2018 | https://sandiegozoowildlifealliance.org/story-hub/zoonooz/rock-on |
 | DM4 | Wikimedia Commons photo of a wild dwarf mongoose, Kruger National Park: grizzled grey-brown coat, greyer head and shoulders, dark feet, pink nose, amber eye, tapered tail. | November 2024 file | Commons, "Dwarf Mongoose (Helogale parvula).jpg" |
 
+| DM6 | ZOONOOZ, "Little Rockers": a trio of dwarf mongoose pups born on the Zoo's kopje on August 10, "the first dwarf mongoose birth at the Zoo in a decade"; at about four months "They are so busy all the time... They're running around, wrestling with each other"; they were "spending more time away from the grownups". | December 19, 2016 | https://sandiegozoowildlifealliance.org/story-hub/zoonooz/little-rockers |
+
 ## Changes
+
+### 2026-12-29: three pups wrestle
+- Source: DM6.
+- Before: seven adults, no pups.
+- Change:
+  - Three half-grown pups scamper about the ground in front of the mound.
+  - Every 10 s or so two of them meet nose to nose, rear up and box, topple over, and roll about, changing places on top.
+  - Then they part, and one chases the other. The third keeps clear, and takes its turn another time.
+- Where to stand: the path at about (83.2, -185.7), under 3 m from the pups.
+- Verified: three pups on this kopje that ran around and wrestled (DM6, a 2016 litter; those pups are long grown).
+- Estimated: that there is a litter now, the pups' size (0.6 of a full adult), every pose and timing, and where they play.
+- Not shown: the keepers' keys jingling for worms, pups riding or sleeping with the adults, chirping.
+- Test: `tests/zoo-mongoose-pups.cjs`.
 
 ### 2026-12-29: the pack, the lookout and the handstand
 - Before: the zoo names dwarf mongooses on its kopje, but this one had none. The corner was bare ground.
@@ -26,7 +41,7 @@
 - Verified: dwarf mongooses on the kopje (DM1), the lookout on a mound, foraging and handstand marking for the species (DM2), the order of the marking (DM3), size (DM2) and colouring (DM4).
 - Not verified: that visitors at this zoo have been seen watching a handstand. No photo or film of the zoo's own mongooses was found.
 - Estimated: where on the kopje they live (OpenStreetMap has no point), the mound, the stone, seven animals (the page gives 8 to 30 for a pack), no barrier, how often and how long they mark (2 to 3.4 s), and all speeds.
-- Not done: their calls (this world has no sound yet), pups, grooming, the bateleur eagle, and a species sign.
+- Not done: their calls (this world has no sound yet), grooming, the bateleur eagle, and a species sign.
 
 ## Checks
 - `tests/zoo-mongoose.cjs`, seven seeds, 15 simulated minutes each: 16 to 26 handstands, forepaws within 1 mm of the ground, hind paws 0 to 2 cm from the stone, never outside the corner, in the mound or in the stone.

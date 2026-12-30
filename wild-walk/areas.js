@@ -1985,7 +1985,7 @@ function aloeBloom(x,y,z){ALOE_SPOTS.push([x,y,z]);const mo=new Date().getMonth(
 function africaKopje(){
  const rock=['#b8ab98','#a89b88','#c8bca8'],free=(x,z,d)=>nearest(x,z).d>d
  // Clear of the mongooses' mound and marking stone.
- const clear=(x,z)=>Math.hypot(x-MONGOOSE_MOUND[0],z-MONGOOSE_MOUND[1])>.75&&Math.hypot(x-MONGOOSE_STONE.x+.3,z-MONGOOSE_STONE.z)>.8&&Math.hypot(x-HYRAX_ROCK[0],z-HYRAX_ROCK[1])>1.3
+ const clear=(x,z)=>Math.hypot(x-MONGOOSE_MOUND[0],z-MONGOOSE_MOUND[1])>.75&&Math.hypot(x-MONGOOSE_STONE.x+.3,z-MONGOOSE_STONE.z)>.8&&Math.hypot(x-HYRAX_ROCK[0],z-HYRAX_ROCK[1])>1.3&&Math.hypot(x-MONGOOSE_PLAY[0],z-MONGOOSE_PLAY[1])>1.3
  const tops=[],boulders=[]
  for(let i=0,n=0;i<200&&n<7;i++){const x=74+R()*32,z=-196+R()*18,s=1.6+R()*1.6;if(!free(x,z,s+3.8))continue;n++;const y=H(x,z)
    B(scene,rock[n%3],x,y+s*.35,z,s,s*.7,s*.85,round);B(scene,rock[(n+1)%3],x+s*.2,y+s*.85,z+s*.1,s*.65,s*.5,s*.6,round);tops.push([x+s*.2,y+s*1.33,z+s*.1]);boulders.push([x,z,s])
@@ -2008,7 +2008,7 @@ function hyraxRock(){
 // The dwarf mongooses' corner, west of the big boulders and close to the path: a termite mound for the lookout, and an upright
 // stone they mark with scent. The mound, the stone and their places are guesses. Sources: habitats/dwarf-mongoose.md.
 const MONGOOSE_YARD=[[80.9,-191.4],[80.9,-187.5],[85.6,-187.7],[86.4,-188.9],[86.2,-191.4],[80.9,-191.4]]
-const MONGOOSE_STONE={x:81.75,z:-188.2,yaw:Math.PI/2},MONGOOSE_MOUND=[83.9,-189.4,.72]
+const MONGOOSE_STONE={x:81.75,z:-188.2,yaw:Math.PI/2},MONGOOSE_MOUND=[83.9,-189.4,.72],MONGOOSE_PLAY=[83.3,-188.45]
 function mongooseCorner(){
  const {x,z}=MONGOOSE_STONE,y=H(x,z),grey=['#a39787','#968a7b','#ada193'],[mx,mz,mh]=MONGOOSE_MOUND,my=H(mx,mz)
  // A rounded boulder with one flat upright face, looking toward +x.
@@ -2021,7 +2021,7 @@ function mongooseCorner(){
  L(scene,soil[1],[mx,my+mh-.02,mz],[mx,my+mh+.02,mz],1,new T.CylinderGeometry(.13,.14,1,11))
  for(const a of [.5,2.7])B(scene,'#2c1d14',mx+Math.sin(a)*.4,my+.1,mz+Math.cos(a)*.4,.07,.075,.07,round)
  yardObstacle(mx,mz,.45);yardObstacle(x-.25,z,.34)
- mongoosePack(MONGOOSE_YARD,[mx,my+mh+.02,mz],MONGOOSE_STONE,[[mx,mz],[82.7,-188.4],[83.3,-188.2],[84.7,-188.3],[85.1,-189.6],[82.4,-189.9],[83.2,-190.6]])
+ mongoosePups(mongoosePack(MONGOOSE_YARD,[mx,my+mh+.02,mz],MONGOOSE_STONE,[[mx,mz],[82.7,-188.4],[83.3,-188.2],[84.7,-188.3],[85.1,-189.6],[82.4,-189.9],[83.2,-190.6]]),MONGOOSE_PLAY)
 }
 AREA_HOOKS.push([90,-187,africaKopje])
 

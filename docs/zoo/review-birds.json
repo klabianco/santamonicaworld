@@ -1156,5 +1156,19 @@
     "tests": [
       "zoo-leafcutters.cjs"
     ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Cool Critters, lower level",
+    "species": "Chinese giant salamander",
+    "variants": [
+      "Chinese giant salamander"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2022/06/10/san-diego-zoo-and-its-partners-spearhead-conservation-of-critically-endangered",
+    "date": "2022-06-10",
+    "notes": "The story puts the salamanders on the lower level of Cool Critters. The Zoo's photos and library fact sheet guide the skin, folds, slow walk, jaw stretching and trips to the surface for air. The tank's place, size and planting and all timings are estimates.",
+    "tests": [
+      "zoo-giant-salamander.cjs"
+    ]
   }
 ]

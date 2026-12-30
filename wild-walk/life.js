@@ -14648,3 +14648,118 @@ function ruffedLemurs(spots){
      const p=pt(st.s);g.position.copy(p);g.rotation.y=st.yaw;const k=st.k*st.k*(3-2*st.k);u.pose({k,h:st.h,t,gait:st.gait,go:st.go,call:st.call,look:st.look,nod:.55*st.nap,seed:i*1.9,ground})}})))
  all.forEach(o=>o.far=48);Object.assign(ruffedLemurs,{all,pt,flowers,len,song})
 }
+// The Chinese giant salamander in the lower gallery of Cool Critters: about four feet long, it lies on river stones, creeps round
+// its tank and rises now and then for a gulp of air. Sources and guesses: habitats/chinese-giant-salamander.md.
+// Tank frame: u along the wall, h up, v out from the wall. bed and water are heights; the animal keeps to a loop, half straight run
+// `run` long and `bend` in radius, round the middle line `mid`.
+const HELLTANK={x:191.77,z:465.86,a:1.5007,wide:1.64,deep:1.02,bed:.8,water:1.2,rim:1.3,top:2.42,run:1.12,bend:.245,mid:.53}
+const ANDRIAS={long:1.2,hip:.535,arm:.225,jaw:.125,rise:.048,
+ // Along the body as a share of its length: half width, height above and below the middle, in metres.
+ rows:[[0,0,0,0],[.004,.022,.008,.005],[.015,.04,.014,.008],[.04,.062,.022,.01],[.08,.078,.031,.011],[.115,.086,.038,.012],[.14,.086,.041,.034],[.19,.07,.042,.04],[.25,.074,.047,.043],[.33,.084,.05,.045],[.42,.088,.05,.045],[.5,.078,.047,.042],[.56,.06,.044,.04],[.62,.042,.046,.04],[.7,.03,.055,.042],[.8,.021,.06,.045],[.9,.013,.055,.042],[.965,.007,.036,.03],[.995,.002,.01,.008],[1,0,0,0]],
+ jawRows:[[.001,0,0],[.005,.021,.004],[.016,.039,.011],[.042,.06,.018],[.08,.076,.024],[.115,.083,.027],[.138,.08,.021],[.155,.06,.004]]}
+function andriasRow(rows,s){let i=1;while(i<rows.length-1&&rows[i][0]<s)i++;const p=rows[i-1],q=rows[i],k=Math.max(0,Math.min(1,(s-p[0])/(q[0]-p[0])));return p.map((v,j)=>v+(q[j]-v)*k)}
+// Its skin: grey-brown, paler on the flanks, with dark irregular blotches. Rows 0-191 wrap the body from the belly, 192-255 the jaw.
+let andriasSkinMap
+function andriasSkin(){
+ if(andriasSkinMap)return andriasSkinMap
+ const W=512,N=256,d=new Uint8Array(W*N*4);let k=4217;const R0=()=>(k=k*16807%2147483647)/2147483647,mix=(a,b,q)=>a+(b-a)*q,ink=new Float32Array(W*N)
+ const blot=(x,y,r,s)=>{const n=5+Math.floor(R0()*4),lob=[];for(let i=0;i<n;i++)lob.push([x+(R0()-.5)*r*1.9,y+(R0()-.5)*r*1.9,r*(.35+.5*R0())]);for(let j=Math.max(0,Math.floor(y-r*2));j<Math.min(N,y+r*2);j++)for(let i=Math.max(0,Math.floor(x-r*2));i<Math.min(W,x+r*2);i++){let m=0;for(const [u,v,q] of lob)m=Math.max(m,1-Math.hypot(i-u,j-v)/q);if(m>0)ink[j*W+i]=Math.max(ink[j*W+i],Math.min(1,m*3.2)*s)}}
+ for(let i=0;i<900;i++){const y=R0()*192,back=Math.sin(Math.max(0,Math.min(1,(y-30)/132))*Math.PI);if(R0()>.16+.84*back)continue;const x=R0()*W;blot(x,y,(x<95?1.6:2)+R0()*R0()*(x<95?4.4:8),.65+.35*R0())}
+ for(let i=0;i<70;i++)blot(R0()*80,192+R0()*64,1.5+R0()*3.5,.6+.4*R0())
+ for(let j=0;j<N;j++)for(let i=0;i<W;i++){const s=i/W,jaw=j>=192,q=jaw?(j-192)/64:j/192,up=-Math.cos(q*2*Math.PI),pink=jaw?up>.62:s<.12&&up<-.62,o=(j*W+i)*4
+   const grain=.94+.12*R0(),wet=.5+.5*up,m=ink[j*W+i]*(pink?0:1);let c=[mix(150,122,wet),mix(134,103,wet),mix(118,84,wet)];if(pink)c=[196,150,136];if(!jaw&&Math.abs(up+.3)<.05&&s<.12)c=[214,196,176]
+   // Creases between the folds of loose skin along each side.
+   if(!jaw&&s>.29&&s<.54){const e=Math.min(Math.abs(q-.183),Math.abs(q-.817)),f=Math.max(0,1-e/.075)*Math.max(0,-Math.sin(s*250))*Math.min(1,(s-.29)/.04,(.54-s)/.04);for(let n=0;n<3;n++)c[n]*=1-.42*f}
+   const dark=[50,36,31];for(let e=0;e<3;e++)d[o+e]=Math.max(0,Math.min(255,mix(c[e],dark[e],m)*grain));d[o+3]=255}
+ const map=new T.DataTexture(d,W,N,T.RGBAFormat);map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;map.wrapS=map.wrapT=T.ClampToEdgeWrapping;if('colorSpace' in map&&T.SRGBColorSpace)map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+ return andriasSkinMap=map}
+// Place and heading at distance q round the loop: front run left to right, right bend, back run, left bend.
+function andriasTrack(q,K=HELLTANK){
+ const {run:A,bend:r,mid}=K,arc=Math.PI*r,P=4*A+2*arc;q=((q%P)+P)%P
+ if(q<2*A)return [-A+q,mid+r,1,0];q-=2*A;if(q<arc){const e=q/r;return [A+r*Math.sin(e),mid+r*Math.cos(e),Math.cos(e),-Math.sin(e)]}q-=arc
+ if(q<2*A)return [A-q,mid-r,-1,0];q-=2*A;const e=q/r;return [-A-r*Math.sin(e),mid-r*Math.cos(e),-Math.cos(e),Math.sin(e)]}
+function andriasActor(x,y,z,a,track=q=>[0,q,0,1]){
+ const g=group(scene,x,y,z,a),D=ANDRIAS,len=D.long,N=150,M=26,J=22,u=g.userData,st=(p,q,v)=>{const k=Math.max(0,Math.min(1,(v-p)/(q-p)));return k*k*(3-2*k)}
+ const pos=[],uv=[],ix=[],ring=[],tor=[]
+ // Rings closer together over the head, so its outline stays round.
+ for(let i=0;i<=N;i++){const k=i/N,s=k<.2?.14*Math.pow(k/.2,1.35):.14+.86*(k-.2)/.8,[,w,hu,hd]=andriasRow(D.rows,s);ring.push({s,w,hu,hd})}
+ for(let i=0;i<=J;i++){const s=.001+.154*Math.pow(i/J,1.3),[,w,hd]=andriasRow(D.jawRows,s);tor.push({s,w,hd})}
+ // One cross-section: a slightly squared oval from the belly round, and how much of the loose fold shows at each point.
+ const cx=[],sy=[],rim=[];for(let j=0;j<=M;j++){const e=-Math.PI/2+j/M*2*Math.PI,C=Math.cos(e);cx.push(Math.sign(C)*Math.pow(Math.abs(C),.86));sy.push(Math.sin(e));rim.push(Math.exp(-(((Math.sin(e)+.42)/.3)**2)))}
+ for(const c of ring){c.fold=st(.27,.32,c.s)*st(.56,.5,c.s);c.pleat=c.fold*(.016+.0085*Math.sin(c.s*250))}
+ const strip=(n,o,v0,v1,list)=>{for(let i=0;i<=n;i++)for(let j=0;j<=M;j++){pos.push(0,0,0);uv.push(Math.min(.999,list[i].s+.001),v0+(v1-v0)*j/M);if(i<n&&j<M){const p=o+i*(M+1)+j,q=p+M+1;ix.push(p,q,p+1,p+1,q,q+1)}}}
+ strip(N,0,.004,.746,ring);strip(J,(N+1)*(M+1),.754,.996,tor)
+ const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(ix)
+ const map=andriasSkin(),skin=new T.Mesh(G,new T.MeshLambertMaterial({map,emissive:'#ffffff',emissiveMap:map,emissiveIntensity:.2}));skin.frustumCulled=false;skin.castShadow=false;skin.raycast=()=>{};g.add(skin);const V3=G.attributes.position
+ const eyes=[-1,1].map(()=>limb(g,0,0,0,p=>{B(p,'#6f5a4c',0,-.001,0,.0078,.0052,.0078,round);B(p,'#17110f',0,.002,0,.0052,.0045,.0052,round);B(p,'#cfd6d2',.0018,.0058,.0015,.0012,.0008,.0012,round)}))
+ const LA=.068,LB=.062,hue='#8a7460',legs=[];for(const f of [1,0])for(const s of [-1,1])legs.push({f,s,up:limb(g,0,0,0,p=>{L(p,hue,[0,-.012,0],[0,LA,0],f?.023:.026);B(p,hue,0,LA,0,.021,.018,.021,round);for(let i=0;i<5;i++)B(p,'#3c2c25',.0165*Math.cos(i*2.3),.01+i*.012,.0165*Math.sin(i*2.3),.008,.007,.008,round)}),lo:limb(g,0,0,0,p=>{L(p,'#8a7460',[0,0,0],[0,LB,0],.0175);for(let i=0;i<4;i++)B(p,'#3c2c25',.0125*Math.cos(i*2.7+1),.008+i*.012,.0125*Math.sin(i*2.7+1),.0065,.006,.0065,round)}),
+   foot:limb(g,0,0,0,p=>{B(p,'#8a7460',0,.003,.008,.019,.009,.021,round);const n=f?4:5;for(let i=0;i<n;i++){const e=(i-(n-1)/2)*.42;L(p,'#9a8572',[Math.sin(e)*.012,.001,.014+Math.cos(e)*.006],[Math.sin(e)*.037,-.003,.012+Math.cos(e)*.034],.0052);B(p,'#9a8572',Math.sin(e)*.038,-.003,.012+Math.cos(e)*.035,.0055,.005,.0055,round)}})})
+ for(const e of [...eyes,...legs.flatMap(l=>[l.up,l.lo,l.foot])])e.traverse(o=>{o.castShadow=false})
+ const SP=len/120,n0=Math.round(D.hip*len/SP),spine=Array.from({length:121},()=>({p:new V(),x:new V(),y:new V(),t:new V()})),up=new V(0,1,0),e1=new V(),hp=new V(),ft=new V(),hang=new V(),kn=new V(),side=new V(),fr={p:new V(),x:new V(),y:new V(),t:new V()}
+ const at=d=>{const k=Math.max(0,Math.min(119.999,d/SP)),i=Math.floor(k),q=k-i,a=spine[i],b=spine[i+1];for(const n of ['p','x','y','t'])fr[n].copy(a[n]).lerp(b[n],q);return fr}
+ const climb=(A,d)=>A*st(0,.16,d)*(1-.62*st(.42,.62,d));let steep=0
+ // The angle at which the snout just breaks the surface, `high` above the bed.
+ u.reach=high=>{let lo=0,hi=1.35;for(let i=0;i<30;i++){const A=(lo+hi)/2;let y=D.rise;for(let j=0;j<n0;j++)y+=Math.sin(climb(A,(j+.5)*SP))*SP;if(y<high)lo=A;else hi=A}steep=lo;return lo}
+ // o: q hips on the track, up 0-1 rising to the surface, gait step cycle, step 0-1 lifts the feet, jaw 0-1, look and nod of the head.
+ u.pose=o=>{const {q=0,up:r=0,gait=0,step=0,jaw=0,look=0,nod=0,t=0,walk=0}=o,breath=.0015*Math.sin(t*.9)
+   const lay=(i,d,y,extra)=>{const [X,Z,fx,fz]=track(q+d),s=i/120,w=(.006+.026*st(.5,1,s))*Math.sin((s*1.05+gait)*2*Math.PI)*(1-.8*st(.25,.05,s))+.012*st(.55,1,s)*Math.sin(t*.45-s*5)+extra;spine[i].p.set(X+fz*w,y+D.rise+.008*walk,Z-fx*w)}
+   let d=0,y=0,l=0;lay(n0,0,0,0);for(let i=n0-1;i>=0;i--){const f=(n0-i-.5)*SP,A=climb(steep*r,f)+nod*st(.45,.58,f),e=look*st(.36,.6,f);d+=Math.cos(A)*Math.cos(e)*SP;y+=Math.sin(A)*SP;l+=Math.sin(e)*SP;lay(i,d,y,l)}
+   for(let i=n0+1;i<=120;i++)lay(i,(n0-i)*SP,0,0)
+   for(let i=0;i<=120;i++){const S0=spine[i];S0.t.copy(spine[Math.max(0,i-1)].p).sub(spine[Math.min(120,i+1)].p).normalize();S0.x.crossVectors(up,S0.t).normalize();S0.y.crossVectors(S0.t,S0.x)}
+   let m=0;const A3=V3.array
+   for(const c of ring){const {p,x:X,y:Y}=at(c.s*len),w0=c.w*(1+breath*8*c.fold),px=p.x,py=p.y,pz=p.z,ax=X.x,ay=X.y,az=X.z,bx=Y.x,by=Y.y,bz=Y.z;for(let j=0;j<=M;j++){const a=cx[j]*(w0+rim[j]*c.pleat),b=sy[j]*(sy[j]>0?c.hu:c.hd);A3[m++]=px+ax*a+bx*b;A3[m++]=py+ay*a+by*b;A3[m++]=pz+az*a+bz*b}}
+   const gape=Math.sin(jaw*.62);for(const c of tor){const {p,x:X,y:Y}=at(c.s*len),drop=-.0085-(.155-c.s)*len*gape;for(let j=0;j<=M;j++){const a=cx[j]*c.w,b=drop+sy[j]*(sy[j]>0?.002:c.hd);A3[m++]=p.x+X.x*a+Y.x*b;A3[m++]=p.y+X.y*a+Y.y*b;A3[m++]=p.z+X.z*a+Y.z*b}}
+   V3.needsUpdate=true;G.computeVertexNormals()
+   {const f=at(.05*len);eyes.forEach((e,i)=>{const s=i?1:-1;e.position.copy(f.p).addScaledVector(f.x,s*.049).addScaledVector(f.y,.0165);e1.copy(f.y).addScaledVector(f.x,s*.55).normalize();e.quaternion.setFromUnitVectors(up,e1)})}
+   const cycle=.13;legs.forEach((g2,i)=>{const {f,s}=g2,k=(f?D.arm:D.hip)*len,b=at(k),p=(((gait+[0,.5,.5,0][i])%1)+1)%1,stand=p<.65,off=cycle*.65*(stand?.5-p/.65:-.5+(p-.65)/.35),lift=stand?0:.018*Math.sin((p-.65)/.35*Math.PI)*step
+     hp.copy(b.p).addScaledVector(b.x,s*(f?.056:.043)).addScaledVector(b.y,-.014);const base=q+(D.hip*len-k)+(f?.03:.012)+off,[X,Z,fx,fz]=track(base);ft.set(X+fz*s*.111,.013+lift,Z-fx*s*.111)
+     const free=f?st(.02,.3,r):0;if(free){hang.copy(b.p).addScaledVector(b.x,s*.112).addScaledVector(b.y,-.05).addScaledVector(b.t,-.03+.018*Math.sin(t*1.4+s));ft.lerp(hang,free)}
+     side.copy(b.y).multiplyScalar(.9).addScaledVector(b.x,s*.5).addScaledVector(b.t,f?-.5:.5);katydidKnee(hp,ft,LA,LB,side,kn);g2.up.position.copy(hp);g2.up.quaternion.setFromUnitVectors(up,e1.copy(kn).sub(hp).normalize());g2.lo.position.copy(kn);g2.lo.quaternion.setFromUnitVectors(up,e1.copy(ft).sub(kn).normalize());g2.lo.scale.y=Math.max(.6,ft.distanceTo(kn)/LB);g2.stretch=ft.distanceTo(kn)/LB
+     g2.foot.position.copy(ft);g2.foot.rotation.set(free*.7,Math.atan2(fx,fz)+s*.35,0,'YXZ')})
+   u.snout=spine[0].p;u.mouth=at(.06*len).p.clone()}
+ Object.assign(u,{species:'Chinese giant salamander',limbs:legs,spine});u.pose({});return g}
+function salamanderTank(first){
+ const {x,y=Spineless.poolLevel,z,a,wide:w,deep:d,bed,water,rim,top}=HELLTANK,g=group(scene,x,y,z,a),frame='#1d5775',stone=['#8d9088','#a19c8c','#77807d','#b0a68f','#6d7470','#97907f']
+ Q(g,frame,0,(bed-.06)/2,d/2+.02,w*2+.16,bed-.06,d+.02);Q(g,'#143f56',0,.06,d/2+.02,w*2+.2,.12,d+.06);Q(g,'#a7ada5',0,bed-.045,d/2+.02,w*2+.2,.05,d+.08)
+ for(let i=0;i<10;i++){const h0=bed+(top-bed)*i/10,k=['#0f4a86','#12538f','#155c99','#1865a4','#1b6eae','#2077b8','#2680c1','#2d89c8','#3592cf','#3e9bd5'][i];Q(g,k,0,h0+(top-bed)/20,.115,w*2,(top-bed)/10+.002,.03);for(const s of [-1,1])Q(g,k,s*(w-.01),h0+(top-bed)/20,d/2,.02,(top-bed)/10+.002,d-.04)}
+ for(const s of [-1,1])Q(g,frame,s*(w+.04),(bed+top)/2,d/2+.02,.08,top-bed+.1,d+.04)
+ Q(g,frame,0,top+.12,d/2+.02,w*2+.16,.24,d+.04);Q(g,'#eaf6f2',0,top-.004,d/2,w*2-.3,.012,.3);Q(g,'#a7ada5',0,rim,d+.005,w*2,.018,.02)
+ // Riverbed: gravel, then flat stones the animal walks over, and bigger ones in the corners and up the back.
+ Q(g,'#6f6a5b',0,bed-.012,d/2+.02,w*2-.02,.02,d-.05)
+ for(let i=0;i<420;i++){const u=(w-.04)*(2*((i*.7549)%1)-1),v=.09+(d-.12)*((i*.5698)%1),r=.016+.022*((i*.381)%1);B(g,stone[i%6],u,bed-.004,v,r*1.25,.008+.004*((i*.29)%1),r,round).rotation.y=i*1.3}
+ for(const [u,v,r,h] of [[-1.53,.92,.085,.06],[1.54,.93,.08,.055],[-.62,.53,.05,.034],[-.5,.52,.04,.026],[.3,.53,.052,.032],[.42,.54,.038,.024],[.86,.53,.046,.03]])B(g,stone[Math.floor(u*7+20)%6],u,bed+h*.55,v,r,h,r*.86,round).rotation.y=u*3
+ // Layered rock above the waterline at both ends, with bamboo hanging over.
+ for(const s of [-1,1])for(const [e,h,v,rw,rh,rd,k] of [[.1,.07,.2,.3,.1,.13,0],[.06,.2,.19,.24,.07,.12,1],[.14,.31,.18,.33,.075,.1,2],[.05,.42,.2,.2,.065,.13,0],[.12,.51,.17,.27,.06,.09,1],[.04,.6,.18,.17,.055,.11,2],[.03,.03,.36,.13,.07,.1,1]]){const o=B(g,['#6f685c','#7f776a','#635d53'][k],s*(w-e),bed+h,v,rw,rh,rd,round);o.rotation.set(.06*Math.sin(e*90),s*.12*Math.sin(h*20),s*(.05+.09*Math.sin(h*31)))}
+ for(let i=0;i<9;i++){const s=i%2?1:-1,u=s*(w-.12-.11*(i%5)),v=.16+.05*(i%3),tip=[u-s*(.1+.03*i%.12),1.62-.045*(i%4),v+.16];L(g,'#7f9a3c',[u,top-.05,v],tip,.007);for(let j=0;j<8;j++){const k=.35+.65*j/7,m=[u+(tip[0]-u)*k,top-.05+(tip[1]-top+.05)*k,v+.16*k],q=j*2.4+i;const o=B(g,['#7fb33a','#93c44b','#689a2f'][j%3],m[0]+.045*Math.sin(q),m[1]-.055,m[2]+.04*Math.cos(q),.011,.075,.003,round);o.rotation.set(.35*Math.cos(q),q,.4*Math.sin(q),'YXZ')}}
+ if(first){const c=Math.cos(a),s=Math.sin(a),to=(u,v)=>[x+u*c+v*s,z-u*s+v*c],q=[to(-w-.08,0),to(-w-.08,d+.05),to(w+.08,d+.05),to(w+.08,0)];for(let i=1;i<4;i++)EarthMotion.wall(trailSolids,...q[i-1],...q[i],y-.4,y+top)}
+ if(!cpu&&!viewingGlass.has(salamanderTank)){viewingGlass.add(salamanderTank);const pane=(W0,h,c,o)=>new T.Mesh(new T.PlaneGeometry(W0,h),new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:T.DoubleSide})),box=new T.Group();box.position.set(x,y,z);box.rotation.y=a
+   const front=pane(w*2,rim-bed,'#8fd6df',.09);front.position.set(0,(rim+bed)/2,d+.004);const top0=pane(w*2,d-.05,'#8fdcea',.2);top0.rotation.x=-Math.PI/2;top0.position.set(0,water,d/2+.02);box.add(front,top0);scene.add(box)}
+}
+function giantSalamander(){
+ salamanderTank(!giantSalamander.built);giantSalamander.built=true
+ const K=HELLTANK,y=Spineless.poolLevel,rr=(p,q)=>p+Math.random()*(q-p),P=4*K.run+2*Math.PI*K.bend
+ const S0={q:rr(.6,1.2),want:0,v:0,gait:rr(0,1),wait:rr(35,80),air:rr(50,120),up:0,rise:0,hold:0,mode:'rest',jaw:0,yawn:rr(25,70),gape:0,look:0,aim:0,step:0,walk:0,met:false,breaths:0,yawns:0,laps:0};S0.want=S0.q
+ giantSalamander.actor=actor(()=>{const g=andriasActor(K.x,y+K.bed,K.z,K.a,andriasTrack),u=g.userData;u.st=S0;u.reach(K.water-K.bed+.006)
+   u.bubbles=Array.from({length:7},()=>{const b=limb(g,0,0,0,p=>B(p,'#d9f3f7',0,0,0,.0055,.0055,.0055,round));b.visible=false;b.traverse(o=>{o.castShadow=false});return Object.assign(b,{age:null})})
+   u.rings=Array.from({length:3},(_,i)=>{const m=new T.Mesh(new T.RingGeometry(.94,1,40),new T.MeshBasicMaterial({color:'#e6fbff',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.visible=false;m.raycast=()=>{};g.add(m);return Object.assign(m,{age:null})});return g},g=>{const u=g.userData,s=S0
+   return (A,t,dt)=>{dt=Math.min(dt,.05);const h=habitatClock().hour,busy=h<9.5||h>17?.45:1,front=s.q>.15&&s.q<1.55
+     s.air-=dt;s.yawn-=dt;if(!s.met&&typeof lifeCam!=='undefined'&&lifeCam&&Math.hypot(lifeCam.position.x-K.x,lifeCam.position.z-K.z)<7){s.met=true;s.air=Math.min(s.air,rr(9,16))}
+     if(s.mode==='rest'){s.wait-=dt
+       if(s.air<0&&front&&s.v===0){s.mode='rise'}
+       else if(s.yawn<0&&front){s.mode='yawn';s.gape=0;s.yawns++}
+       else if(s.wait<0||s.air<-6&&!front){s.mode='walk';const ahead=s.q+rr(.25,.6);if(front&&ahead<1.4&&Math.random()<.4)s.want=ahead;else{s.want=(s.q>=1.55||front?P:0)+(Math.random()<.25&&front?-P+1.95+rr(0,.2):rr(.55,1.15));if(s.want<s.q+.1)s.want+=P}}}
+     // Creep: slow to start, slow to stop. Feet stay where they were put when it halts.
+     if(s.mode==='walk'){const left=s.want-s.q;s.v+=Math.max(-.05*dt,Math.min(.03*dt,Math.min(.052,.006+left*.35)-s.v));const m=Math.min(left,s.v*dt);s.q+=m;s.gait+=m/.13;if(left<.0015){s.v=0;s.mode='rest';if(s.q>=P){s.q-=P;s.laps++}s.want=s.q;s.wait=rr(40,100)*busy}}
+     const move=(k,to,r)=>{s[k]+=Math.max(-r*dt,Math.min(r*dt,to-s[k]))},still=s.mode!=='walk';move('step',still?0:1,2.5);move('walk',still?0:1,.8)
+     let open=0,nod=0
+     if(s.mode==='rise'){s.rise=Math.min(1,s.rise+dt/5.5);if(s.rise===1){if(s.hold===0){u.rings.forEach((r,i)=>r.age=-i*.55)}s.hold+=dt;open=.32*Math.sin(Math.min(1,s.hold/1.5)*Math.PI);if(s.hold>1.9){s.mode='sink';s.breaths++;s.hold=0;u.bubbles.forEach((b,i)=>b.age=-.3-i*.35-.2*Math.random())}}}
+     else if(s.mode==='sink'){s.rise=Math.max(0,s.rise-dt/6.5);if(s.rise===0){s.mode='rest';s.air=rr(140,260);s.wait=Math.max(s.wait,rr(12,30))}}
+     else if(s.mode==='yawn'){s.gape+=dt;const k=Math.min(1,s.gape/1.5)*Math.min(1,Math.max(0,(3.9-s.gape)/1.1));open=.8*k*k*(3-2*k);nod=.62*open;if(s.gape>3.9){s.mode='rest';s.yawn=rr(110,240)}}
+     s.up=s.rise*s.rise*(3-2*s.rise);s.jaw+=(open-s.jaw)*Math.min(1,dt*9);if(Math.random()<dt*.08)s.aim=rr(-.3,.3);s.look+=Math.max(-.12*dt,Math.min(.12*dt,(still&&s.up===0?s.aim:0)-s.look))
+     u.pose({q:s.q,up:s.up,gait:s.gait,step:s.step,walk:s.walk,jaw:s.jaw,look:s.look,nod:nod,t})
+     const surf=K.water-K.bed;for(const b of u.bubbles){if(b.age===null)continue;const was=b.age;b.age+=dt;if(b.age<0)continue;if(was<0){b.position.copy(u.mouth);b.position.y+=.02;b.visible=true}b.position.y+=.17*dt;b.position.x+=.03*Math.sin(b.age*9)*dt;if(b.position.y>surf-.004){b.visible=false;b.age=null}}
+     for(const r of u.rings){if(r.age===null)continue;r.age+=dt;if(r.age<0)continue;if(r.age>2.4){r.visible=false;r.age=null;continue}r.visible=true;const k=.03+.13*r.age;r.position.set(u.snout.x,surf+.003,u.snout.z);r.scale.set(k,k,1);r.material.opacity=.4*(1-r.age/2.4)}
+   }})
+ giantSalamander.actor.far=20
+}
+AREA_HOOKS.push([192,466,giantSalamander])

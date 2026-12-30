@@ -86,6 +86,7 @@ function roster(){
  p('Female baboon',()=>baboonActor(0,0,0,0,'female'))
  p('Gelada',()=>baboonActor(0,0,0,0,'gelada'))
  p('Red-cheeked gibbon',()=>gibbonActor(0,0,0,false,1))
+ p('Siamang',()=>siamangActor(0,0,0,0,1))
  p('Female gibbon',()=>gibbonActor(0,0,0,true,.95))
  p('Young gibbon',()=>gibbonActor(0,0,0,true,.7))
  b('Palm cockatoo',()=>palmCockatooActor(0,0,0,0))

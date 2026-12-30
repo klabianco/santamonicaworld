@@ -3612,6 +3612,10 @@ function orangYard(){
    const X=x+4.3;pole([X+.5,H(X+.5,z)-.3,z],[X-.25,g+5.6,z],.06);let c=null;for(let i=0;i<=26;i++){const q=x-1.24+i*(4.24+1.24)/26,d=[q,orangRope(q),z];if(c)L(scene,rope,c,d,.019);c=d}
    for(const q of [x-1.2,x+1.2,x+4.2])B(scene,rope,q,orangRope(q),z,.085,.035,.085)
    line([x+.05,g+5,z],[31.6,H(33,220)+4.6,221],1)}
+ // The siamangs' frame: two upright poles with a low beam and a rope above it.
+ {const F=SIAMANG_FRAME,y=siamangBase();for(const x of [F.x0,F.x1]){pole([x,H(x,F.z)-.3,F.z],[x,y+3.9,F.z],.07);if(first)EarthMotion.addPackSolid(trailSolids,x,F.z,.1,y-.5,y+2)}
+   pole([F.x0-.35,y+F.beam,F.z],[F.x1+.35,y+F.beam,F.z],.055);let c=null;for(let i=0;i<=16;i++){const x=F.x0+(F.x1-F.x0)*i/16,d=[x,siamangRope(x),F.z];if(c)L(scene,rope,c,d,.019);c=d}
+   for(const x of [F.x0,F.x1])B(scene,rope,x,siamangRope(x),F.z,.095,.045,.095);line([F.x0,y+3.6,F.z],tops[8],.9)}
  // The made-up termite mounds, with dark holes on Karen's side and Labu's.
  // A closed, lumpy skin: round, or drawn up into a spire.
  const lump=(x,y,z,w,h,d,color,spire,n=0)=>{const pos=[],uv=[],idx=[],N=22,M=14;for(let i=0;i<=M;i++)for(let j=0;j<=N;j++){const f=i/M,a=j/N*tau,r=(spire?(1-f)**.62*.62+.38*Math.sqrt(1-f**6):Math.min(1.06,Math.cos(f*pi/2)**.42))*(1+.075*S(a*3+n+f*5)+.055*S(a*7+n*2-f*9)+(f<1?.04*S(a*13+f*31+n):0));pos.push(x+S(a)*r*w+(spire?.05*f*f:0),y+h*(spire?f:S(f*pi/2)*(1+.09*S(a*2+n))),z+C(a)*r*d);uv.push(j/N,f)}

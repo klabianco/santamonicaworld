@@ -13450,4 +13450,72 @@ function orangGroup(){
 }
 // Half the gap between Indah's two poles at a height above the ground.
 function orangPole(h){return 1.66-.31*h}
-AREA_HOOKS.push([30,230,()=>{orangYard();orangGroup()}])
+// The siamangs that share the orangutans' yard. In the morning Unkie and Ellie sing: a boom with the mouth shut and the throat
+// blown up like a ball, then a bark with the mouth wide open, slow at first and faster and faster. Unkie sings hanging from the
+// rope with his feet on the pole, and swings along it as the song peaks. Sources and guesses: habitats/siamang.md.
+const SIAMANG_FRAME={x0:42.2,x1:47,z:237.3,rope:2.75,beam:1.2}
+const siamangBase=()=>H(44.6,SIAMANG_FRAME.z)
+const siamangRope=x=>{const F=SIAMANG_FRAME,f=(x-F.x0)/(F.x1-F.x0);return siamangBase()+F.rope-.28*f*(1-f)}
+function siamangActor(x,y,z,yaw,s){
+ const g=group(scene,x,y,z,yaw),u=g.userData,hair=lockGeo(),c=['#222125','#2d2b30','#19181b','#37353b'],skin='#4d484a',pale='#8f8a88',sac='#6f6068',wob=i=>Math.sin(i*12.9898)*.5;g.scale.setScalar(s)
+ u.body=limb(g,0,0,0,b=>{B(b,c[0],0,.01,0,.115,.1,.1,round);B(b,c[0],0,.13,.01,.12,.14,.1,round);B(b,c[0],0,.28,0,.145,.13,.105,round);for(const e of [-1,1])B(b,c[1],e*.115,.35,0,.07,.065,.07,round)
+   for(let k=0;k<150;k++){const a=k*2.4,row=k/150,y=.4-.42*row,r=row<.2?.09+.3*row:row<.5?.15:.125;L(b,c[k%4],[Math.sin(a)*r*.93,y,Math.cos(a)*r*.68],[Math.sin(a+.1)*r*1.12,y-.115-.03*wob(k),Math.cos(a+.1)*r*.85],.0095,hair)}})
+ u.head=limb(u.body,0,.41,.035,h=>{B(h,c[0],0,.075,-.005,.072,.078,.078,round)
+   for(let k=0;k<60;k++){const a=Math.PI+(k%20-9.5)*.215,t=Math.floor(k/20),r=[.02,.05,.068][t];L(h,c[k%4],[Math.sin(a)*r,[.152,.138,.105][t],Math.cos(a)*r-.005],[Math.sin(a)*.085,[.09,.05,.01][t]+.015*wob(k),Math.cos(a)*.085-.005],.0085,hair)}
+   B(h,skin,0,.074,.046,.056,.05,.034,round);B(h,skin,0,.099,.066,.043,.011,.013,round);B(h,skin,0,.045,.075,.034,.022,.026,round);B(h,pale,0,.03,.074,.036,.014,.026,round);B(h,skin,0,.056,.1,.016,.013,.009,round)
+   for(const e of [-1,1]){B(h,'#0c0a0b',e*.007,.053,.1075,.0035,.004,.003);B(h,'#4a2c18',e*.022,.081,.0755,.0068);B(h,'#080606',e*.022,.081,.0798,.0042);B(h,'#fff',e*.022+.002,.0835,.0832,.0011);B(h,pale,e*.032,.024,.05,.014,.022,.02,round);B(h,skin,e*.072,.07,-.005,.008,.014,.009)}
+   B(h,'#2a0d10',0,.022,.066,.028,.006,.027,round)})
+ u.jaw=limb(u.head,0,.03,.03,q=>{B(q,pale,0,-.019,.04,.032,.012,.03,round);B(q,'#3b1216',0,-.0095,.041,.027,.005,.026,round);B(q,'#a8595f',0,-.006,.043,.016,.004,.019,round);for(let k=0;k<9;k++)L(q,k%2?pale:c[1],[(k-4)*.0065,-.022,.058-.0012*(k-4)**2],[(k-4)*.0075,-.05,.05-.0012*(k-4)**2],.005,hair)})
+ // The throat sac: a fold when empty, bigger than the chin when full.
+ u.sac=limb(u.body,0,.4,.085,q=>{B(q,sac,0,-.045,.055,.088,.082,.082,round)})
+ u.fringe=[]
+ const arm=e=>{const up=limb(u.body,e*.125,.355,.005,q=>{B(q,c[1],0,-.01,0,.055,.055,.052,round);B(q,c[0],0,-.15,0,.041,.17,.041,round);for(let k=0;k<44;k++){const a=k*2.4;L(q,c[k%4],[Math.sin(a)*.038,-.01-k*.0062,Math.cos(a)*.038],[Math.sin(a+.2)*.055,-.1-k*.0062,Math.cos(a+.2)*.058-.012],.0085,hair)}})
+   const fore=limb(up,0,-.31,0,q=>{B(q,c[0],0,-.13,0,.036,.16,.036,round);for(let k=0;k<40;k++){const a=k*2.4,r=.036-.0003*k;L(q,c[k%4],[Math.sin(a)*r,.01-k*.0062,Math.cos(a)*r],[Math.sin(a+.2)*(r+.015),-.075-k*.0062,Math.cos(a+.2)*(r+.015)-.01],.008,hair)}
+     B(q,'#1c191b',0,-.31,.002,.02,.045,.013,round);for(let i=-1.5;i<=1.5;i++){L(q,'#1c191b',[i*.0105,-.34,.004],[i*.011,-.375,.02],.0066);L(q,'#1c191b',[i*.011,-.375,.02],[i*.0105,-.352,.043],.006)}});return {up,fore,a:.31,b:.352}}
+ const leg=e=>{const up=limb(u.body,e*.07,-.01,.02,q=>{B(q,c[0],0,-.09,0,.055,.115,.056,round);for(let k=0;k<26;k++){const a=k*2.4;L(q,c[k%4],[Math.sin(a)*.05,-.01-k*.006,Math.cos(a)*.05],[Math.sin(a+.2)*.066,-.09-k*.006,Math.cos(a+.2)*.066],.0085,hair)}})
+   const fore=limb(up,0,-.2,0,q=>{B(q,c[0],0,-.09,0,.036,.115,.036,round);for(let k=0;k<22;k++){const a=k*2.4;L(q,c[k%4],[Math.sin(a)*.034,-.01-k*.006,Math.cos(a)*.034],[Math.sin(a+.2)*.05,-.08-k*.0055,Math.cos(a+.2)*.05],.008,hair)}B(q,'#1c191b',0,-.2,-.022,.02,.014,.045,round);for(let i=-1.5;i<=1.5;i++)L(q,'#1c191b',[i*.0095,-.202,-.055],[i*.011,-.205,-.09],.0062);L(q,'#1c191b',[-e*.016,-.2,-.012],[-e*.036,-.205,-.03],.0068)});return {up,fore,a:.2,b:.215}}
+ u.limbs=[arm(-1),arm(1),leg(-1),leg(1)];u.species='siamang';apePose(g,{y:0,rx:.05,rz:0,ry:0,at:[[-.17,.04,.2],[.17,.04,.2],[-.1,-.04,.24],[.1,-.04,.24]],to:[[-1,-.4,-.4],[1,-.4,-.4],[-.5,.9,.3],[.5,.9,.3]]})
+ return g
+}
+// Where a singer is in the song. Each verse starts slowly and speeds up for twenty seconds, then they catch their breath.
+function siamangNote(t,lag){const v=t%27,q=v<20?.4*v+.031*v*v+lag:0,f=q%1;return v>=20||v<.2?{verse:v,puff:.12,open:0}:{verse:v,puff:f<.55?.62+.38*Math.sin(Math.PI*f/1.1):.74,open:f<.55?0:Math.sin(Math.PI*(f-.55)/.45)}}
+const siamangMorning=()=>{const h=habitatClock().hour;return h>=7.5&&h<11}
+function siamangPair(){
+ const F=SIAMANG_FRAME,base=siamangBase(),beam=base+F.beam+.055,z=F.z,HANG=F.x0+.4,SEAT=45.55,song={on:false,t:0,next:10+Math.random()*20,left:0}
+ // Hands ease from hold to hold in the world; feet ease beside the body, so they turn with it.
+ const beside=(P,i)=>{const a=P.yaw,x=P.at[i][0]-P.hip[0],y=P.at[i][1]-P.hip[1],Z=P.at[i][2]-P.hip[2];return [x*Math.cos(a)-Z*Math.sin(a),y,x*Math.sin(a)+Z*Math.cos(a)]},ease=(a,b,k)=>a.map((v,j)=>v+(b[j]-v)*k)
+ const mix=(p,q,k)=>{const hip=ease(p.hip,q.hip,k),yaw=p.yaw+wrapA(q.yaw-p.yaw)*k;return {hip,yaw,rx:p.rx+(q.rx-p.rx)*k,at:p.at.map((a,i)=>i<2?ease(a,q.at[i],k).map((v,j)=>v+(p.low===q.low?0:4*k*(1-k)*[(i?.2:-.2)*Math.cos(yaw)+.16*Math.sin(yaw),0,(i?-.2:.2)*Math.sin(yaw)+.16*Math.cos(yaw)][j])):near(hip,yaw,[ease(beside(p,i),beside(q,i),k)])[0]),to:p.to.map((a,i)=>ease(a,q.to[i],k))}}
+ const pose=(g,P)=>{const s=g.scale.x,a=P.yaw,ca=Math.cos(a),sa=Math.sin(a);g.position.set(...P.hip);g.rotation.y=a;apePose(g,{y:0,rx:P.rx,rz:0,ry:0,to:P.to,at:P.at.map(([x,y,Z])=>{const dx=(x-P.hip[0])/s,dz=(Z-P.hip[2])/s;return [dx*ca-dz*sa,(y-P.hip[1])/s,dx*sa+dz*ca]})})}
+ // Feet and hands given beside the animal, turned to face its heading.
+ const near=(hip,a,l)=>l.map(([x,y,Z])=>[hip[0]+x*Math.cos(a)+Z*Math.sin(a),hip[1]+y,hip[2]-x*Math.sin(a)+Z*Math.cos(a)])
+ const sing=(u,n,k,dt)=>{const e=Math.min(1,dt*14);u.puff=(u.puff||0)+((k?n.puff:.1)-(u.puff||0))*Math.min(1,dt*8);u.open=(u.open||0)+((k?n.open:0)-(u.open||0))*e;u.sac.scale.setScalar(.3+.7*u.puff);u.sac.position.z=.045+.055*u.puff;u.jaw.rotation.x=.02+.62*u.open}
+ const look=(u,x,y,dt)=>{const h=u.head.rotation,e=Math.min(1,dt*3);h.x+=(x-h.x)*e;h.y+=(y-h.y)*e}
+ const sit=(x,a,t)=>{const hip=[x,beam+.1,z],p=near(hip,a,[[-.13,.07,.2],[.13,.07,.2],[-.09,0,0],[.09,0,0]]);p[2]=[x-.1,beam+.025,z+.05];p[3]=[x+.1,beam+.025,z+.05];return {low:1,hip,yaw:a,rx:.12+.01*Math.sin(t*1.2),at:p,to:[[-1,-.4,-.4],[1,-.4,-.4],[-.9,.6,.7],[.9,.6,.7]]}}
+ actor(()=>{const g=siamangActor(46.5,beam+.1,z,.2,.95);g.userData.name='Ellie';return g},g=>{const u=g.userData;let k=0;return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight(),n=siamangNote(song.t,.5),P=sit(46.5,.2-.25*k,t);k+=((song.on?1:0)-k)*Math.min(1,dt*1.5)
+     P.at[1]=[F.x1-.03,beam+.72+.05*k,z+.05];P.to[1]=[.4,-1,-.2];P.rx-=.14*k;P.rx-=.05*(u.open||0);pose(g,P);sing(u,n,song.on,dt)
+     look(u,night?.5:song.on?-.42-.3*(u.open||0):.02,night?0:song.on?-.35:.8*Math.sin(t*.33+a.seed),dt)}})
+ actor(()=>{const g=siamangActor(SEAT,beam+.1,z,-.1,1);g.userData.name='Unkie';return g},g=>{
+   const u=g.userData;let mode='sit',k=1,was=null,last=null,way=null,m=0,peak=-1,wait=20+Math.random()*30,at=SEAT
+   const change=q=>{mode=q;k=0;was=last;m=0}
+   // Hand over hand under the rope: the body swings under one hand while the other reaches past it for the next hold.
+   const go=to=>{const d=to-at,n=Math.max(2,Math.ceil(Math.abs(d)/.64));way={from:at,to,n,step:d/n,time:n*.56,hand:Math.random()<.5?0:1};at=to;change('swing')}
+   const swing=()=>{const q=Math.min(way.n-.0001,m/.56),i=Math.floor(q),f=q-i,dir=Math.sign(way.step),hold=j=>way.from+(j+.5)*way.step,x=way.from+(i+f-.08*Math.sin(tau*f))*way.step,dx=x-hold(i),yaw=dir*Math.PI/2,R=.965,lean=Math.sin(tau*f),hip=[x,siamangRope(hold(i))-Math.sqrt(R*R-dx*dx),z]
+     const h=(i+way.hand)%2,to=near(hip,yaw,[[0,0,0],[0,0,0],[-.08,-.2,.2-.07*lean],[.08,-.17,.24-.07*lean]]),e=apeEase(f),X=hold(i-1)+2*way.step*e,side=(h?-1:1)*(dir>0?1:-1)
+     to[h]=[hold(i),siamangRope(hold(i))+.008,z];to[1-h]=[X,siamangRope(X)+.008-.34*Math.sin(Math.PI*e),z-side*.17*Math.sin(Math.PI*e)]
+     return {hip,yaw,rx:.06+.2*lean,at:to,to:[[-.6,-.2,-1],[.6,-.2,-1],[-.4,.6,.9],[.4,.6,.9]]}}
+   const hang=t=>{const y=siamangRope(HANG)-.965+.012*Math.sin(t*1.3),hip=[HANG+.02,y,z],p=[[HANG-.2,siamangRope(HANG-.2)+.008,z],[HANG+.24,siamangRope(HANG+.24)+.008,z],[F.x0+.075,y+.1,z+.045],[F.x0+.075,y-.1,z+.05]];return {hip,yaw:-1.05,rx:-.12,at:[p[1],p[0],p[2],p[3]].map((q,i)=>i<2?p[i?1:0]:p[i===2?3:2]),to:[[-.6,-.2,-1],[.6,-.2,-1],[-.5,.7,.8],[.5,.7,.8]]}}
+   return (a,t,dt)=>{dt=Math.max(0,dt);const night=orangNight()
+     if(song.on){song.t+=dt;if((song.left-=dt)<=0&&song.t%27>21){song.on=false;song.next=300+Math.random()*240}}else if(siamangMorning()&&(song.next-=dt)<=0&&k>=1&&mode==='sit'&&at===SEAT){song.on=true;song.t=20.5;song.left=216}
+     const verse=Math.floor(song.t/27),v=song.t%27
+     k=Math.min(1,k+dt/.7);m+=dt
+     if(mode==='swing'&&m>=way.time)change(at===SEAT?'sit':at===HANG?'hang':'back')
+     else if(k>=1){if(mode==='back')go(HANG);else if(song.on){if(mode==='sit')go(HANG);else if(mode==='hang'&&v>14.8&&v<16&&peak!==verse){peak=verse;go(45)}}
+       else if(mode==='hang'){wait=60+Math.random()*90;go(SEAT)}else if(mode==='sit'&&!night&&(wait-=dt)<=0){wait=70+Math.random()*120;go(HANG)}}
+     let P=mode==='sit'?sit(at,-.1,t):mode==='hang'?hang(t):swing();if(mode==='back'){m=way.time-dt;P=swing()}
+     if(k<1&&was)P=mix(was,P,apeEase(k));last=P;pose(g,P)
+     const n=siamangNote(song.t,0);sing(u,n,song.on,dt);u.mode=mode;u.song=song.on
+     look(u,night?.5:song.on&&mode!=='sit'?-.55-.25*(u.open||0):.03,night?0:song.on?.25:mode==='sit'?.7*Math.sin(t*.29+a.seed):0,dt)}})
+ for(const a of ACTORS)if(a.g.userData.species==='siamang')a.far=85
+ return song
+}
+AREA_HOOKS.push([30,230,()=>{orangYard();orangGroup();siamangPair()}])

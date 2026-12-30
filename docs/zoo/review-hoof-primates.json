@@ -542,5 +542,19 @@
     "tests": [
       "zoo-orangutans.cjs"
     ]
+  },
+  {
+    "habitat": "Lost Forest · Orangutan Trail",
+    "species": "Siamang",
+    "variants": [
+      "Siamang"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2025/02/03/wild-love-languages",
+    "date": "2025-02-03",
+    "notes": "The story places siamangs on Treetops Way. The pair's names come from a September 2019 zoo story. The current group, the frame and the song's timing are estimates.",
+    "tests": [
+      "zoo-siamangs.cjs"
+    ]
   }
 ]

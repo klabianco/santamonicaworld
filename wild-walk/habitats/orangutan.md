@@ -29,7 +29,7 @@ The five animals and their names, the stick and mound, Labu following Karen, the
 - Where the mounds, Indah's frame and the hammock stand, the pole angles, the rope lines, the wall height, and the rocks round the back. The ditch isn't dug.
 - That Karen carries the stick in her lips, all timings and walking speed, and that they are outside at night.
 - Body sizes: Karen and Indah 0.9 m tall sitting, Labu 1.1 m, Kaja 0.47 m.
-- The zoo's pool in the rocks isn't built. The siamangs (O3, and a February 2025 zoo story) aren't in yet.
+- The zoo's pool in the rocks isn't built. The siamangs are in siamang.md.
 - Whether the same five live there today. O1 is from November 2025.
 
 ## Checks

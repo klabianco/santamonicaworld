@@ -113,7 +113,8 @@ function roster(){
  r('Gharial',()=>gharialActor(0,0,0,0))
  m('African crested porcupine',()=>crestedPorcupineActor(0,0,0,0)),
  m('North American porcupine',()=>twirlPorcupineActor(0,0,0,0)),
- m('Southern tamandua',()=>tamanduaActor(0,0,0,0))
+ m('Southern tamandua',()=>tamanduaActor(0,0,0,0)),
+ m('Ocelot',()=>catActor(0,0,0,'ocelot',OCELOT_LIMB.k))
  r('Siamese crocodile',()=>siameseCrocodileActor(0,0,0,0))
  r('West African dwarf crocodile',()=>dwarfCrocodileActor(0,0,0,0))
  r('Red-headed agama, male',()=>agamaActor(0,0,0,0,true));r('Red-headed agama, female',()=>agamaActor(0,0,0,0,false))

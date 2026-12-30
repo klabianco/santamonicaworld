@@ -327,6 +327,20 @@
     ]
   },
   {
+    "habitat": "Basecamp Rainforest ambassador habitats",
+    "species": "Ocelot",
+    "variants": [
+      "Ocelot"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/pressroom/wildlife-explorers-basecamp-fact-sheet-2022",
+    "date": "2022",
+    "notes": "The fact sheet lists ocelot as a key Rainforest species, with three ambassador habitats beside the bridge. The Zoo's undated ocelot page (read 2026-12-30) gives the coat and says ocelots sleep by day on a tree branch. Which habitat, and an ocelot there today, are estimates.",
+    "tests": [
+      "zoo-ocelot.cjs"
+    ]
+  },
+  {
     "habitat": "Monkey Trail colobus habitat",
     "species": "Northern black-crested mangabey",
     "variants": [

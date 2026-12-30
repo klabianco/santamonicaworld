@@ -2,7 +2,7 @@
 
 New on 2026-12-29. Before, the three mesh habitats beside the Rainforest bridge had branches and plants but no animals.
 
-A [tamandua](tamandua.md) joined it in the west habitat on 2026-12-30.
+A [tamandua](tamandua.md) joined it in the west habitat and an [ocelot](ocelot.md) in the east on 2026-12-30.
 
 ## What you see
 

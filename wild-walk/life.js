@@ -4102,8 +4102,8 @@ AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),
 // yawn, head back and jaws wide. Guesses: walk speeds, rest lengths, how often they yawn, the patrol routes.
 // Use the same sections for the skin and the coat pattern. Strokes follow
 // the actual flank and continue up over the spine, including on narrow cats.
-function catCoat(b,rows,tig,rings,jag,cub,fish){
- const positions=[],indices=[]
+function catCoat(b,rows,tig,rings,jag,cub,fish,oc){
+ const positions=[],indices=[],fills=[]
  function point(side,z,angle){
    let i=1
    while(i<rows.length-1&&rows[i][0]<z)i++
@@ -4136,6 +4136,16 @@ function catCoat(b,rows,tig,rings,jag,cub,fish){
          point(side,c-w,.67-f);point(side,c+w,.67-f)
        })
      }
+   }else if(oc){
+     // An ocelot's blotches are long, open and drawn into chains along the flank, tan inside, with small dots between.
+     const ring=(z,a,len,r,tilt,ri,ro)=>strip(side,12,f=>{const t=f*Math.PI*2,q=1+.16*Math.sin(3*t+z*40+a*9);for(const k of [ri,ro]){const dz=Math.cos(t)*len*q*k,da=Math.sin(t)*3.1*r*q*k;point(side,z+dz,a+da+tilt*dz)}})
+     for(let i=-2;i<=3;i++)for(let j=-4;j<=4;j++){
+       const n=Math.sin(i*12.7+j*4.1+side*2),z=j*.142+.065*(i%2)+.018*n,a=i*.4+.07*Math.cos(j*5+i*3+side)+.05,len=.052+.017*n,r=(i===3?.018:.025)+.005*Math.cos(j*3+i*7+side)
+       if(z<-.66||z>.66)continue
+       ring(z,a,len,r,.6*n,.52,1);const at=indices.length;ring(z,a,len,r,.6*n,0,.54);fills.push(...indices.splice(at))
+       if((i+j)%2)ring(z+.075,a+.21,.013,.009,0,0,1)
+     }
+     for(const a of [.55,.95,1.3])strip(side,8,f=>{const z=.42+.27*f,w=.05*(1-(2*f-1)**2)+.008;point(side,z,a-w+.12*f);point(side,z,a+w+.12*f)})
    }else for(let j=-4;j<=4;j++)for(let i=-2;i<=3;i++){
      const z=j*.143+.039*Math.sin(i*10+j*3+side),a=i*.422+.09*Math.cos(j*7+i*4+side)+.069*(j%2)
      const r=(rings?.039:cub?.024:.022)*(1+.26*Math.cos(11*i+4*j+side))
@@ -4149,11 +4159,12 @@ function catCoat(b,rows,tig,rings,jag,cub,fish){
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals()
+ if(fills.length){const g=geo.clone();g.setIndex(fills);add(b,g,'#b07c40',0,0,0,1,1,1)}
  add(b,geo,cub?'#976436':'#251e1c',0,0,0,1,1,1)
 }
 function catActor(x,z,a,kind,s){
- const tig=kind==='tiger',ch=kind==='cheetah',snow=kind==='snow',fish=kind==='fishing',jag=kind==='jaguar',male=kind==='male',cub=kind==='female'&&s<.6
- const rosettes=jag||kind==='leopard'||snow,c=fish?'#918972':tig?'#db7425':jag?'#cd9038':kind==='leopard'?'#e2b36a':snow?'#d8d6cf':ch?'#deb262':kind==='cougar'?'#b58762':'#c99a5a',cream=snow?'#fbf9f2':'#efdfc0',dk='#2b2420',h=.62
+ const tig=kind==='tiger',ch=kind==='cheetah',snow=kind==='snow',fish=kind==='fishing',jag=kind==='jaguar',male=kind==='male',cub=kind==='female'&&s<.6,oc=kind==='ocelot'
+ const rosettes=jag||kind==='leopard'||snow||oc,c=oc?'#d6aa6c':fish?'#918972':tig?'#db7425':jag?'#cd9038':kind==='leopard'?'#e2b36a':snow?'#d8d6cf':ch?'#deb262':kind==='cougar'?'#b58762':'#c99a5a',cream=snow?'#fbf9f2':'#efdfc0',dk='#2b2420',h=.62
  const g=group(scene,x,H(x,z),z,a)
  g.userData.species=kind
  g.scale.set(s,s*(snow?.78:fish?.85:tig?.9:cub?.9:1),s*(snow?.84:ch?.9:kind==='cougar'?.94:kind==='female'?.85:1))
@@ -4163,7 +4174,7 @@ function catActor(x,z,a,kind,s){
      [-.25,.625,w*.94,.268],[-.057,(.892+belly)/2,w*.9,(.892-belly)/2],[.177,.602,w,.293],[.39,.599,w,.321],
      [.51,.631,w*.92,.295],[.619,.68,w*.72,.25],[.751,.742,w*.59,.174],[.819,.758,0,0]]
    mammalContour(b,c,rows,true)
-   if(tig||rosettes||fish||ch||cub)catCoat(b,rows,tig,rosettes,jag,cub,fish)
+   if(tig||rosettes||fish||ch||cub)catCoat(b,rows,tig,rosettes,jag,cub,fish,oc)
    B(b,cream,0,.406,.346,w*.56,.138,.223,round)
    if(male){
      B(b,'#82522f',0,.769,.513,.306,.371,.289,round)
@@ -4194,10 +4205,12 @@ function catActor(x,z,a,kind,s){
        for(let i=0;i<3;i++)B(hd,dk,e*(.034+i*.029),.152-i*.022,.102+i*.015,tig||fish?.014:.009,.016,tig||fish?.048:.014).rotation.x=.81
      }
    }
-   B(hd,dk,0,-.025,.253,.052,.024,.024,round);B(hd,dk,0,-.049,.255,.017,.026,.014)
+   if(oc)for(const e of [-1,1]){L(hd,dk,[e*.075,.075,.178],[e*.062,.17,.075],.01);L(hd,dk,[e*.125,.03,.165],[e*.19,-.005,.03],.0095);L(hd,dk,[e*.1,-.045,.18],[e*.178,-.07,.04],.0095);B(hd,cream,e*.1,.07,.171,.05,.016,.016);B(hd,'#f1e6cd',e*.158,.163,-.076,.022,.028,.012)}
+   B(hd,oc?'#a8665c':dk,0,-.025,.253,.052,.024,.024,round);B(hd,dk,0,-.049,.255,.017,.026,.014)
    B(hd,dk,0,-.104,.195,.092,.021,.065,round)
  })
- head.scale.set(cub?1.25:ch?.86:jag||tig?1.09:1,cub?1.2:ch?.9:1,cub?1.11:ch?.91:1)
+ if(oc){g.userData.lids=limb(head,0,0,0,l=>{for(const e of [-1,1]){B(l,c,e*.09,.043,.191,.028,.023,.021);L(l,dk,[e*.068,.036,.211],[e*.112,.036,.206],.005)}});g.userData.lids.visible=false}
+ head.scale.set(oc?1.13:cub?1.25:ch?.86:jag||tig?1.09:1,oc?1.1:cub?1.2:ch?.9:1,oc?1.08:cub?1.11:ch?.91:1)
  head.userData.jaw=limb(head,0,-.097,.107,j=>{B(j,cream,0,-.032,.083,.097,.039,.075,round);B(j,'#b05a5a',0,-.003,.071,.067,.019,.078)})
  g.userData.legs=[[-.16,.463],[.16,.463],[-.16,-.47],[.16,-.47]].map(([lx,lz])=>limb(body,lx*(ch?.71:1),h,lz,l=>{
    const hind=lz<0,w=ch?.086:jag?.131:.115,e=Math.sign(lx)
@@ -4212,6 +4225,7 @@ function catActor(x,z,a,kind,s){
  if(kind==='snow'){const tw=g.userData.tail=limb(body,0,h,-.72,()=>{});let par=tw;const seg=g.userData.tailSeg=[]
    for(let i=0;i<5;i++){const r=.078-i*.004,sg=limb(par,0,0,i?-.23:0,q=>{L(q,c,[0,0,0],[0,0,-.25],r);B(q,c,0,0,-.23,r,r,r,round);if(i>1)B(q,'#4a4440',0,r*.55,-.12,r*.8,r*.5,.05,round);if(i===4)B(q,'#3b3632',0,0,-.25,r*1.05,r*1.05,.07,round)});seg.push(sg);par=sg}
    snowTail(g,0,{seed:0});return g}
+ if(oc){g.userData.seg=[];let par=body;for(let i=0;i<5;i++){const w=.047-.004*i;par=limb(par,0,i?0:h,i?-.15:-.7,q=>{L(q,c,[0,0,0],[0,0,-.15],w);B(q,c,0,0,-.15,w,w,w,round);for(const f of i>1?[.25,.75]:i?[.6]:[])L(q,dk,[0,0,-.15*f-.02],[0,0,-.15*f+.02],w*1.09);if(i===4)B(q,dk,0,0,-.155,w*1.1,w*1.1,.045,round)});par.rotation.order='YXZ';g.userData.seg.push(par)}g.userData.tail=g.userData.seg[0];return g}
  g.userData.tail=limb(body,0,h,-.72,t=>{
    const len=fish?.45:jag?.68:ch?.94:.83,r=fish?.051:jag?.047:.039
    const pts=[[0,0,0],[.021,-.086,-.16*len],[.034,-.253,-.43*len],[0,-.34,-.742*len],[-.025,-.32,-.93*len],[-.032,-.245,-len]]
@@ -10994,6 +11008,57 @@ function tamanduaDeck(){
  tamandua()
 }
 AREA_HOOKS.push([160,470,tamanduaDeck])
+
+// An ocelot in the east Rainforest ambassador habitat. By day it sleeps draped along a limb, legs and tail hanging. It wakes,
+// looks about, yawns, stretches and pads along the limb to a deck at either end, then comes back to sleep.
+// Sources and guesses are in habitats/ocelot.md.
+const OCELOT_LIMB={x:179.28,z:472.65,a:1.9985,y:89.2,r:.1,deck:1.2,half:.38,k:.5}
+function ocelot(){
+ const D=OCELOT_LIMB,K=D.k,rnd=(a,b)=>a+Math.random()*(b-a),ss=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ return actor(()=>{const g=catActor(D.x,D.z,D.a,'ocelot',K);g.position.y=D.y;return g},g=>{
+   const u=g.userData,p=g.position,{body,head,legs,seg,lids}=u,jaw=head.userData.jaw,hy=head.position.y
+   let s=rnd(-.1,.1),dir=1,yaw=0,mode='sleep',left=rnd(12,30),goal=0,then='sleep',v=0,ph=0,low=1,hang=1,nod=1,look=0,lt=0,ln=2,yawn=0,bow=0,blink=3,shut=1,side=1,tw=0,turn=0,pitch=.1,dip=-.04
+   return (a,t,dt)=>{const e=n=>Math.min(1,dt*n),step=(x,to,w)=>x+Math.max(-w*dt,Math.min(w*dt,to-x)),h=habitatClock().hour,day=h>=6&&h<18;left-=dt;let want=0,L1=0,H1=0,N1=0
+     const go=(to,next)=>{goal=to;then=next;mode='walk'}
+     if(mode==='sleep'){L1=H1=N1=1;if(left<=0){mode='wake';left=rnd(9,16);yawn=0;ln=.5}}
+     else if(mode==='wake'){L1=H1=1;if(left<5&&!yawn)yawn=.001;if(left<=0){if(day&&Math.random()<.35){mode='sleep';left=rnd(25,55)}else mode='rise'}}
+     else if(mode==='rise'){L1=hang>.02?1:0;if(low<.02&&hang<.02){mode='bow';bow=0}}
+     else if(mode==='bow'){bow+=dt;if(bow>3){bow=0;go(dir*D.deck,'stand')}}
+     else if(mode==='walk'){const q=(goal-s)*dir;want=q<.006?0:Math.min(.32,.03+q*1.4);if(q<.006&&v<.03){mode=then;left=then==='sleep'?rnd(25,60):rnd(3,7);if(then==='sleep')side=Math.random()<.5?1:-1}}
+     else if(mode==='stand'){if(left<=0){if(Math.abs(s)>.8){mode='turn';turn=0}else mode='sleep'}}
+     else if(mode==='turn'){turn=Math.min(1,turn+dt/3.4);yaw=Math.PI*ss(turn);if(turn>=1){dir*=-1;yaw=0;mode='pause';left=rnd(2,6)}}
+     else if(mode==='pause'&&left<=0){if(Math.random()<(day?.8:.25))go(dir*rnd(-.12,.14),'sleep');else go(dir*D.deck,'stand')}
+     // Down first, then the legs slip over the sides; the other way round to get up.
+     low=step(low,L1,.8);hang=step(hang,H1&&low>.98?1:0,.6);nod=step(nod,N1&&hang>.9?1:0,.55)
+     v+=(want-v)*e(5);s+=dir*v*dt;const going=v>.02||mode==='turn',sp=mode==='turn'?.17*Math.sin(Math.PI*turn):v
+     ph+=sp*dt/(.42*K*1.9)*2*Math.PI;const pace=Math.min(1,sp/.14),on=ss((D.deck-D.half+.12-Math.abs(s))/.2)
+     if(yawn>0){yawn+=dt;if(yawn>3)yawn=-1}if(mode==='sleep')yawn=0;const Y=yawn>0?Math.sin(Math.PI*yawn/3)**2:0
+     const B1=ss(Math.min(bow/.8,(3-bow)/.8)),by=mode==='bow'?ss(Math.min((bow-.8)/.6,(2.6-bow)/.6)):0,lw=ss(low)
+     const sag=ss(hang);body.position.y=-.3*lw-.13*B1+.006*Math.sin(t*1.7)*lw;pitch=.25*B1+.05*sag;body.rotation.x=pitch
+     legs.forEach((l,i)=>{const f=i<2,q=i%2?1:-1;l.rotation.x=.34*pace*Math.sin(ph+(i===0||i===3?0:Math.PI))*(1-lw)+(f?-1.198:-1.115)*lw-(f?1.02:-.12)*B1;l.rotation.z=0;l.position.x=q*(.16-.055*on*(1-lw))})
+     catFeet(g,going&&pace>.1?'walk':'look',false)
+     // Asleep, its weight sags round the limb. Hanging legs swing out and round the side of the limb, the front pair first.
+     body.position.y-=.15*sag
+     legs.forEach((l,i)=>{const f=i<2,q=i%2?1:-1,k=Math.max(0,Math.min(1,hang*1.4-(f?0:.4))),d=ss(k);l.rotation.x+=([.1,-.22,.3,.05][i]+.02*Math.sin(t*.9+i)-l.rotation.x)*ss(k*1.6-.6);l.rotation.z=q*(.24*d+.95*Math.sin(Math.PI*k));l.position.y+=(.53-l.position.y)*d;l.position.x=q*(.16+.075*d)})
+     if((ln-=dt)<=0){ln=rnd(1.5,4);lt=mode==='sleep'||mode==='walk'?0:rnd(-.9,.9)}if(mode==='turn')lt=.5;look+=(lt*(1-Y)-look)*e(2.2)
+     const n=ss(nod);dip+=((going?.2:-.04)-dip)*e(3);head.position.y=hy-.19*n-.05*lw*(1-n);head.position.z=.734+.07*n
+     head.rotation.set(dip*(1-n)+.2*n-.55*Y-.45*by-pitch*.6,look*(1-n)+.35*side*n,.16*side*n);jaw.rotation.x=.85*Math.max(Y,by)
+     // The tail trails behind, or hangs down one side of the limb with an odd twitch at its tip.
+     tw=Math.max(0,Math.sin(t*.43+a.seed))**12*Math.sin(t*5);const d=ss(hang)
+     seg.forEach((q,i)=>{q.rotation.x=([-.75,.25,.25,.3,.3][i]+(i?0:.45*lw+.7*B1))*(1-d)+[.02,-.5,-.9,-.1,.15][i]*d;q.rotation.y=(.05*(i+1)*Math.sin(t*1.1+a.seed-i*.5)+(i?.18:.3)*lw*side)*(1-d)+(i?0:1.2*side*d)+(i===4?.35*tw:0)})
+     if((blink-=dt)<=0){shut=.16;blink=rnd(3,8)}shut-=dt;lids.visible=nod>.35||shut>0||Y>.6
+     p.set(D.x+Math.sin(D.a)*s,D.y,D.z+Math.cos(D.a)*s);g.rotation.y=D.a+(dir<0?Math.PI:0)+yaw
+     Object.assign(u,{mode,low,hang,nod,v,s,dir,bow,yawning:Math.max(Y,by)})}})}
+function ocelotLimb(){
+ const D=OCELOT_LIMB,sa=Math.sin(D.a),ca=Math.cos(D.a),at=(w,h,d)=>[D.x+sa*w+ca*d,h,D.z+ca*w-sa*d],bark='#75614b',e=D.deck-D.half
+ L(scene,'#85705a',at(-e-.2,D.y-D.r,0),at(e+.2,D.y-D.r,0),D.r)
+ for(const [w,q,c] of [[-.55,1,.42],[.34,-1,.36],[.62,1,.3]])L(scene,bark,at(w,D.y-D.r-.02,q*.08),at(w+.1*q,D.y-D.r-.12,q*c),.035,cone)
+ for(const q of [-1,1]){const n=7,W=2*D.half/n
+   for(let k=0;k<n;k++)Q(scene,['#a98a64','#9d7f5b','#b3946d','#a2865f'][k*5%4],...at(q*D.deck-D.half+(k+.5)*W,D.y-.022,0),2*D.half,.044,W-.008).rotation.y=D.a
+   for(const i of [-1,1]){L(scene,bark,at(q*D.deck-D.half,D.y-.09,i*.24),at(q*D.deck+D.half,D.y-.09,i*.24),.045);const [x,,z]=at(q*(D.deck+.1),0,i*.24);L(scene,bark,[x,H(x,z)-.2,z],[x,D.y-.06,z],.06)}}
+ ocelot()
+}
+AREA_HOOKS.push([179,473,ocelotLimb])
 // The African crested porcupine by the Animals in Action court. It snuffles about a small pen and gnaws a corn cob. Now and
 // then, more readily with a visitor close by, it stops and puts up its crest, back quills and "skirt", stamps, and rattles its tail.
 // Sources and guesses are in habitats/crested-porcupine.md.

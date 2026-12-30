@@ -125,6 +125,7 @@ function roster(){
  r('Painted terrapin',()=>terrapinActor(0,0,0,0))
  b('Black-headed weaver',()=>weaverActor(0,0,0,0))
  b('Blue-crowned motmot',()=>motmotActor(0,0,0,0))
+ b('Scarlet macaw',()=>scarletMacawActor(0,0,0))
  b('Keel-billed toucan',()=>keelToucanActor(0,0,0,0))
  b('Andean cock-of-the-rock male',()=>rockCockActor(0,0,0,0))
  b('Andean cock-of-the-rock female',()=>rockCockActor(0,0,0,0,true))

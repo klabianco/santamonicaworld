@@ -616,6 +616,20 @@
   },
   {
     "habitat": "Lost Forest · Parker Aviary",
+    "species": "Scarlet macaw",
+    "variants": [
+      "Scarlet macaw"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/11/17/flying-colors",
+    "date": "2026-11-17",
+    "notes": "The story says scarlet macaws live in aviaries around the Zoo and notes their loyalty to a mate. It does not name the aviaries, so placing this pair in Parker Aviary is an estimate.",
+    "tests": [
+      "zoo-scarlet-macaw.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
     "species": "Andean cock-of-the-rock (display pair and female)",
     "variants": [
       "Andean cock-of-the-rock male",

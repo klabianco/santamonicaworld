@@ -1156,6 +1156,7 @@ function parkerAviary([p]){
  rockLek(-7.5,H(-7.5,278.15)+1.6,278.15)
  toucanPair(-16.2,H(-16.2,277.3)+2.05,277.3)
  oropendolaColony(-19.1,276.3)
+ scarletMacaws(-5,H(-5,278.7)+2.15,278.7)
  capuchinCall(-2,H(-2,278.2)+1.55,278.2)
 }
 

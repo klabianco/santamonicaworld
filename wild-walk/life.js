@@ -3026,6 +3026,76 @@ function toucanPair(x,y,z){
    return p})
  return birds
 }
+// A mated pair of scarlet macaws on a limb in Parker Aviary. They shuffle sideways along it to sit close, and take turns
+// combing through each other's head feathers. Sources and guesses: habitats/scarlet-macaw.md.
+function scarletMacawActor(x,y,z){
+ const g=group(scene,x,y,z,0),u=g.userData,red='#d2231b',deep='#a91815',yel='#f2bb24',blue='#1f5fae',sky='#4f9fd6',grey='#4a4643'
+ // Feet grip the limb, which runs along x; two toes over the front and two over the back.
+ u.feet=[-1,1].map(s=>limb(g,s*.03,0,0,p=>{L(p,grey,[0,.05,-.004],[0,.008,0],.0085);for(const [X,Z] of [[-.009,1],[.009,1],[-.008,-1],[.008,-1]]){L(p,grey,[X*.4,.008,0],[X,.004,Z*.022],.0062);L(p,grey,[X,.004,Z*.022],[X*1.1,-.017,Z*.03],.0052);B(p,'#1f1c1b',X*1.1,-.02,Z*.029,.0035,.006,.0035)}}))
+ u.body=limb(g,0,.05,0,b=>{
+   mammalContour(b,red,[[-.165,.004,0,0],[-.15,.004,.026,.02],[-.1,.002,.05,.042],[-.03,-.004,.066,.062],[.04,-.004,.07,.068],[.1,.003,.064,.062],[.15,.012,.052,.052],[.19,.02,.04,.04],[.205,.022,0,0]],true)
+   B(b,sky,0,.028,-.115,.036,.022,.055,round);B(b,deep,0,-.03,-.09,.036,.022,.05,round)
+   for(const s of [-1,1]){B(b,red,s*.028,-.045,-.012,.026,.03,.034,round)
+     // Folded wing: red at the shoulder, a yellow band, then blue flight feathers crossing over the tail.
+     B(b,red,s*.058,.018,.085,.022,.045,.055,round);B(b,yel,s*.063,.013,.018,.017,.046,.058,round);B(b,blue,s*.06,.01,-.055,.016,.042,.075,round)
+     for(let i=0;i<5;i++){const Y=.046-.017*i;L(b,red,[s*(.06+.006*Math.sin(i)),Y,.075],[s*.074,Y-.004,.028+.004*(i%2)],.0085);L(b,yel,[s*.072,Y-.003,.04],[s*.0745,Y-.007,-.014-.006*(i%2)],.0085);B(b,i%2?'#3f8a4f':sky,s*.075,Y-.007,-.02-.006*(i%2),.005,.0075,.01)
+       L(b,i%2?blue:'#184c93',[s*.07,Y-.006,-.02],[s*(.036-.003*i),Y*.45+.016,-.2+.014*i],.0082)}}
+ })
+ u.tail=limb(u.body,0,.006,-.13,q=>{for(const [X,l,c] of [[0,.44,red],[-.01,.4,red],[.01,.4,red],[-.018,.31,blue],[.018,.31,blue],[-.025,.22,sky],[.025,.22,sky]]){const m=B(q,c,X*.8,-Math.abs(X)*.25,-l/2,.0095,.0042,l/2,round);m.rotation.y=X*1.6}})
+ u.head=limb(u.body,0,.03,.175,p=>{
+   mammalContour(p,red,[[-.05,-.012,0,0],[-.04,-.012,.036,.034],[-.012,.002,.045,.043],[.018,.01,.043,.042],[.04,.012,.033,.034],[.056,.014,.02,.022],[.062,.014,0,0]],true)
+   for(const s of [-1,1]){B(p,'#efe6dc',s*.0275,.002,.026,.0155,.024,.026,round);for(let i=0;i<3;i++)B(p,'#cbbdb2',s*(.0415-.0015*i),-.003-.006*i,.026+.002*i,.0018,.0011,.0085)
+     B(p,'#f1e6a2',s*.0425,.011,.028,.0035,.0062,.0062);B(p,'#0e0c0c',s*.0452,.011,.0285,.002,.0036,.0036)}
+   // The upper bill: cream, deep and hooked, with a dark edge at the base.
+   B(p,'#ece2cb',0,.004,.066,.0185,.026,.026,round);for(let i=0;i<15;i++){const k=i/14,a=.25+1.75*k,w=.0175*(1-k)**.62+.003;B(p,k>.75?'#dccdaa':'#ece2cb',0,-.03+.034*Math.cos(a),.058+.029*Math.sin(a),w,w*1.25,w*1.25,round)}B(p,'#2a2523',0,-.016,.054,.0175,.011,.016,round)})
+ u.jaw=limb(u.head,0,-.018,.04,q=>{B(q,'#211d1c',0,-.01,.014,.0165,.016,.019,round);L(q,'#211d1c',[0,-.012,.022],[0,-.006,.034],.011,cone)})
+ u.lids=limb(u.head,0,0,0,q=>{for(const s of [-1,1])B(q,'#e3d8cd',s*.0432,.011,.028,.0045,.0074,.0074)});u.lids.visible=false
+ u.tip=limb(u.head,0,-.05,.08,()=>{});u.nape=limb(u.head,0,.046,-.002,()=>{})
+ u.head.rotation.order=u.body.rotation.order='YXZ'
+ // Lean is how far the body stands up from level; the head stays level by itself.
+ u.pose=(yaw,lean,hx,hy,hz=0)=>{u.body.rotation.set(-lean,yaw,0);u.head.rotation.set(lean+hx,hy,hz);u.tail.rotation.x=.12-.25*Math.max(0,.9-lean)}
+ u.pose(0,.95,0,0);u.species='Scarlet macaw';return g}
+const MACAW_GAP=.2
+function scarletMacaws(x,y,z){
+ const wood='#7b664d',G=H(x-1.05,z-.1);L(scene,wood,[x-1.05,G-.15,z-.1],[x-1,y+.7,z-.04],.06);L(scene,wood,[x-1.02,y-.05,z-.05],[x+.82,y-.022,z],.023);L(scene,wood,[x+.82,y-.022,z],[x+1.12,y+.13,z-.09],.014);L(scene,wood,[x-1.01,y+.45,z-.05],[x-1.35,y+.85,z+.06],.02)
+ const rnd=(a,b)=>a+Math.random()*(b-a),st={mode:'apart',left:rnd(6,14),k:0,who:0,turns:0},birds=[],kept={yaw:.5,lean:.62,hx:.8,hy:.3}
+ // Work out once how a bird must lean and turn for its bill to reach the crown of its mate's bowed head.
+ const reach=()=>{const [a,b]=birds.map(q=>q.g),A=a.userData,B_=b.userData,ax=a.position.x,bx=b.position.x,t=new V(),n=new V(),c=new V(),d=new V();a.position.x=x-MACAW_GAP/2;b.position.x=x+MACAW_GAP/2
+   B_.pose(-kept.yaw,kept.lean,kept.hx,-kept.hy);b.updateMatrixWorld(true);B_.nape.getWorldPosition(n);B_.head.getWorldPosition(d)
+   const cost=q=>{A.pose(q[0],q[1],q[2],q[3]);a.updateMatrixWorld(true);A.tip.getWorldPosition(t);A.head.getWorldPosition(c);return t.distanceTo(n)+1.5*Math.max(0,.105-c.distanceTo(d))+.012*(Math.abs(q[2])+Math.abs(q[3]))+.02*Math.abs(q[1]-1.05)}
+   const q=[1,1.05,.2,.3],lo=[.3,.6,-.12,-1],hi=[1.5,1.25,.9,1];let best=cost(q);for(let w=.3;w>.004;w*=.6)for(let r=0;r<4;r++)for(let i=0;i<4;i++)for(const s of [-1,1]){const v=q[i];q[i]=Math.max(lo[i],Math.min(hi[i],v+s*w));const e=cost(q);if(e<best)best=e;else q[i]=v}
+   a.position.x=ax;b.position.x=bx;A.pose(0,.95,0,0);B_.pose(0,.95,0,0);return q}
+ const step=.055,go=(m,l)=>{st.mode=m;st.left=l;st.k=0}
+ const brain=i=>g=>{const u=g.userData,s=i?-1:1,home=x-s*.44,ph=rnd(0,6);let yaw=s*.9,lean=.95,hx=0,hy=0,hz=0,jaw=0,look=0,nod=0,ln=1,bl=3,shut=0,walk=null,W=0,wob=0,fluff=0
+   const foot=[g.position.x-.03,g.position.x+.03],rest=foot.slice();u.st=st
+   return (a,t,dt)=>{const night=(()=>{const h=habitatClock().hour;return h<7||h>=18})(),near=st.mode!=='apart'&&st.mode!=='part'
+     if(i===0){st.k+=dt;st.left-=dt;const still=birds.every(b=>!b.g.userData.moving)
+       if(st.mode==='apart'){if((st.left<=0||night)&&still)go('come',0)}
+       else if(st.mode==='come'){if(st.k>.5&&still){st.who=Math.random()<.5?0:1;st.turns=1+Math.floor(rnd(1,4));go('sit',rnd(2,5))}}
+       else if(st.mode==='sit'){if(st.left<=0&&!night){if(st.turns-->0){st.who=1-st.who;go('preen',rnd(8,17))}else if(Math.random()<.45)go('part',0);else{st.turns=1+Math.floor(rnd(1,3));go('sit',rnd(8,16))}}}
+       else if(st.mode==='preen'){if(st.left<=0||night)go('sit',rnd(4,11))}
+       else if(st.k>.5&&still)go('apart',rnd(14,32))}
+     // Sidestep: the leading foot reaches out, then the other closes up to it.
+     const want=near?x-s*MACAW_GAP/2:home,mid=(rest[0]+rest[1])/2,off=want-mid
+     if(!walk&&Math.abs(off)>.004){const d=Math.sign(off),n=Math.min(step,Math.abs(off));walk={k:0,d,n,lead:d>0?1:0,from:rest.slice()}}
+     let lift=[0,0];if(walk){walk.k+=dt/.46;const sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)},{lead,from,d,n}=walk,p=sm(walk.k/.48),q=sm((walk.k-.5)/.48);foot[lead]=from[lead]+d*n*p;foot[1-lead]=from[1-lead]+d*n*q;lift[lead]=.016*4*p*(1-p);lift[1-lead]=.016*4*q*(1-q);wob+=((d*(p-q)*.16)-wob)*Math.min(1,dt*14)
+       if(walk.k>=1){for(const j of [0,1])rest[j]=foot[j]=from[j]+d*n;walk=null}}else wob+=-wob*Math.min(1,dt*8)
+     u.moving=!!walk||Math.abs(want-(rest[0]+rest[1])/2)>.004
+     W+=((foot[0]+foot[1])/2-W)*(W?Math.min(1,dt*12):1);g.position.x=W;for(const j of [0,1])u.feet[j].position.set(foot[j]-W,lift[j],0)
+     // What the body and head are doing.
+     if((ln-=dt)<=0){ln=rnd(1.4,4.5);look=rnd(-.9,.9);nod=rnd(-.12,.2)}
+     const combing=st.mode==='preen'&&st.k>.6,mine=st.who===i,R_=st.reach;let Y=s*(near?.55:.9),Le=.95+.03*Math.sin(t*.4+ph),X=nod,N=look*(near?.6:1),Z=0,J=0,f=3.4,F=0
+     if(u.moving){Y=s*.25;X=.12;N=-s*.25*Math.sign(off||1)*s;f=4.5}
+     else if(combing&&mine){const c=t*7.5,run=.5+.5*Math.sin(t*.8+ph);Y=s*R_[0];Le=R_[1];X=R_[2]+.05*Math.sin(c)*run+.05*Math.sin(t*.9);N=s*(R_[3]+.07*Math.sin(t*.55+ph));J=.16+.14*Math.sin(c*1.6)*run;f=3.2}
+     else if(combing){Y=s*kept.yaw;Le=kept.lean;X=kept.hx+.03*Math.sin(t*.7);N=s*(kept.hy+.06*Math.sin(t*.45));Z=-s*.1;F=1;f=2.4}
+     else if(night){X=.25;N=0;F=.6}
+     const e=Math.min(1,dt*f);yaw+=(Y-yaw)*e;lean+=(Le-lean)*e;hx+=(X-hx)*e;hy+=(N-hy)*e;hz+=(Z-hz)*e;jaw+=(J-jaw)*Math.min(1,dt*18);fluff+=(F-fluff)*Math.min(1,dt*1.6)
+     u.pose(yaw,lean,hx,hy,hz);u.body.rotation.z=wob;u.jaw.rotation.x=Math.max(0,jaw);const q=1+.012*Math.sin(t*2.2+ph)+.05*fluff;u.body.scale.set(q,q,1);
+     if((bl-=dt)<=0){shut=.16;bl=rnd(2,7)}shut-=dt;u.lids.visible=shut>0||night&&!u.moving||combing&&!mine&&Math.sin(t*.33+ph)>-.5
+     u.mode=st.mode;u.mine=combing&&mine}}
+ for(const i of [0,1])birds.push(actor(()=>scarletMacawActor(x+(i?.44:-.44),y,z),brain(i)))
+ st.reach=reach();return birds
+}
 // A blue-crowned motmot in Parker Aviary digs its nest burrow into a low bank, then rests on a stick with its long
 // racket-tipped tail swinging like a pendulum. Sources and guesses: habitats/motmot.md.
 function motmotActor(x,y,z,a){

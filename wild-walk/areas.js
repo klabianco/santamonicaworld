@@ -2732,7 +2732,9 @@ function marshTurtles([x0,z0,x1,z1,r,rise],wy,a,seats,swims){
      let mx=dx*v,mz=dz*v;for(const o of all)if(o!==me&&afloat(o)){const X=p.x-o.p.x,Z=p.z-o.p.z,D=Math.hypot(X,Z)||.01,gap=.15*(size+o.size)+.03;if(D<gap){const f=Math.min(.45,.9*(gap-D)/gap+.03)*dt;mx+=(X/D-Z/D*.5)*f;mz+=(Z/D+X/D*.5)*f}}
      // At the edge of the open water, slide along it.
      const free=[[mx,mz],[mx-fx*(mx*fx+mz*fz),mz-fz*(mx*fx+mz*fz)]].find(([a,b])=>swims(p,[p.x+a,p.z+b],.2))
-     if(free){p.x+=free[0];p.z+=free[1]}else if(!all.some(o=>o!==me&&afloat(o)&&Math.hypot(p.x-o.p.x,p.z-o.p.z)<.14*(size+o.size))){p.x+=dx*v;p.z+=dz*v}
+     if(free){p.x+=free[0];p.z+=free[1]}else if(!all.some(o=>o!==me&&afloat(o)&&Math.hypot(p.x-o.p.x,p.z-o.p.z)<.14*(size+o.size))){
+       // Straight on, or at an angle, but never closer to the bank than this.
+       const w=[0,.7,-.7,1.3,-1.3].map(b=>[(dx*Math.cos(b)-dz*Math.sin(b))*v,(dx*Math.sin(b)+dz*Math.cos(b))*v]).find(([a,b])=>swims(p,[p.x+a,p.z+b],.187));if(w){p.x+=w[0];p.z+=w[1]}}
      p.y=deep+.004*Math.sin(t*2+q*40)
      if(d<(me.mode==='back'?.002:.025)){goal=null;if(me.mode==='back'){me.mode='climb';out=end}}
    }})

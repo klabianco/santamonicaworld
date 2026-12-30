@@ -5279,8 +5279,14 @@ function pandaActor(x,z,a){
  u.bam=limb(body,0,0,0,q=>{
    L(q,'#8ba34e',[-.21,0,0],[.67,0,0],.019)
    for(let i=-1;i<=3;i++)L(q,'#71813a',[i*.16,0,0],[i*.16+.011,0,0],.024)
-   for(let i=0;i<4;i++)B(q,'#587938',.46+i*.063,i%2?.047:-.047,0,.109,.015,.025).rotation.z=i%2?.55:-.55
+   L(q,'#71813a',[.6,0,0],[.67,.01,0],.012)
  });u.bam.visible=false
+ // Its leaves in three bunches that can be stripped off one by one, a mouthful of them, and a wad held in the right paw.
+ const leaf=(q,c,x,y,z,l,ry,rz)=>{const m=B(q,c,x,y,z,l,.006,.02,round);m.rotation.order='YXZ';m.rotation.y=ry;m.rotation.z=rz},green=['#587938','#6c8f42','#7a9a4c']
+ u.sprays=[.36,.47,.58].map((x,j)=>limb(u.bam,x,0,0,q=>{for(let i=0;i<5;i++){const a=i*1.257+j;leaf(q,green[i%3],.07,.05*Math.cos(a),.05*Math.sin(a),.085,-.6*Math.sin(a),.6*Math.cos(a))}}))
+ u.mouthful=limb(u.head,.055,-.135,.335,q=>{for(let i=0;i<9;i++)leaf(q,green[i%3],.075,.03*Math.sin(i*2.1)-.01,.03*Math.cos(i*1.7),.09,.35*Math.cos(i*1.7),.4*Math.sin(i*2.1)-.12)})
+ u.wad=limb(body,0,0,0,q=>{for(let i=0;i<14;i++){const a=i*2.4,w=.008+.026*(i%3)/2;leaf(q,green[i%3],-.12-.04*(i%4)/3,w*Math.sin(a),w*Math.cos(a),.135,-.13*Math.cos(a),.13*Math.sin(a))}})
+ u.mouthful.visible=u.wad.visible=false
  return g
 }
 // Project the baked silhouette onto the floor. All the leg pivots rotate around
@@ -5317,9 +5323,30 @@ function bearFeet(u,walk){
 }
 // Animals that sit or lie between walks get up before moving off (the roamer waits while the pose blends out).
 const downRise=g=>g.userData.down>.2?1.8:0
+// Leaves by the wad (San Diego Zoo Animals & Plants "Giant Panda": "Bamboo leaves are also on the menu, as pandas strip them
+// off the stalks, wad them up, and eat them"; "Wildlife-Style Feasts", 2024-11-06: Xin Bao and Yun Chuan "individually select
+// their favorite leaves, culms, and shoots"). In a sitting meal the panda reaches down for a leafy stalk, sniffs it, puts about
+// one in three back, draws the rest through its teeth and eats the bunched leaves from its paw. Returns how far each part of
+// the pose is on. Guesses are in habitats/giant-panda.md.
+function pandaWad(u,a,dt,ok){
+ const o=a.wo||(a.wo={reach:0,sniff:0,strip:0,eat:0,tug:0,slide:0,left:1,raw:{reach:0,sniff:0,strip:0,eat:0}}),d=a.wd,go=s=>{d.s=s;d.k=0};u.bare||=[false,false,false]
+ let on=null,slide=0,tug=0,mouthful=0
+ if(d&&!ok){a.wd=null;a.pc=5;u.wad.visible=false}
+ else if(d){d.k+=dt;on=d.s
+   if(d.s==='reach'){if(d.k>1.25)u.bare=[false,false,false];if(d.k>1.8)go('sniff')}
+   else if(d.s==='sniff'){slide=.2;if(d.k>2.4){if(!d.again&&Math.random()<.35){d.again=true;go('reach')}else go('strip')}}
+   else if(d.s==='strip'){const n=Math.min(2,Math.floor(Math.max(0,d.k-.8)/2)),f=Math.max(0,Math.min(1,(d.k-.8-n*2)/1.1)),e=f*f*(3-2*f);slide=[.02,.19,.3][n]+([.19,.3,.41][n]-[.02,.19,.3][n])*e;tug=d.k>.8?Math.sin(f*Math.PI):0;mouthful=u.bare.filter(Boolean).length/3
+     if(d.k>7)go('take')}
+   else if(d.s==='take'){on='eat';slide=.41;mouthful=1;o.left=1;if(d.k>1.1){u.wad.visible=true;go('eat')}}
+   else if(d.s==='eat'){mouthful=Math.max(0,1-d.k*4);o.left=Math.max(0,1-Math.max(0,d.k-.8)/13);if(o.left<.12){u.wad.visible=false;a.wd=null;a.pc=5+Math.random()*4;a.pl=false}}}
+ for(const n of ['reach','sniff','strip','eat']){const w=o.raw[n]=Math.max(0,Math.min(1,o.raw[n]+(on===n?dt:-dt)*1.1));o[n]=w*w*(3-2*w)}
+ o.slide+=Math.max(-.5*dt,Math.min(.5*dt,slide-o.slide));o.tug+=(tug-o.tug)*Math.min(1,dt*5)
+ const m=u.mouthful,n=Math.max(.001,m.scale.x*(m.visible?1:0)+Math.max(-3*dt,Math.min(1.6*dt,mouthful-(m.visible?m.scale.x:0))));m.scale.setScalar(n);m.visible=n>.02
+ return o
+}
 function pandaLife(){
  let sit=0,lie=0,recline=false
- const grip=new V(),mouth=new V(),axis=new V(1,0,0)
+ const grip=new V(),mouth=new V(),axis=new V(1,0,0),way=new V(),tip=new V(),palm=new V()
  return (g,t,dt,mode,a)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*1.5)
    if(mode==='graze')recline=!!a.recl
    sit+=((mode==='graze'?1:0)-sit)*e;lie+=((mode==='look'&&a.rest?1:0)-lie)*e
@@ -5327,14 +5354,16 @@ function pandaLife(){
    else if(u.face!=null)g.rotation.y+=wrapA(u.face-g.rotation.y)*Math.min(1,dt*1.2)
    u.bam.visible=sit>.5;u.down=Math.max(sit,lie)
    if(mode==='graze'&&(a.pc=(a.pc??6)-dt)<=0){a.pc=a.pl?8+Math.random()*10:6+Math.random()*6;a.pl=!a.pl&&!a.recl}
-   a.pk=Math.max(0,Math.min(1,(a.pk||0)+(a.pl&&mode==='graze'?dt:-dt)*1.2));const pk=a.pk*a.pk*(3-2*a.pk)
-   if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed))*(1-pk),chew=.05*Math.sin(t*9)
-     const r=recline?1:0;body.rotation.x=(-1.05-.95*r)*sit
+   if(mode==='graze'&&a.pl&&a.pc>7.9&&!a.wd&&!recline&&!a.pk&&Math.random()<.6){a.pl=false;a.wd={s:'reach',k:0};a.pc=60}
+   const W=pandaWad(u,a,dt,mode==='graze'&&!recline&&sit>.9)
+   a.pk=Math.max(0,Math.min(1,(a.pk||0)+(a.pl&&mode==='graze'?dt:-dt)*1.2));const pk=a.pk*a.pk*(3-2*a.pk),hold=Math.max(pk,W.strip)
+   if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed))*(1-hold)*(1-W.reach)*(1-W.eat)*(1-W.sniff),chew=.05*Math.sin(t*9)*(1-W.reach)*(1-W.sniff)
+     const r=recline?1:0;body.rotation.x=(-1.05-.95*r+.42*W.reach)*sit
      body.position.y=Math.max(.45-.253*sit,mammalSupport(body,body.rotation.x))
      bl.rotation.x=br.rotation.x=(-1.3-.2*r)*sit
-     fl.rotation.x=(-.39-.49*bite+.25*r-.55*pk)*sit;fr.rotation.x=(.12-.45*bite-.29*r-1.06*pk)*sit
-     head.rotation.x=(.74-.19*bite+chew+.46*r-.07*pk)*sit
-     head.rotation.y=.15*Math.sin(t*1.3+a.seed)*pk
+     fl.rotation.x=(-.39-.49*bite+.25*r-.55*hold+1.02*W.reach)*sit;fr.rotation.x=(.12-.45*bite-.29*r-1.06*Math.max(pk,W.eat))*sit
+     head.rotation.x=(.74-.19*bite+chew+.46*r-.07*hold+.2*W.reach+W.sniff*(.08+.035*Math.sin(t*11)))*sit
+     head.rotation.y=.15*Math.sin(t*1.3+a.seed)*pk-.4*W.tug-.22*W.reach
    }else if(lie>.02){
      body.position.y=.45-.178*lie;body.rotation.x=0
      fl.rotation.x=fr.rotation.x=-1.27*lie;bl.rotation.x=br.rotation.x=1.44*lie
@@ -5343,20 +5372,29 @@ function pandaLife(){
      body.rotation.x=0;body.position.y=.45+(mode==='walk'?.049*Math.abs(fl.rotation.x):0)
    }
    if(lie<=.02)head.rotation.z=0
-   fl.position.z=fr.position.z=.87
+   fl.position.z=fr.position.z=.87;fr.position.x=.228
    bearFeet(u,mode==='walk')
    if(u.bam.visible){
      // The stalk passes through the holding paw and the mouth. When stripping,
      // it rotates across the second paw as the head moves along the culm.
      grip.set(0,-.431,.082).applyQuaternion(fl.quaternion).add(fl.position)
      mouth.set(0,-.14,.35).applyQuaternion(head.quaternion).add(head.position)
-     if(pk>0){
-       const dy=(mouth.y-grip.y)*pk,dz=(mouth.z-grip.z)*pk
-       fl.position.y+=dy;fr.position.y+=dy;fl.position.z+=dz;fr.position.z+=dz
+     if(hold>0){
+       const dy=(mouth.y-grip.y)*hold,dz=(mouth.z-grip.z)*hold
+       fl.position.y+=dy;fl.position.z+=dz;if(pk>0){fr.position.y+=dy*pk/hold;fr.position.z+=dz*pk/hold}
        grip.y+=dy;grip.z+=dz
      }
-     u.bam.position.copy(grip)
-     u.bam.quaternion.setFromUnitVectors(axis,mouth.sub(grip).normalize())
+     if(W.eat>0){
+       // The wad runs from the right paw to the mouth and gets shorter as it is eaten.
+       const l=.27*W.left;way.set(-.86,.12,.5).normalize();u.wad.scale.set(Math.max(.05,W.left),1,1);u.wad.position.copy(mouth).addScaledVector(way,.03);u.wad.quaternion.setFromUnitVectors(axis,way)
+       palm.set(0,-.431,.082).applyQuaternion(fr.quaternion).add(fr.position);tip.copy(mouth).addScaledVector(way,-l);fr.position.addScaledVector(tip.sub(palm),W.eat)
+     }
+     way.copy(mouth);way.y-=.15*W.sniff;way.z+=.03*W.sniff;way.sub(grip);const len=way.length();way.normalize()
+     if(W.reach>0)way.lerp(tip.set(.25,-.8,.62),W.reach).normalize()
+     if(W.eat>0)way.lerp(tip.set(-.42,-.12,.86),W.eat).normalize()
+     u.bam.quaternion.setFromUnitVectors(axis,way);u.bam.position.copy(grip).addScaledVector(way,-W.slide)
+     // A bunch comes off as it is drawn through the teeth.
+     u.sprays.forEach((q,j)=>{if(a.wd&&a.wd.s==='strip'&&!u.bare[j]&&q.position.x-W.slide<len+.02)u.bare[j]=true;const n=Math.max(.001,Math.min(1,q.scale.x+(u.bare[j]?-dt*5:dt*9)));q.scale.setScalar(n);q.visible=n>.01})
    }
  }
 }

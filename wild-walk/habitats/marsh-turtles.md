@@ -26,3 +26,6 @@ Notes for `basecampTurtle` and `marshTurtles` in `wild-walk/areas.js`. Quotes ar
   - Before and after from the walk; about 60 frames per second in both, no page errors. Checked in the standalone preview, not the full game.
 - Verified: both species, the group with offspring, basking on logs (MT1), the basking pose, and that freshwater turtles climb on each other for the best spot (MT3).
 - Estimates: that a spotted turtle climbs on a wood turtle here (MT3 names a different species and no exhibit), three spotted turtles, their sizes, the log and seats, all speeds and timings, the drawn-in head, nights in the water.
+
+### 2026-12-30: off the bank
+- A turtle that was blocked could swim on without checking the bank, and once came 1 cm nearer than it should. It now checks, and tries an angle to either side.

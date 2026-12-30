@@ -7,8 +7,20 @@
 | GP1 | San Diego Zoo Animals & Plants "Giant Panda": "At the San Diego Zoo, we offer several hundred pounds of fresh, homegrown bamboo to giant pandas every day"; "Pandas use their teeth to peel off the tough outer layers to reveal the soft inner tissue of the stalk"; they "spend at least 12 hours each day eating bamboo". | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/giant-panda |
 | GP2 | Same page: "Male pandas often perform “handstands” to leave scent marks. A handstand gets a panda's rear end higher up the tree, so the scent mark will be higher, too." Also: Yun Chuan and Xin Bao "now live in the Zoo's Panda Ridge". | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/giant-panda |
 | GP3 | SDZWA Library fact sheet "Giant Panda", marking postures: "Raise hindquarters, or “headstand position” (adult males only, urine only)"; "Thought to convey information about a male's competitive ability". | updated 2026-11-11, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/giantpanda/behavior |
+| GP4 | GP1's page: "Bamboo leaves are also on the menu, as pandas strip them off the stalks, wad them up, and eat them." | undated page, read 2026-12-30 | https://animals.sandiegozoo.org/animals/giant-panda |
+| GP5 | "Wildlife-Style Feasts": Xin Bao and Yun Chuan "browse through about 100 pounds a day and individually select their favorite leaves, culms, and shoots". | November 6, 2024 | https://sandiegozoowildlifealliance.org/story-hub/2024/11/06/wildlife-style-feasts |
 
 ## Changes
+
+### 2026-12-30: leaves by the wad
+- Source: GP4, GP5.
+- Before: a sitting panda bit the end of its stalk or peeled it. The leaves were never eaten.
+- Change: in most sitting meals the panda now and then reaches down for a fresh leafy stalk and sniffs it. About one time in three it puts it back and takes another. It draws the stalk through its teeth in three pulls, the leaves bunching at its mouth, takes the bunch in its right paw and eats it down over about 13 seconds, holding the bare stalk in the other paw.
+- Where to stand: the path in front of either bamboo heap. In the view checked, the panda sat about 4.5 m away.
+- Check: `tests/zoo-panda-wad.cjs`, six seeds, 15 minutes of eating each. Close views of each stage from the path.
+- Verified: stripping leaves, wadding them and eating them (GP4); choosing among the bamboo (GP5).
+- Estimates: sniffing as the way of choosing, how often one is refused, which paw, three pulls, all timings.
+- Not done: it only does this sitting up, not lying back. The heap doesn't shrink.
 
 ### 2026-12-17: fresh bamboo heaps, and peeling the stalk
 - Source: GP1.

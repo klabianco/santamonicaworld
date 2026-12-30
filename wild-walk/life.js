@@ -159,12 +159,10 @@ function camelActor(x,z,a,male=false){
    B(p,c,0,-.112,.017,.195,.195,.25,round)
    B(p,c,0,.55,.55,.13,.15,.32,round)
    for(const side of [-1,1])B(p,'#281c16',side*.125,.59,.545,.021)
-   B(p,'#94744e',0,.52,.82,.1,.094,.07,round)
-   for(const s of [-1,1]){
-     B(p,c,s*.09,.67,.4,.035,.06,.035,round).rotation.z=-s*.3
-     B(p,'#432b1d',s*.063,.545,.863,.018,.012,.022)
-     B(p,'#38281e',s*.046,.451,.801,.049,.008,.069)
-   }
+   g.userData.nose=limb(p,0,.52,.8,n=>{B(n,'#94744e',0,0,.02,.1,.094,.07,round)
+     for(const s of [-1,1])B(n,'#432b1d',s*.063,.025,.063,.018,.012,.022)})
+   for(const s of [-1,1])B(p,'#38281e',s*.046,.451,.801,.049,.008,.069)
+   g.userData.ears=[-1,1].map(s=>limb(p,s*.08,.62,.4,n=>{B(n,c,s*.01,.05,0,.035,.06,.035,round).rotation.z=-s*.3}))
    g.userData.jaw=limb(p,0,.44,.42,j=>B(j,'#a8814f',0,-.03,.2,.085,.05,.24,round))})
  g.userData.legs=[[-.25,.6],[.25,.6],[-.25,-.6],[.25,-.6]].map(([lx,lz])=>limb(g,lx,1.3,lz,p=>{
    const knee=lz>0?.025:-.115
@@ -219,12 +217,59 @@ function camelLife(g,t,dt,mode){const u=g.userData,legs=u.legs,h=u.head;u.kk=u.k
  }
  // Rest on the lowest pad, folded knee or chest. Evaluate only during
  // the kneel and rise, and keep the same support height while settled.
- if(k>.5)h.rotation.x=-.15*k
+ u.hold=(u.hold??h.rotation.x);u.hold+=(-.15*k-u.hold)*Math.min(1,dt*2.5);h.rotation.x=u.hold
  if(k!==u.lastFold){
    u.lastFold=k;u.support=stockSupport(g)
  }
  g.position.y=H(g.position.x,g.position.z)-u.support
- if(!k)u.kush=0
+ if(!k){u.kush=0;u.hold=null}
+}
+// A greeting (San Diego Zoo camel page, read 2026-12-29: "A friendly way one camel may greet another is by blowing in its
+// face"; "ears forward indicates alertness"). Every few minutes one camel walks up to the other, which turns to meet it.
+// They stand muzzle to muzzle, ears forward; the first blows two or three times, the other draws its head up a little and
+// blows back; then the visitor backs off. Estimates and checks are in habitats/camel.md.
+const CAMEL_MEET=3.62
+function camelHerd(poly,o){
+ const herd=[],due={t:25+Math.random()*50};let meet=null
+ const calm=g=>{const u=g.userData;return !u.kk&&!(u.kush>0)&&!u.rub}
+ const clear=(a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<4.6||d>26)return false
+   for(let s=0;s<d;s+=.5){const x=a.x+dx*s/d,z=a.z+dz*s/d;if(!insideBy(x,z,poly,.6)||trunkGap(x,z)<1)return false}return true}
+ const turn=(g,want,rate,dt)=>{const off=wrapA(want-g.rotation.y),r=Math.max(-rate*dt,Math.min(rate*dt,off));g.rotation.y+=r;return [off,r]}
+ // Pace v metres (backwards if negative), or shuffle round on the spot.
+ const pace=(g,v,r,dt)=>{const u=g.userData,p=g.position,moving=Math.min(1,(Math.abs(v)+Math.abs(r)*.6)/dt/.5);u.gp=(u.gp||0)+(v+Math.abs(r)*.5)/1.93*2*Math.PI
+   u.ga=(u.ga||0)+(moving-(u.ga||0))*Math.min(1,dt*4);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
+   u.legs.forEach((l,i)=>{const w=.38*u.ga*Math.min(1,.3+Math.abs(v)/dt)*Math.sin(u.gp+(i%2)*Math.PI);l.rotation.x+=(w-l.rotation.x)*Math.min(1,dt*10)});plantStockFeet(g,H)}
+ // A puff: the nostrils swell and the head nudges forward, 0 to 1 and back in .55 s.
+ const puff=(k,times)=>{let v=0;for(const s of times){const q=(k-s)/.55;if(q>0&&q<1)v=Math.sin(q*Math.PI)}return v}
+ const pose=(g,nod,ear,blow,dt)=>{const u=g.userData,e=Math.min(1,dt*3.5),h=u.head;h.rotation.x+=(nod-h.rotation.x)*e;h.rotation.y*=1-e;h.rotation.z*=1-e
+   for(const l of u.ears)l.rotation.x+=(ear-l.rotation.x)*e
+   u.blow=blow;u.nose.scale.set(1+.3*blow,1+.22*blow,1+.14*blow);u.jaw.rotation.x=.1*blow;u.jaw.rotation.y*=1-e;u.chew=0}
+ const brain=(g,base)=>(a,t,dt)=>{
+   const u=g.userData
+   if(!meet){
+     if(u.ears[0].rotation.x>.001)for(const l of u.ears)l.rotation.x*=1-Math.min(1,dt*3)
+     if(g===herd[0]&&herd.length>1&&(due.t-=dt)<=0){const i=Math.random()<.5?1:0,from=herd[i],to=herd[1-i]
+       due.t=6;if(herd.every(calm)&&clear(from.position,to.position)){meet={from,to,k:0,ph:'come',back:0,n:2+(Math.random()<.5?1:0)}}}
+     if(!meet)return base(a,t,dt)
+   }
+   const M=meet,other=g===M.from?M.to:M.from,p=g.position,q=other.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),want=Math.atan2(dx,dz)
+   u.meet=M.ph
+   // Raise or lower the muzzles to one height on the slope.
+   const level=Math.max(-.22,Math.min(.22,(p.y-q.y)*.5/.9))
+   if(g===M.from){
+     M.k+=dt
+     if(M.ph==='come'){const [off,r]=turn(g,want,.8,dt),aim=d>CAMEL_MEET?Math.max(0,Math.cos(off))**3*Math.min(1,(d-CAMEL_MEET)/1.2+.12):0
+       M.v=(M.v||0)+(aim-(M.v||0))*Math.min(1,dt*2);pace(g,Math.min(Math.max(0,d-CAMEL_MEET),M.v*dt),r,dt);pose(g,d<6?level:.05*Math.sin(u.gp*2),d<8?.5:0,0,dt)
+       if(d<CAMEL_MEET+.02&&Math.abs(off)<.06&&M.ready){M.ph='greet';M.k=0}else if(M.k>60){M.ph='part';M.k=0}}
+     else if(M.ph==='greet'){const b=puff(M.k,[1.3,2.5,3.7].slice(0,M.n)),b2=puff(M.k,[5.6,6.8]);pace(g,0,0,dt);pose(g,level+.10+.07*b-.13*b2,.6,b,dt);if(M.k>8.6){M.ph='part';M.k=0}}
+     else{const v=M.back<.8?-Math.min(.45,.1+M.k*.5):0;M.back-=v*dt;pace(g,v*dt,0,dt);pose(g,0,.2,0,dt);if(M.back>=.8&&M.k>3){for(const h of herd)h.userData.meet=null;meet=null;due.t=100+Math.random()*120}}
+   }else{
+     if(M.ph==='come'){const [off,r]=turn(g,want,.45,dt);pace(g,0,r,dt);M.ready=Math.abs(off)<.06;pose(g,d<7?level:0,.6,0,dt)}
+     else{const b=M.ph==='greet'?puff(M.k,[5.6,6.8]):0,b2=M.ph==='greet'?puff(M.k,[1.3,2.5,3.7].slice(0,M.n)):0;pace(g,0,0,dt);pose(g,M.ph==='greet'?level+.08+.07*b-.13*b2:0,.6,b,dt)}
+   }
+   return true
+ }
+ return build=>actor(()=>{const g=build();herd.push(g);return g},g=>brain(g,roamer(g,poly,o)))
 }
 function stockSupport(g){
  g.updateWorldMatrix(true,true)

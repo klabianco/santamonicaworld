@@ -7,6 +7,7 @@ Behaviour notes for the two camels (`camelActor`, `camelKush`, `camelLife` in `w
 |---|---|---|---|
 | C1 | San Diego Zoo Wildlife Alliance Library fact sheet "Camels" (extant camels), Behavior & Ecology: "Browse or graze 6-8 hours and chew cud another 6-8 hours each day"; Locomotion: "Normal gait is a 'pace'". | Last Updated 2026-09-22 | https://ielc.libguides.com/sdzg/factsheets/extantcamels/behavior |
 | C2 | Same fact sheet, Behavior & Ecology, Smell and scent marking: "Male rubs back of head against shoulders (occipital gland)"; "Secretions tend to excite males". | read 2026-12-17 | https://ielc.libguides.com/sdzg/factsheets/extantcamels/behavior |
+| C3 | San Diego Zoo, "Camel": "A friendly way one camel may greet another is by blowing in its face"; "ears forward indicates alertness". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/camel |
 
 ## Changelog
 ### 2026-12-17: chewing the cud
@@ -42,3 +43,19 @@ Behaviour notes for the two camels (`camelActor`, `camelKush`, `camelLife` in `w
   - Close view: the head sits above the front of the hump.
   - Frame rate was 60. The route check passed. Earlier runs timed out only while the machine was overloaded.
 - Estimates: which camel is male, how often, how long, the stroke. The rutting displays (head held high, "blo-blo-blo" cry, spitting cud) are not shown.
+
+### 2026-12-29: a greeting, blown in the face
+- Source: C3.
+- Before: the two camels never took any notice of each other. Their ears and nose were fixed.
+- Change (`camelHerd`):
+  - Every few minutes one camel walks up to the other, which turns on the spot to meet it.
+  - They stand muzzle to muzzle with their ears forward. The visitor blows two or three times, then the other blows back twice. With each puff the nostrils swell and the head nudges forward, and the one blown at draws its head up.
+  - The visitor backs off 80 cm and both go on as before.
+  - It only starts when neither is kneeling or rubbing and the way between them is clear.
+  - Also fixed: a camel's head snapped up by 1.17 rad in one frame when it knelt. It now lifts smoothly (0.07 rad at most).
+- Check:
+  - `tests/zoo-camels.cjs`, four random seeds of 25 simulated minutes: 4-6 greetings each, up to 28 s long. They never blow at once. The nose tips are 17-24 cm apart during puffs, and the camels' centres never closer than 3.6 m.
+  - From the path at (-90.7, -127.5), 16 m away, both camels and their touching muzzles show clearly. From (-77.4, -133.8), 27 m away, too. From the nearest points a rail or a tree can cover their heads.
+  - 60 fps before and after, no page errors.
+- Estimates: that these two do it, how often, who starts, the number and length of puffs, the ears' angle, and the step back.
+- Open: during a kneel the body can still drop up to 5 cm in one frame.

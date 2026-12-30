@@ -7923,6 +7923,76 @@ function klipspringers(tops,o={}){
    })}
 }
 
+// Dwarf mongooses on the Africa Rocks kopje: a pack scurries and digs while a lookout stands on a termite mound. Now and
+// then one sniffs the scent stone, turns its back and marks it in a handstand. Sources and guesses: habitats/dwarf-mongoose.md.
+function mongooseActor(x,z,a,size=.9){
+ const g=group(scene,x,H(x,z),z,a),c='#75654f',grey='#7b7263',dk='#4c4035',u=g.userData;g.scale.setScalar(size)
+ // The body hangs from the shoulders. The legs follow it (mongoosePose), so it can tip up at either end.
+ u.body=limb(g,0,.075,.055,b=>{B(b,c,0,-.001,-.068,.032,.034,.094,round);B(b,'#79604a',0,-.009,-.088,.0322,.0275,.064,round);B(b,grey,0,.01,.03,.023,.025,.038,round)})
+ u.head=limb(u.body,0,.022,.058,h=>{B(h,grey,0,.004,.012,.0215,.019,.027,round);B(h,'#6d5a4b',0,-.004,.04,.0115,.0095,.021,round);B(h,'#b06a5e',0,-.002,.0605,.0045,.004,.004,round)
+   for(const s of [-1,1]){B(h,c,s*.0195,.012,-.001,.006,.0105,.0085,round);B(h,'#a8742f',s*.0135,.009,.0275,.0042);B(h,'#120e0b',s*.0148,.0095,.029,.0032)}})
+ u.tail=limb(u.body,0,-.002,-.153,p=>mammalTail(p,c,[[0,0,0],[0,-.008,-.05],[0,-.014,-.1],[0,-.011,-.165]],.016,.005))
+ u.legs=[...[-1,1].map(s=>limb(g,s*.021,.075,.055,p=>{smallPaw(p,'#675846',.075,.0125,false);B(p,dk,0,-.0685,.0075,.0098,.0068,.0165,round)})),...[-1,1].map(s=>limb(g,s*.022,.07,-.075,p=>{smallPaw(p,'#6b5b48',.07,.0155,true);B(p,dk,0,-.0635,.008,.0122,.0068,.0195,round)}))]
+ u.species='dwarf mongoose';return g
+}
+// Tip the body: above 0 the rump goes up over the forepaws, below 0 the chest goes up over the hind paws.
+function mongoosePose(u,q){
+ const c=Math.cos(q),s=Math.sin(q),dy=-.005*c+.13*s,dz=-.005*s-.13*c,[sy,sz]=q>=0?[.075,.055]:[.07-dy,-.075-dz],[fl,fr,bl,br]=u.legs
+ u.body.rotation.x=q;u.body.position.set(0,sy,sz);for(const l of [fl,fr]){l.position.y=sy;l.position.z=sz}for(const l of [bl,br]){l.position.y=sy+dy;l.position.z=sz+dz}
+}
+// stone: {x,z,yaw}, the middle of its upright face and the way it looks. mound: [x,y,z] of the top.
+function mongoosePack(poly,mound,stone,starts){
+ const list=[],pack={due:12+Math.random()*12},nx=Math.sin(stone.yaw),nz=Math.cos(stone.yaw),ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ const at=(d,s)=>[stone.x+nx*d+nz*s,stone.z+nz*d-nx*s]
+ const open=(x,z)=>insideBy(x,z,poly,.25)&&Math.hypot(x-mound[0],z-mound[2])>.62&&((x-stone.x)*nx+(z-stone.z)*nz>.24||Math.hypot(x-stone.x+nx*.3,z-stone.z+nz*.3)>.82)&&trunkGap(x,z)>.12
+ const way=(p,x,z,me)=>{const d=Math.hypot(x-p.x,z-p.z),n=Math.ceil(d/.12);for(let k=1;k<=n;k++){const X=p.x+(x-p.x)*k/n,Z=p.z+(z-p.z)*k/n;if(!open(X,Z)&&k<n)return false
+     // Room round everybody else and the places they are heading for. One already too close only has to get farther away.
+     for(const m of list)if(m!==me){const q=m.g.position,r=Math.hypot(q.x-X,q.z-Z);if(r<.26&&r<=Math.hypot(q.x-p.x,q.z-p.z)+.02*k)return false;if(k===n&&m.goal&&Math.hypot(m.goal[0]-X,m.goal[1]-Z)<.26)return false}}return true}
+ starts.forEach(([x0,z0],i)=>actor(()=>mongooseActor(x0,z0,Math.random()*6.3,i===0?1:i>4?.76:.9),g=>{
+   const u=g.userData,p=g.position,h=u.head,[fl,fr,bl,br]=u.legs,me={g,i,mode:i?'pause':'watch'};list.push(me)
+   let left=Math.random()*2.5,goal=null,q=0,dig=false,up=false,look=0,lookT=0,ph=0,k=0,tries=0,D=0
+   if(!i)p.set(...mound)
+   const jerk=dt=>{lookT-=dt;if(lookT<=0){look=(Math.random()-.5)*2.4;lookT=.35+Math.random()*1.1}h.rotation.y+=(look-h.rotation.y)*Math.min(1,dt*16)}
+   const legs=(f,b,dt)=>{const e=Math.min(1,dt*14);fl.rotation.x+=(f-fl.rotation.x)*e;fr.rotation.x+=(f-fr.rotation.x)*e;bl.rotation.x+=(b-bl.rotation.x)*e;br.rotation.x+=(b-br.rotation.x)*e}
+   const tip=(v,dt,r=10)=>{q+=(v-q)*Math.min(1,dt*r);mongoosePose(u,q)}
+   const turn=(v,dt,r=11)=>{const off=wrapA(v-g.rotation.y);g.rotation.y+=Math.max(-r*dt,Math.min(r*dt,off));return Math.abs(off)}
+   const run=(x,z,v,dt)=>{const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d<.012)return true
+     const off=turn(Math.atan2(dx,dz),dt),m=Math.min(d,v*dt*Math.max(0,Math.cos(off)))
+     p.x+=dx/d*m;p.z+=dz/d*m;p.y=H(p.x,p.z);ph+=m/.055+(off>.2?dt*9:0);tip(.05*Math.sin(ph),dt);h.rotation.x=.05;h.rotation.y*=.9;u.tail.rotation.x=.12
+     fl.rotation.x=.75*Math.sin(ph);fr.rotation.x=.75*Math.sin(ph+.6);bl.rotation.x=-.75*Math.sin(ph+.2);br.rotation.x=-.75*Math.sin(ph-.4);return false}
+   const next=()=>{for(let n=0;n<14;n++){const a=Math.random()*6.283,r=.4+Math.random()*2.2,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(open(x,z)&&way(p,x,z,me)){goal=me.goal=[x,z];me.mode='dash';return}}left=.6}
+   return (a,t,dt)=>{
+     if(!i){
+       // The lookout: bolt upright, or down on all fours for a moment to shift its feet.
+       pack.due-=dt
+       if(pack.due<=0){const f=list.filter(m=>m.i&&m.mode==='pause'&&(m.g.position.x-stone.x)*nx+(m.g.position.z-stone.z)*nz>.24&&way(m.g.position,...at(.3,0),m)).sort((m,n)=>Math.hypot(m.g.position.x-stone.x,m.g.position.z-stone.z)-Math.hypot(n.g.position.x-stone.x,n.g.position.z-stone.z))
+         if(f.length){pack.due=45+Math.random()*40;f[0].slot=-.13;f[0].mode='come';if(f[1]&&Math.random()<.6){f[1].slot=.13;f[1].mode='come'}}else pack.due=1}
+       left-=dt;if(left<=0){up=!up;left=up?14+Math.random()*20:1.5+Math.random()*2}
+       tip(up?-1.42:0,dt,8);jerk(dt);h.rotation.x=-q*.95;u.tail.rotation.x=up?1.05:.1;legs(up?.15:0,up?-.12:0,dt);return}
+     left-=dt
+     if(me.mode==='dash'){for(const b of ACTORS)if(b.g!==g&&b.g.visible&&b.g.userData.species!=='dwarf mongoose'){const X=b.g.position.x-p.x,Z=b.g.position.z-p.z;if(X*X+Z*Z<.2&&X*(goal[0]-p.x)+Z*(goal[1]-p.z)>0){goal=null;break}}
+       if(!goal||run(goal[0],goal[1],1.1,dt)){goal=me.goal=null;me.mode='pause';left=.8+Math.random()*3.2;const r=Math.random();dig=r<.6;up=!dig&&r<.8;look=0}
+       return}
+     if(me.mode==='pause'){p.y=H(p.x,p.z);const e=Math.min(1,dt*10)
+       if(up){tip(-1.35,dt);jerk(dt);h.rotation.x=1.28;u.tail.rotation.x=1;legs(.3,-.1,dt)}
+       else if(dig){tip(.12,dt);h.rotation.x+=(.62+.12*Math.sin(t*9+i)-h.rotation.x)*e;h.rotation.y+=(.3*Math.sin(t*2.1+i)-h.rotation.y)*e;u.tail.rotation.x=.05;legs(0,0,dt);const s=Math.sin(t*26);if(Math.sin(t*1.7+i*2)>-.2){fl.rotation.x=-.45*Math.max(0,s);fr.rotation.x=-.45*Math.max(0,-s)}}
+       else{tip(0,dt);jerk(dt);h.rotation.x*=1-e;u.tail.rotation.x=0;legs(0,0,dt)}
+       if(left<=0){up=dig=false;next()}return}
+     // Marking. D is the distance from the stone.
+     const spot=d=>{const [x,z]=at(d,me.slot);p.x=x;p.z=z;p.y=H(x,z)},go=m=>{me.mode=m;k=0}
+     k+=dt
+     if(me.mode==='come'){u.mark=0;const [x,z]=at(.17,me.slot);if(run(x,z,1.3,dt)){go('sniff');D=.17;me.for=1.8+Math.random()*1.6}else if(k>12){me.mode='pause';left=.5}return}
+     if(me.mode==='sniff'){turn(stone.yaw+Math.PI,dt);tip(-.95,dt,7);legs(-.55+.12*Math.sin(t*3),-.1,dt);h.rotation.x=.55+.3*Math.sin(t*2.6);h.rotation.y=.3*Math.sin(t*1.7);u.tail.rotation.x=.65;if(k>me.for)go('turn');return}
+     if(me.mode==='turn'){tip(0,dt,12);D+=(.215-D)*Math.min(1,dt*10);spot(D);const off=turn(stone.yaw,dt,9);legs(.3*Math.sin(k*30),-.3*Math.sin(k*30),dt);h.rotation.x*=.9;h.rotation.y*=.9;u.tail.rotation.x=.9*ease(k/.4);if(off<.05&&k>.45){go('kick');me.for=2+Math.random()*1.4}return}
+     // Up over the forepaws, hind paws against the stone, smearing and scrabbling, then down.
+     const v=ease(k/.32)*ease((me.for-k)/.3),s=v>.97?1:0;u.mark=v;q=1.47*v+s*.05*Math.sin(k*5.2);mongoosePose(u,q)
+     spot(.215-.176*v);p.x+=nz*s*.007*Math.sin(k*6.1);p.z-=nx*s*.007*Math.sin(k*6.1);u.tail.rotation.x=.9-.75*v
+     fl.rotation.x=.12*s*Math.sin(k*7);fr.rotation.x=-.12*s*Math.sin(k*7+.5);bl.rotation.x=q+s*.3*Math.max(0,Math.sin(k*17));br.rotation.x=q+s*.3*Math.max(0,-Math.sin(k*17))
+     h.rotation.x=-1.3*v;h.rotation.y=.2*s*Math.sin(k*2.3)
+     if(k>=me.for){q=0;mongoosePose(u,0);u.mark=0;u.marks=(u.marks||0)+1;next();if(me.mode!=='dash'){me.mode='pause';left=.3}}
+   }
+ }))
+}
 // Rock hyraxes: plump little brown animals that spend much of the day sunning flat on the warm boulders, heads turning
 // to keep watch, and scurry about the ground below in short quick dashes between long stops to nibble. Guesses: how many,
 // dash speed (about 1 m/s), how long they bask.

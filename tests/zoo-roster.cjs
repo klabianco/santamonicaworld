@@ -58,6 +58,7 @@ function roster(){
  m('Meerkat',()=>meerkatActor(0,0,0))
  m('Black-tailed prairie dog',()=>prairieDogActor(0,0,0,0))
  m('California ground squirrel',()=>squirrelActor(0,0,0))
+ m('Dwarf mongoose',()=>mongooseActor(0,0,0,1))
  m('Rock hyrax',()=>hyraxActor(0,0,0,0))
  m('Fennec fox',()=>{fennecFox(0,0,0)})
  p('Silverback gorilla',()=>apeActor(0,0,0,1.05,true))

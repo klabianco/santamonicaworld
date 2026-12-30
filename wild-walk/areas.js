@@ -1948,13 +1948,34 @@ function aloeBloom(x,y,z){ALOE_SPOTS.push([x,y,z]);const mo=new Date().getMonth(
 }
 function africaKopje(){
  const rock=['#b8ab98','#a89b88','#c8bca8'],free=(x,z,d)=>nearest(x,z).d>d
+ // Clear of the mongooses' mound and marking stone.
+ const clear=(x,z)=>Math.hypot(x-MONGOOSE_MOUND[0],z-MONGOOSE_MOUND[1])>.75&&Math.hypot(x-MONGOOSE_STONE.x+.3,z-MONGOOSE_STONE.z)>.8
  const tops=[],boulders=[]
  for(let i=0,n=0;i<200&&n<7;i++){const x=74+R()*32,z=-196+R()*18,s=1.6+R()*1.6;if(!free(x,z,s+3.8))continue;n++;const y=H(x,z)
    B(scene,rock[n%3],x,y+s*.35,z,s,s*.7,s*.85,round);B(scene,rock[(n+1)%3],x+s*.2,y+s*.85,z+s*.1,s*.65,s*.5,s*.6,round);tops.push([x+s*.2,y+s*1.33,z+s*.1]);boulders.push([x,z,s])
    for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}aloeBloom(X,Y,Z)}}
- const hy=tops.filter((q,k)=>k%2).map(([x,y,z])=>[x,y-.05,z]);klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]),{boulders,open:(x,z)=>free(x,z,3.4)&&ALOE_SPOTS.every(([u,,v])=>Math.hypot(u-x,v-z)>.75)})
- hyraxes(hy,(x,z)=>free(x,z,4.5),boulders)
- groundHornbills((x,z)=>free(x,z,4.5))
+ const hy=tops.filter((q,k)=>k%2).map(([x,y,z])=>[x,y-.05,z]);klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]),{boulders,open:(x,z)=>free(x,z,3.4)&&clear(x,z)&&ALOE_SPOTS.every(([u,,v])=>Math.hypot(u-x,v-z)>.75)})
+ hyraxes(hy,(x,z)=>free(x,z,4.5)&&clear(x,z),[...boulders,[MONGOOSE_MOUND[0],MONGOOSE_MOUND[1],.56],[MONGOOSE_STONE.x-.3,MONGOOSE_STONE.z,.68]])
+ groundHornbills((x,z)=>free(x,z,4.5)&&clear(x,z))
+ mongooseCorner()
+}
+// The dwarf mongooses' corner, west of the big boulders and close to the path: a termite mound for the lookout, and an upright
+// stone they mark with scent. The mound, the stone and their places are guesses. Sources: habitats/dwarf-mongoose.md.
+const MONGOOSE_YARD=[[80.9,-191.4],[80.9,-187.5],[85.6,-187.7],[86.4,-188.9],[86.2,-191.4],[80.9,-191.4]]
+const MONGOOSE_STONE={x:81.75,z:-188.2,yaw:Math.PI/2},MONGOOSE_MOUND=[83.9,-189.4,.72]
+function mongooseCorner(){
+ const {x,z}=MONGOOSE_STONE,y=H(x,z),grey=['#a39787','#968a7b','#ada193'],[mx,mz,mh]=MONGOOSE_MOUND,my=H(mx,mz)
+ // A rounded boulder with one flat upright face, looking toward +x.
+ const geo=new T.SphereGeometry(.5,28,20),q=geo.attributes.position
+ for(let i=0;i<q.count;i++){const X=q.getX(i),Y=q.getY(i),Z=q.getZ(i),w=1+.07*Math.sin(X*9+Y*5)*Math.cos(Z*8-Y*4);q.setXYZ(i,Math.min(.2,X*w),Y*w*.95,Z*w*1.05)}
+ geo.computeVertexNormals();add(scene,geo,grey[0],x-.2,y+.14,z,1,1,1)
+ B(scene,grey[1],x-.5,y+.02,z+.38,.26,.17,.22,round);B(scene,grey[2],x-.42,y,z-.55,.2,.12,.17,round)
+ const soil=['#96684a','#8a5e43','#a07353'];L(scene,soil[0],[mx,my-.1,mz],[mx,my+mh,mz],1,new T.CylinderGeometry(.13,.42,1,11))
+ for(let i=0;i<13;i++){const a=i*2.4,f=.05+i/13*.72,r=.4-.27*f;B(scene,soil[i%3],mx+Math.sin(a)*r,my+mh*f,mz+Math.cos(a)*r,.12-.04*f,.15-.05*f,.12-.04*f,round)}
+ L(scene,soil[1],[mx,my+mh-.02,mz],[mx,my+mh+.02,mz],1,new T.CylinderGeometry(.13,.14,1,11))
+ for(const a of [.5,2.7])B(scene,'#2c1d14',mx+Math.sin(a)*.4,my+.1,mz+Math.cos(a)*.4,.07,.075,.07,round)
+ yardObstacle(mx,mz,.45);yardObstacle(x-.25,z,.34)
+ mongoosePack(MONGOOSE_YARD,[mx,my+mh+.02,mz],MONGOOSE_STONE,[[mx,mz],[82.7,-188.4],[83.3,-188.2],[84.7,-188.3],[85.1,-189.6],[82.4,-189.9],[83.2,-190.6]])
 }
 AREA_HOOKS.push([90,-187,africaKopje])
 

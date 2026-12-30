@@ -428,6 +428,21 @@
     ]
   },
   {
+    "habitat": "Africa Rocks · Kopje",
+    "species": "Dwarf mongoose",
+    "variants": [
+      "Dwarf mongoose"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "The Zoo's Africa Rocks page lists \"sleek dwarf mongooses\" on the kopje, and its dwarf mongoose page describes the lookout on a termite mound and the handstand scent marking. Shape and colour follow a Commons photo of a wild one. The corner, the mound, the stone and the number of animals are estimates.",
+    "tests": [
+      "zoo-mammals.cjs",
+      "zoo-mongoose.cjs"
+    ]
+  },
+  {
     "habitat": "Wildlife Explorers Basecamp · Desert Dunes",
     "species": "Fennec fox",
     "variants": [

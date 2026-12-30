@@ -2302,6 +2302,56 @@ function northBears(){
  }
 }
 AREA_HOOKS.push([62,140,northBears])
+// Native plants on the bank of the elephant pool in Elephant Odyssey: Del Mar manzanita, white sage and coast buckwheat, as the
+// zoo lists them (habitats/native-garden.md). The manzanita flowers in winter, and the wild hummingbirds come to it. The mix
+// changes with the month: share of flower clusters open, then share of berry clusters.
+const NATIVE_BLOOM=[.55,1,1,.4,.06,0,0,0,0,0,0,.14],NATIVE_BERRY=[0,0,0,.25,.7,.8,.7,.55,.4,.25,.1,0]
+const NATIVE_BED={manzanita:[[-217.7,110.1,1.3,.95],[-216.1,112.6,1.4,1.05],[-214.2,109.6,1.5,1.15],[-217.1,115.1,1.05,.8],[-211.6,110.9,1.45,1.1]],
+ sage:[[-219,109.3,.6],[-217.9,112.4,.55],[-214.4,111.8,.75],[-212.6,113.2,.7],[-215.6,109.9,.6],[-209.9,112.4,.75],[-212.9,109.4,.7]],
+ buckwheat:[[-218.8,110.9,.42],[-217.3,113.8,.4],[-215.9,114.7,.45],[-214.4,113.6,.5],[-213,111.6,.48],[-216.9,111.1,.4],[-210.4,110.3,.5]]}
+// Many small flat shapes in one mesh, each [root, direction, face normal, length, half width]. outline: [along, half width] steps.
+function leafCards(p,color,cards,outline=[[0,.15],[.4,1],[.75,.8],[1,0]]){
+ if(!cards.length)return
+ const pos=[],nor=[],idx=[],D=new V(),N=new V(),W=new V()
+ for(const [a,d,n,len,w] of cards){D.set(...d).normalize();N.set(...n);N.addScaledVector(D,-N.dot(D)).normalize();W.crossVectors(D,N);const k=pos.length/3
+   for(const [q,f] of outline)for(const e of f?[-1,1]:[0]){pos.push(a[0]+D.x*len*q+W.x*w*f*e,a[1]+D.y*len*q+W.y*w*f*e,a[2]+D.z*len*q+W.z*w*f*e);nor.push(N.x,N.y,N.z)}
+   for(let i=0;i<outline.length-1;i++){const m=k+i*2,T3=outline[i+1][1]?[[m,m+1,m+2],[m+1,m+3,m+2]]:[[m,m+1,m+2]];for(const [x,y,z] of T3)idx.push(x,y,z,x,z,y)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setIndex(idx);add(p,g,color,0,0,0,1,1,1)
+}
+function nativeGarden(){
+ const month=habitatClock().month,open=NATIVE_BLOOM[month],ripe=NATIVE_BERRY[month],rnd=k=>{const v=Math.sin(k*12.9898+4.1)*43758.5453;return v-Math.floor(v)}
+ const bead=new T.SphereGeometry(1,5,3),twig=new T.CylinderGeometry(.8,1,1,4,1,true),G=NATIVE_BED,leaf=[[],[],[]],sageLeaf=[[],[]],small=[[],[]],edge=[]
+ G.flowers=[]
+ // Manzanita: crooked red-brown stems from one base, upright oval leaves at the twig ends, clusters hanging among them.
+ G.manzanita.forEach(([x,z,w,h],m)=>{const y=H(x,z)-.03,seed=m*900
+   for(let i=0;i<15;i++){const a=i*2.4+m,o=Math.sqrt((i+.6)/15.6),R0=w*.5*o,top=h*(.95-.5*o*o),mid=[x+Math.cos(a+.35)*R0*.55,y+top*.34,z+Math.sin(a+.35)*R0*.55],tip=[x+Math.cos(a)*R0,y+top*.74,z+Math.sin(a)*R0]
+     L(scene,'#4f2d24',[x+Math.cos(a)*.05,y,z+Math.sin(a)*.05],mid,.0125,twig);L(scene,'#5e372b',mid,tip,.0085,twig)
+     for(let j=0;j<8;j++){const k=seed+100+i*20+j,b=a+(rnd(k)-.5)*3.4,l=.14+.16*rnd(k+.3),from=j%2?tip:[(mid[0]+tip[0])/2,(mid[1]+tip[1])/2,(mid[2]+tip[2])/2],q=[from[0]+Math.cos(b)*l,from[1]+.07+.2*rnd(k+.6),from[2]+Math.sin(b)*l];q[1]=Math.max(q[1],H(q[0],q[2])+.12)
+       L(scene,'#7d5b49',from,q,.0045,twig)
+       for(let n=0;n<11;n++){const f=n/11,c=n*2.4+k,at=[from[0]+(q[0]-from[0])*(.25+.75*f),from[1]+(q[1]-from[1])*(.25+.75*f),from[2]+(q[2]-from[2])*(.25+.75*f)],D=[Math.cos(c)*.75,.75+.5*f,Math.sin(c)*.75]
+         leaf[(n+j+i)%3].push([at,D,[Math.cos(c)*.45,.8,Math.sin(c)*.45],.072+.028*rnd(k+n*.1),.021+.005*rnd(k+n*.2)])}
+       const r=rnd(k+.9),flower=r<open*.8,berry=!flower&&r>1-ripe*.55
+       if(flower||berry){const e=[q[0]+Math.cos(b)*.035,q[1]+.035,q[2]+Math.sin(b)*.035];L(scene,'#b0705c',q,e,.0032,twig)
+         for(let n=0;n<(flower?8:7);n++){const c=n*2.4,d=.008+.022*Math.sqrt(n/11),X=e[0]+Math.cos(c)*d,Z=e[2]+Math.sin(c)*d,Y=e[1]-.008-.03*rnd(k+n*.37)
+           if(flower)B(scene,n%4===0?'#eebfc4':n%2?'#fbf1ec':'#f6dcdc',X,Y,Z,.0105,.0132,.0105,bead);else B(scene,['#b98a72','#a8705f','#c2a07e'][n%3],X,Y,Z,.0085,.0078,.0085,bead)}
+         if(flower)G.flowers.push([e[0],e[1],e[2]])}}}})
+ // White sage: whitish stems, each ending in a rosette of long pale leaves.
+ G.sage.forEach(([x,z,w],m)=>{const y=H(x,z)-.02,seed=9000+m*200
+   for(let i=0;i<30;i++){const a=i*2.4+m,o=Math.sqrt((i+.5)/30),X=x+Math.cos(a)*w*.55*o,Z=z+Math.sin(a)*w*.55*o,top=[X,y+w*(.85-.42*o*o)*(.8+.35*rnd(seed+i)),Z]
+     L(scene,'#b9b9a2',[x+Math.cos(a)*w*.18*o,y,z+Math.sin(a)*w*.18*o],top,.005,twig)
+     for(let n=0;n<16;n++){const c=n*2.4+i,u=n/16,D=[Math.cos(c)*(1-.6*u),.12+1.1*u,Math.sin(c)*(1-.6*u)];sageLeaf[n%2].push([[top[0]-(top[0]-x)*.35*(1-u),top[1]-w*.36*(1-u),top[2]-(top[2]-z)*.35*(1-u)],D,[Math.cos(c)*-.35,1,Math.sin(c)*-.35],.14-.055*u,.021])}}})
+ // Coast buckwheat: a low mound of tiny leaves under many round flower heads, cream turning pink and then rust as they age.
+ G.buckwheat.forEach(([x,z,w],m)=>{const y=H(x,z)-.02,seed=14000+m*300
+   for(let i=0;i<34;i++){const a=i*2.4+m,o=Math.sqrt((i+.5)/34),X=x+Math.cos(a)*w*.8*o,Z=z+Math.sin(a)*w*.8*o,Y=Math.max(y,H(X,Z))+w*(.62-.4*o*o),r=rnd(seed+i)
+     L(scene,'#8a5a42',[x+Math.cos(a)*w*.25*o,y,z+Math.sin(a)*w*.25*o],[X,Y,Z],.003,twig)
+     for(let n=0;n<10;n++){const c=n*2.4+i,f=n/10;small[n%2].push([[X-(X-x)*.5*(1-f),Y-w*.42*(1-f),Z-(Z-z)*.5*(1-f)],[Math.cos(c),.55,Math.sin(c)],[0,1,.2],.045,.0165])}
+     if(i%3){const Q0=[X+Math.cos(a)*.03,Y+.07+.05*r,Z+Math.sin(a)*.03];L(scene,'#9a6048',[X,Y,Z],Q0,.0026,twig);const col=r<.5?'#f4e9dc':r<.78?'#e9c9bd':'#a8634a';for(let n=0;n<4;n++){const c=n*1.571;B(scene,col,Q0[0]+Math.cos(c)*.015,Q0[1]+(n%2)*.009,Q0[2]+Math.sin(c)*.015,.018,.0135,.018,bead)}}}})
+ leaf.forEach((c,i)=>leafCards(scene,['#6f8258','#83946a','#5f734c'][i],c,[[0,.45],[.55,1],[1,0]]))
+ sageLeaf.forEach((c,i)=>leafCards(scene,['#a3b29b','#b7c4ae'][i],c,[[0,.35],[.35,1],[1,0]]))
+ small.forEach((c,i)=>leafCards(scene,['#6f8455','#84966a'][i],c,[[0,.4],[.5,1],[1,0]]))
+ if(!NATIVE_BED.known){NATIVE_BED.known=true;for(let i=0;i<G.flowers.length;i+=4)ALOE_FLOWERS.push(G.flowers[i])}
+}
+AREA_HOOKS.push([-214,112,nativeGarden])
 // Satellite photos show two yards inside the Andean bear outline, with a spur of tan rockwork between them that runs back to
 // the den building they share. The nearer one keeps the Andean bears; the farther one is the sloth bears' (habitats/sloth-bear.md).
 function slothDivide(){

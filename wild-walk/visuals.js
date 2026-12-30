@@ -50,9 +50,11 @@ function canopy(kind,variant){
 // Use the same astronomical sun and moving air as the water. The CPU
 // fallback paints the original sprites and never needs these uniforms.
 const exhibitSun={value:new THREE.Vector3(38,59,-24).normalize()}, exhibitDay={value:1}
+// Coloured floodlights in one grove at a time: centre x and z, reach, strength (habitats/holiday-forest.js).
+const groveLight={value:new THREE.Vector4(0,0,1,0)}
 function lightLeaves(shader){
- Object.assign(shader.uniforms,{seconds:shadeClock,leafSun:exhibitSun,leafDay:exhibitDay})
- shader.vertexShader='uniform float seconds,leafDay;uniform vec3 leafSun;varying vec3 canopyLight;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ Object.assign(shader.uniforms,{groveLight,seconds:shadeClock,leafSun:exhibitSun,leafDay:exhibitDay})
+ shader.vertexShader='uniform float seconds,leafDay;uniform vec3 leafSun;uniform vec4 groveLight;varying vec3 canopyLight,groveGlow;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    vec3 base=instanceMatrix[3].xyz;
    float phase=dot(base.xz,vec2(.28,.17));
    float gust=sin(phase+seconds*1.18)+.32*sin(2.4*seconds+phase+base.y);
@@ -69,9 +71,11 @@ function lightLeaves(shader){
    canopyLight=mix(vec3(.14,.28,.54),vec3(1.49,1.46,1.04),exposure)*(1.+.46*leafDay)
      +vec3(.47,.42,.21)*warm*height;
    canopyLight*=mix(vec3(.86,1.,1.18),vec3(1.19,1.03,.78),.5+.5*sin(5.8*phase));
+   float flood=groveLight.w*smoothstep(1.,.45,distance(base.xz,groveLight.xy)/groveLight.z);
+   groveGlow=flood*mix(vec3(.16,.86,.52),vec3(.06,.26,2.2),smoothstep(.0,.55,height))*(1.15-.6*height);
    #include <project_vertex>`)
- shader.fragmentShader='varying vec3 canopyLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',
-   '#include <color_fragment>\ndiffuseColor.rgb*=canopyLight;')
+ shader.fragmentShader='varying vec3 canopyLight,groveGlow;\n'+shader.fragmentShader.replace('#include <color_fragment>',
+   '#include <color_fragment>\ndiffuseColor.rgb*=canopyLight;diffuseColor.rgb+=groveGlow*dot(diffuseColor.rgb,vec3(.9,1.6,.9));')
 }
 function makeFoliage(){
  visitorGardens()

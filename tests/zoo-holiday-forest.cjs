@@ -1,0 +1,17 @@
+// The Holiday Forest's mirror balls: lit only on the zoo's published evenings, and clear of the path and the trees.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+const read=f=>fs.readFileSync(path.join(__dirname,'../wild-walk',f),'utf8'),context=vm.createContext({AREA_HOOKS:[],Intl,Date})
+vm.runInContext(read('habitats/holiday-forest.js'),context)
+const run=s=>vm.runInContext(s,context),day=s=>run('forestDay')(Date.parse(s)),lit=run('forestLit'),up=run('forestUp')
+// San Diego's date, not the visitor's or London's.
+assert.equal(day('2026-12-30T01:30:00Z'),20261229);assert.equal(day('2027-01-04T07:59:00Z'),20270103)
+for(const [d,h,want] of [[20261218,18,false],[20261219,16.99,false],[20261219,17,true],[20261224,18,false],[20261225,19.99,true],[20261229,20,false],[20270103,18,true],[20270104,18,false],[20271220,18,false]])assert.equal(lit(d,h),want,d+' '+h)
+assert.ok(up(20261224)&&!up(20270104))
+const data=JSON.parse(read('map.json')),balls=run('MIRROR_BALLS'),gap=(x,z,[a,b],[c,d])=>{const l=(c-a)**2+(d-b)**2,t=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/l));return Math.hypot(x-a-t*(c-a),z-b-t*(d-b))}
+for(const [x,z,...ties] of balls){
+ const off=Math.min(...data.paths.flatMap(p=>p[3].slice(1).map((q,i)=>gap(x,z,p[3][i],q))));assert.ok(off<1.5,'over the path '+off)
+ for(const t of ties)assert.ok(data.trees.some(q=>q[0]===t[0]&&q[1]===t[1]&&q[2]>9),'cable tied to a tall tree '+t)
+ assert.ok(data.trees.every(q=>Math.hypot(q[0]-x,q[1]-z)>1.5))
+}
+assert.ok(run('BALL_UP-BALL_R')>4,'well above every head')
+console.log('Holiday Forest: dates, hours, path and cables')

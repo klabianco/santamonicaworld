@@ -10,7 +10,7 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
 | E3 | San Diego Zoo Animals & Plants, "Elephant": elephants "roll in the mud or dust for protection from the sun and biting insects"; "powdering with dirt, is an important part of elephant skin care". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/elephant |
 | E4 | E3's page: "Trunks are used in greeting: a lower-ranking individual will insert its trunk tip into the other's mouth"; a trunk held out as a greeting "is also used in caressing". E1's page: "Sometimes insert trunk tip into another elephant's mouth"; "Mother often uses trunk to guide or communicate with calf". | read 2026-12-29 | as E1, E3 |
 | E5 | E3's page: a trunk is "so agile that it can pick up a single piece of straw"; elephants use it "to grab, hold, pick up, reach, touch, pull, push, and throw"; they "spend an average of 16 hours per day eating". | undated, read 2026-12-29 | as E3 |
-| E6 | SDZWA story "Understanding Elephant Behavior & Interactions", written for visitors to Elephant Odyssey and the Safari Park: "Look for elephants using sticks or branches to scratch themselves in places their trunks and tails can’t quite reach." "If you see an elephant stop what they are doing, raise their ears, and lift their trunks, something is going on!" "They will raise their trunk in the air and swivel it to smell in all directions." Photos T11_0054_026 and _036 show the trunk raised in an S with the tip hooked over, T11_0812_011 two elephants reaching their trunks out straight, T10_0551_014 the ears spread. | 2026-03-17 | https://sandiegozoowildlifealliance.org/story-hub/2026/understanding-elephant-behavior-interactions |
+| E6 | SDZWA story "Understanding Elephant Behavior & Interactions", written for visitors to Elephant Odyssey and the Safari Park: "Look for elephants using sticks or branches to scratch themselves in places their trunks and tails can’t quite reach." "If you see an elephant stop what they are doing, raise their ears, and lift their trunks, something is going on!" "They will raise their trunk in the air and swivel it to smell in all directions." Photos T11_0054_026 and _036 show the trunk raised in an S with the tip hooked over, T11_0812_011 two elephants reaching their trunks out straight, T10_0551_014 the ears spread. "Elephants say hello by touching each other’s faces or intertwining trunks. This “trunkshake” communicates reassurance and affection." Photo T18_0544_008 shows two elephants head to head, trunks held out level, each wound once round the other with the tips hanging down. | 2026-03-17 | https://sandiegozoowildlifealliance.org/story-hub/2026/understanding-elephant-behavior-interactions |
 
 ## Changelog
 ### 2026-12-17: the early-afternoon rest, standing, together
@@ -107,3 +107,17 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
 - Verified: that they stop, raise ears and trunk and swivel it, and both trunk shapes.
 - Estimates: how often, how long, that the second one joins, the turn toward visitors, and the pace of the swivel. Nothing shows what they smelled.
 - Not shown: the calf doesn't join in, and neither does the elephant that stands in the pool.
+
+### 2026-12-30: the trunkshake
+- Source: E6, words and photo. It tells visitors to look for this. The photo's caption doesn't say which elephants or where.
+- Before: the grown elephants sometimes held a trunk out toward each other, but never touched.
+- Change (`trunkShake`, `TWINE`): every several minutes the independent adult walks over to the mother and stops head to head with her. Both lift their trunks past each other, wind them round, hold for 8-13 seconds with small squeezes, and unwind. The adult then steps back and goes on its way. They stand side on to the nearest path when there is room. It waits for hay, the calf's greeting and the smelling, and stops for the herd's rest.
+  - The poses were worked out from the real thickness of the trunks, heads and tusks. Face to face, both use the same pose, which makes a rope of two strands.
+- Also fixed: tails, ears and heads jumped when the herd's early-afternoon rest began or ended, and the trunk whipped back in one frame after a dust toss.
+- Best view: the rail west of the yard, near (-222, 62), about 24 m away. The two standing head to head read from there; the winding needs a zoom.
+- Check:
+  - `tests/zoo-elephant-trunkshake.cjs`, 40 minutes each with eight random sequences: three to six each time, wound about 290 degrees round each other, pressed together by at most 3 cm, clear of heads, and nothing jumps.
+  - Before and after pictures from the path. 60.6 fps before and after, no page errors. Standalone preview, not the full game.
+  - First versions: the trunks passed through each other on the way up, the adult's legs snapped as it stopped, and it often gave up because the fallen tree lay in its way.
+- Verified: that elephants wind their trunks together to say hello, and the shape.
+- Estimates: which two, how often, how long, the squeezes, the walk up and the step back.

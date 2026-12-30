@@ -6121,8 +6121,7 @@ function meerkatMob(starts,mound){
 }
 
 // Madagascar: ring-tailed lemurs and Coquerel's sifakas. Ground ring-tails walk on all fours with the striped tail held up
-// in a high question-mark curve, stop to look about, and now and then sit up to sunbathe with arms spread wide, belly to
-// the sun, the pose the species is known for. Lemurs up in the trees sit on their perches, and every so often one crouches
+// in a high question-mark curve, stop to look about, and now and then sit up to sunbathe (see lemurSunPose). Lemurs up in the trees sit on their perches, and every so often one crouches
 // and leaps to a nearby tree in a long arc, body stretched and legs first, sifakas upright as they cling and leap.
 // Guesses: leap reach (10 m max), how often they leap or sunbathe, walk speed.
 // Sifakas crossing open ground do their famous "dance": they drop from the tree and bound sideways on their hind legs
@@ -6165,6 +6164,8 @@ function lemurActor(x,y,z,a,kind){
    B(b,'#eae6da',0,-.001,.134,.094,.094,.215,round)
    if(sif)for(const k of [-1,1])B(b,'#8a4a2a',k*.086,.057,.204,.057,.088,.101,round)})
  g.userData.head=limb(body,0,.1,.3,h=>{B(h,face,0,0,0,.1,.1,.1,round);B(h,'#2b2622',0,-.018,.098,.042,.031,.046,round);B(h,'#121111',0,-.014,.138,.022,.015,.014)
+   // A ring-tail's grey crown and dark throat frame its white face.
+   if(!sif){B(h,'#77736e',0,.04,-.008,.093,.076,.09,round);B(h,'#6d6965',0,-.052,-.03,.082,.062,.075,round)}
    for(const k of [-1,1]){
      B(h,sif?col:'#eee9df',k*.081,.066,-.01,.034,.053,.024)
      if(sif)B(h,col,k*.065,.066,-.038,.059,.058,.054)
@@ -6184,6 +6185,40 @@ function lemurActor(x,y,z,a,kind){
    }})
  g.userData.species=sif?'sifaka':'ring-tailed lemur'
  return g
+}
+// Ring-tails sunbathe. San Diego Zoo, "Soaking Up the Sun" (2019-06-25): the lemur "sits upright on its haunches, with its
+// legs and arms spread out and forearms resting on its knees, exposing the undersides of its limbs to the sun. They bask
+// this way each morning". Sources and guesses are in habitats/ring-tailed-lemur.md.
+// The way to the sun as it is drawn, whether it is up, and whether it is still morning.
+function lemurSun(){const l=typeof lightVector==='undefined'?{x:38,y:59,z:-24}:lightVector,c=habitatClock(),sp=c.sun
+ const up=sp&&isFinite(sp.alt)?sp.alt>.12:c.hour>=7.5&&c.hour<16.5
+ return {yaw:Math.atan2(l.x,l.z),dir:l,up,morning:up&&(sp&&isFinite(sp.alt)?Math.sin(sp.az)>0:c.hour<12)&&c.hour<11.5}}
+// Jointed limbs for the pose, swapped in for the plain ones while it lasts. Each runs between three points.
+function lemurZenLimbs(g){const u=g.userData,col='#a5a19a',make=(front,k)=>{const w=front?.024:.031
+   return {front,k,a:limb(g,0,0,0,p=>{L(p,col,[0,0,0],[0,-1,0],w);B(p,col,0,-.35,0,w*1.5,.42,w*1.55,round)}),j:limb(g,0,0,0,p=>B(p,col,0,0,0,w*1.08)),
+     b:limb(g,0,0,0,p=>{L(p,col,[0,0,0],[0,-1,0],w*.76);B(p,col,0,-.4,0,w*.95,.4,w*.95,round)}),
+     h:limb(g,0,0,0,p=>{B(p,'#43342f',0,-.004,.026,.02,.017,.042);for(let i=-1.5;i<2;i++)L(p,'#362925',[i*.009,-.004,.05],[i*.0125,-.006,.088-.004*Math.abs(i)],.0052)})}}
+ u.tail.rotation.order='XZY'
+ u.zen=[make(true,-1),make(true,1),make(false,-1),make(false,1)];u.zenOut=.05*Math.random();for(const z of u.zen)for(const m of [z.a,z.j,z.b,z.h])m.visible=false
+ // Lids that come half way down over the eyes.
+ u.doze=limb(u.head,0,0,0,h=>{for(const k of [-1,1])B(h,'#2c2622',k*.039,.029,.102,.019,.013,.0125,round)});u.doze.visible=false}
+// q runs from 0, standing on all fours, to 1, sitting in the sun.
+function lemurSunPose(g,q,t,seed){const u=g.userData;if(!u.zenFrom)u.zenFrom=[u.head.rotation.x,u.head.rotation.y,u.tail.rotation.x]
+ const s=q*q*(3-2*q),mix=(a,b)=>a+(b-a)*s,on=q>.001,A=new V(),B0=new V(),D=new V(),E=new T.Euler(),down=lemurSunPose.down??=new V(0,-1,0)
+ u.legs.forEach(l=>{l.visible=!on;if(on){l.rotation.x=0;l.rotation.z=0}});u.doze.visible=q>.9;u.basking=q
+ for(const z of u.zen)for(const m of [z.a,z.j,z.b,z.h])m.visible=on
+ if(!on){u.body.position.y=.24;u.body.rotation.x=0;u.tail.position.set(0,.26,-.16);u.tail.rotation.set(u.zenFrom[2],0,0);u.zenFrom=null;return}
+ const br=.02*Math.sin(t*1.7+seed),side=1,from=u.zenFrom,yaw=g.rotation.y,sc=g.scale.x;u.body.position.y=mix(.24,.172);u.body.rotation.x=mix(0,-1.3)+.4*br*s
+ u.head.rotation.set(mix(from[0],1.12),mix(from[1],0)+s*.38*Math.sin(t*.19+seed)*Math.sin(t*.083+seed*2),0)
+ u.tail.position.set(mix(0,side*.07),mix(.26,.04),mix(-.16,-.11));u.tail.rotation.set(mix(from[2],-1.56),mix(0,side*1.55),mix(0,-side*.3))
+ for(const z of u.zen){const {k,front}=z,w=u.zenOut*(k*side>0?1:0)
+   const r0=front?[k*.07,.24,.14]:[k*.07,.24,-.08],bend=front?-.034:.043
+   if(front)A.set(k*.074,0,.235).applyEuler(E.set(u.body.rotation.x,0,0)).add(u.body.position);else A.set(k*mix(.07,.075),mix(.24,.09),mix(-.08,-.03))
+   const K=front?[k*(.15+w),.272+br,.015]:[k*.158,.178,.085],gap=front?0:Math.max(-.16,Math.min(.12,(H(g.position.x+sc*(Math.cos(yaw)*k*.14+Math.sin(yaw)*.2),g.position.z+sc*(-Math.sin(yaw)*k*.14+Math.cos(yaw)*.2))-g.position.y)/sc)),F=front?[k*(.176+w*1.5),.2+br*.5+w*.6,.152]:[k*.14,.026+gap,.2]
+   if(!front)K[1]+=gap*.6
+   B0.set(mix(r0[0],K[0]),mix(.12,K[1]),mix(r0[2]+bend,K[2]));D.set(mix(r0[0],F[0]),mix(.022,F[1]),mix(r0[2]+.01,F[2]))
+   for(const [m,a,b] of [[z.a,A,B0],[z.b,B0,D]]){m.position.copy(a);const v=b.clone().sub(a),n=v.length();m.scale.set(1,n,1);m.quaternion.setFromUnitVectors(down,v.divideScalar(n))}
+   z.j.position.copy(B0);z.h.position.copy(D);z.h.rotation.set(mix(0,front?.75:-.35),mix(0,k*(front?.35:.12)),0)}
 }
 // Tail-waving (SDZWA fact sheet "Ring-tailed Lemur", Behavior & Ecology, Displays, read 2026-12-18: "Male sits, marking his
 // tail with secretions from his brachial and antebrachial glands"; "He then stands, arches tail over back and shakes or
@@ -6220,35 +6255,58 @@ function lemurTroop(perches,ground,free,bough){
  const busy=new Set(),box=[[-74,-20],[-44,-20],[-44,6],[-74,6],[-74,-20]]
  const sitUp=(g,on,dt,arms)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-1.35:0)-u.body.rotation.x)*Math.min(1,dt*5)
    if(on){bl.rotation.x=br.rotation.x=-1.2;fl.rotation.z=arms?-1.1:0;fr.rotation.z=arms?1.1:0;fl.rotation.x=fr.rotation.x=arms?0:.9}else{fl.rotation.z=fr.rotation.z=0}}
- const hud={on:0,next:40+Math.random()*80,at:null,gs:[],seen:null}
+ const hud={on:0,next:40+Math.random()*80,at:null,gs:[],seen:null,sun:null}
  const seenSpots=()=>{const out=[],rc=new T.Raycaster(),E=new T.Vector3(),O=new T.Vector3()
    for(let k=0;k<40&&out.length<4;k++){const x=-71+Math.random()*13,z=-12+Math.random()*13;if(!free(x,z))continue;const n=nearest(x,z);if(!n||n.d<2.5||n.d>8)continue
      E.set(n.X,n.Y+1.6,n.Z);O.set(x,H(x,z)+.35,z);const L=E.distanceTo(O);rc.set(E,O.clone().sub(E).normalize());rc.far=L-.5
      if(!rc.intersectObjects(habitatObjects(),true).some(h=>!(h.object.material&&h.object.material.transparent)&&!hud.gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([x,z])}return out}
- const huddle=(g,i,t,dt)=>{const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,a=i*Math.PI/2+.4,sx=hud.at[0]+Math.cos(a)*.19,sz=hud.at[1]+Math.sin(a)*.19,dx=sx-p.x,dz=sz-p.z,d=Math.hypot(dx,dz)
-   if(d>.03){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*8);const v=Math.min(d,.6*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);sitUp(g,false,dt)
-     const ph=t*9+i;fl.rotation.x=br.rotation.x=.5*Math.sin(ph);fr.rotation.x=bl.rotation.x=-.5*Math.sin(ph);u.tail.rotation.x=-.15;u.head.rotation.x=0;return}
+ // A place where all four can sit side by side facing the sun: open ground, in sunlight, in sight of the path, and if
+ // possible with visitors on their sunny side, seeing their fronts. The search is spread over many frames.
+ const sunSpot=function*(S0){const rc=new T.Raycaster(),objs=habitatObjects(),mine=h=>{let o=h.object;while(o){if(hud.gs.includes(o))return true;o=o.parent}return false},hit=(p,d,far)=>{rc.set(p,d);rc.far=far;return rc.intersectObjects(objs,true).some(h=>!(h.object.material&&h.object.material.transparent)&&!mine(h))}
+   const px=Math.cos(S0.yaw),pz=-Math.sin(S0.yaw),L=new V().copy(S0.dir).normalize(),E=new V(),P=new V(),D=new V();let best=null;const sx=Math.sin(S0.yaw),sz=Math.cos(S0.yaw)
+   // Shade from tree crowns, or from rising ground toward the sun.
+   const dim=(a,b)=>{const y=H(a,b)+.3;for(let q=.6;q<9;q+=.7)if(H(a+L.x*q,b+L.z*q)>y+L.y*q)return 1;return treeShade(a,b)}
+   const all=[];for(let x=-73;x<-55.5;x+=.6){yield;for(let z=-14;z<2.5;z+=.6){const row=[0,1,2,3].map(i=>[x+px*(i-1.5)*.46,z+pz*(i-1.5)*.46]);if(!row.every(([a,b])=>free(a,b)&&trunkGap(a,b)>.35))continue
+     const hs=row.map(q=>H(...q));if(Math.max(...hs)-Math.min(...hs)>.3||row.some(([a,b])=>Math.abs(H(a+sx*.15,b+sz*.15)-H(a-sx*.3,b-sz*.3))>.13))continue
+     // The visitor's place: the nearest point of the path, or one further round toward their fronts.
+     let n=null,front=-9;for(const q of [0,4,8]){const m=nearest(x+sx*q,z+sz*q);if(!m)continue;const dx=m.X-x,dz=m.Z-z,d=Math.hypot(dx,dz);if(d>10)continue;const f=(sx*dx+sz*dz)/d-.05*d;if(f>front){front=f;n=m}}
+     if(n)all.push([front,x,z,n,row])}}
+   all.sort((a,b)=>b[0]-a[0]);let tried=0
+   // A trunk's narrow shadow counts too, but only until the first round finds nothing.
+   const striped=(a,b)=>data.trees.some(([tx,tz,h])=>{const dx=tx-a,dz=tz-b,m=Math.hypot(L.x,L.z)||1e-6,k=(dx*L.x+dz*L.z)/m;return k>0&&k<40&&Math.abs(dx*L.z-dz*L.x)/m<.5&&k*L.y/m<h*.75})
+   for(const strict of [true,false]){tried=0;for(const [front,x,z,n,row] of all){yield;if(row.some(q=>dim(...q)>.12)||strict&&(front<0||row.some(q=>striped(...q))))continue;if(++tried>30)break
+     let seen=0,ok=true;for(const [a,b] of row){P.set(a,H(a,b)+.32,b);if(hit(P.clone().setY(P.y+1.2),D.set(0,-1,0),1.3)){ok=false;break}yield;if(hit(P,L,9)){ok=false;break}yield;E.set(n.X,n.Y+1.6,n.Z);D.copy(P).sub(E);const far=D.length()-.3;if(!hit(E,D.normalize(),far))seen++;yield}
+     if(ok&&seen>2){hud.view=[n.X,n.Y,n.Z,front];best=[x,z];break}}if(best)break}
+   return best}
+ // Turn to the sun, then settle into the pose. rise() gets back up, and says when all four feet are down again.
+ const sunward=(g,yaw,t,dt,i)=>{const u=g.userData,off=wrapA(yaw+[.1,-.12,.06,-.05][i]-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,off*3*dt*2));u.bask=Math.min(1,Math.max(0,(u.bask||0)+(Math.abs(off)<.25?dt/1.6:0)));if(!u.bask)u.head.rotation.y*=.95;lemurSunPose(g,u.bask,t,i*1.7+.4)}
+ const rise=(g,t,dt,i)=>{const u=g.userData;if(!u.bask)return true;u.bask=Math.max(0,u.bask-dt/1.1);lemurSunPose(g,u.bask,t,i*1.7+.4);return false}
+ const huddle=(g,i,t,dt)=>{const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,a=i*Math.PI/2+.4,yaw=hud.sun,line=yaw!==null,sx=hud.at[0]+(line?Math.cos(yaw)*(i-1.5)*.46:Math.cos(a)*.19),sz=hud.at[1]+(line?-Math.sin(yaw)*(i-1.5)*.46:Math.sin(a)*.19),dx=sx-p.x,dz=sz-p.z,d=Math.hypot(dx,dz)
+   if(d>.03){if(!rise(g,t,dt,i))return;g.rotation.y+=Math.max(-5*dt,Math.min(5*dt,wrapA(Math.atan2(dx,dz)-g.rotation.y)*dt*8));const v=Math.min(d,.6*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);sitUp(g,false,dt)
+     const ph=t*9+i;fl.rotation.x=br.rotation.x=.5*Math.sin(ph);fr.rotation.x=bl.rotation.x=-.5*Math.sin(ph);u.tail.rotation.x+=(-.15-u.tail.rotation.x)*Math.min(1,dt*5);u.head.rotation.x*=.9;return}
+   if(line){sunward(g,yaw,t,dt,i);return}
    g.rotation.y+=wrapA(a+Math.PI/2-g.rotation.y)*Math.min(1,dt*3);const e=Math.min(1,dt*3)
    u.body.rotation.x+=(-.95-u.body.rotation.x)*e;bl.rotation.x=br.rotation.x=-1.2;fl.rotation.x=fr.rotation.x=.75;fl.rotation.z=fr.rotation.z=0;u.tail.rotation.x+=(2.2-u.tail.rotation.x)*e
    const gr=Math.sin(t*.23+i*1.9)>.72;u.head.rotation.y+=((gr?(i%2?.9:-.9):0)-u.head.rotation.y)*e;u.head.rotation.x=gr?.35+.15*Math.sin(t*11):.55+.03*Math.sin(t*.8+i)}
- ground.forEach(([x,z],gi)=>actor(()=>lemurActor(x,H(x,z),z,Math.random()*6.3,'ring'),g=>{
+ ground.forEach(([x,z],gi)=>actor(()=>{const g=lemurActor(x,H(x,z),z,Math.random()*6.3,'ring');lemurZenLimbs(g);return g},g=>{
    let sun=0,sunNext=30+Math.random()*90,tw=null,twN=60+Math.random()*180;hud.gs.push(g);const male=gi<2
    const roam=roamer(g,box,{speed:.6,leg:.24,swing:.45,bob:.02,turn:2,pause:[3,10],space:.8,rise:()=>tw?Math.max(.5,7.6-tw.k):0,
      spot:()=>{for(let i=0;i<40;i++){const x=-72+Math.random()*16,z=-14+Math.random()*16;if(free(x,z))return [x,z]}return null},
      extra:(g,t,dt,mode,a)=>{const u=g.userData
        if(male&&mode!=='walk'&&!tw&&sun<=0){twN-=dt;if(twN<=0){twN=30;const o=hud.gs[1-gi];if(o&&Math.hypot(o.position.x-g.position.x,o.position.z-g.position.z)<8){tw={k:0,o};twN=180+Math.random()*180}}}
        if(tw){if(mode==='walk'||tw.done){tw=null;u.tailWave=0;u.tail.rotation.z=0}else{lemurTailWave(g,t,dt,tw,sitUp);return}}
-       u.tail.rotation.x=mode==='walk'?-.15+.05*Math.sin(t*3):.5
-       if(mode!=='walk'){sunNext-=dt;if(sunNext<=0&&sun<=0){sun=15+Math.random()*20;sunNext=60+Math.random()*120}}
-       if(sun>0&&mode!=='walk'){sun-=dt;sitUp(g,true,dt,true);u.head.rotation.x=-.4}else{sitUp(g,false,dt);u.head.rotation.x=0;if(mode!=='walk')u.head.rotation.y=.6*Math.sin(t*.5+a.seed)}}})
+       u.tail.rotation.x+=((mode==='walk'?-.15+.05*Math.sin(t*3):.5)-u.tail.rotation.x)*Math.min(1,dt*5)
+       if(mode!=='walk'){sunNext-=dt;if(sunNext<=0&&sun<=0&&!tw&&lemurSun().up){sun=40+Math.random()*50;sunNext=60+Math.random()*120}}
+       {sitUp(g,false,dt);u.head.rotation.x=0;if(mode!=='walk')u.head.rotation.y=.6*Math.sin(t*.5+a.seed)}}})
    return (a,t,dt)=>{
-     if(gi===0){if(hud.on>0){hud.on-=dt;if(hud.on<=0){const h=habitatClock().hour;hud.next=h>=11.5&&h<14?40+Math.random()*40:200+Math.random()*200;hud.gs.forEach(q=>q.userData.head.rotation.y=0)}}
-       else{hud.next-=dt;if(hud.next<=0){const h=habitatClock().hour;let cx=0,cz=0;hud.gs.forEach(q=>{cx+=q.position.x/hud.gs.length;cz+=q.position.z/hud.gs.length})
+     const roamOn=()=>{if(rise(g,t,dt,gi)){g.userData.alone=false;roam(a,t,dt)}}
+     if(gi===0){if(hud.on>0){hud.on-=dt;if(hud.on<=0){const h=habitatClock().hour;hud.next=hud.sun!==null?70+Math.random()*80:h>=11.5&&h<14?40+Math.random()*40:200+Math.random()*200;hud.gs.forEach(q=>q.userData.head.rotation.y=0)}}
+       else{hud.next-=dt;if(hud.next<=0){const h=habitatClock().hour,sky=lemurSun();let spot=null;if(sky.morning){hud.find??=sunSpot(sky);const q=hud.find.next();if(!q.done)return roamOn();hud.find=null;spot=q.value}hud.sun=null;hud.gs[0].userData.view=spot&&hud.view;if(spot){hud.sun=sky.yaw;hud.at=spot;hud.on=200+Math.random()*160}else{let cx=0,cz=0;hud.gs.forEach(q=>{cx+=q.position.x/hud.gs.length;cz+=q.position.z/hud.gs.length})
          if(!hud.seen)hud.seen=seenSpots();if(hud.seen.length){let bd=1e9;for(const [x,z] of hud.seen){const d=Math.hypot(x-cx,z-cz);if(d<bd){bd=d;hud.at=[x,z]}};[cx,cz]=hud.at}
          else if(!free(cx,cz))for(let k=0;k<30;k++){const x=-70+Math.random()*12,z=-12+Math.random()*12;if(free(x,z)){cx=x;cz=z;break}}
-         if(free(cx,cz)){hud.at=[cx,cz];hud.on=h>=11.5&&h<14?240+Math.random()*240:60+Math.random()*60}else hud.next=30}}}
-     if(hud.on>0){sun=0;if(tw){tw=null;g.userData.tailWave=0;g.userData.tail.rotation.z=0}huddle(g,gi,t,dt);return}
-     if(sun>0){sun-=dt;sitUp(g,true,dt,true);g.userData.head.rotation.x=-.4;return}roam(a,t,dt)}
+         if(free(cx,cz)){hud.at=[cx,cz];hud.on=h>=11.5&&h<14?240+Math.random()*240:60+Math.random()*60}else hud.next=30}}}}
+     if(hud.on>0){sun=0;if(tw){tw=null;g.userData.tailWave=0;g.userData.tail.rotation.z=0}if(!g.userData.bask)g.userData.alone=false;if(!g.userData.bask||hud.sun!==null&&!g.userData.alone)huddle(g,gi,t,dt);else if(rise(g,t,dt,gi))g.userData.alone=false;return}
+     if(sun>0){sun-=dt;g.userData.alone=true;sunward(g,lemurSun().yaw,t,dt,gi);return}roamOn()}
  }))
  // Dance only over ground that stays clear of the visitor paths the whole way.
  const openRun=([x,,z],[u,,v])=>{for(let k=1;k<20;k++)if(!free(x+(u-x)*k/20,z+(v-z)*k/20))return false;return true}

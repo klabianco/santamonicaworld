@@ -422,7 +422,8 @@
     "date": "undated",
     "notes": "The Zoo confirms this species at Africa Rocks. Troop size and the shared perches with sifakas are estimates.",
     "tests": [
-      "zoo-hoof-primates.cjs"
+      "zoo-hoof-primates.cjs",
+      "zoo-lemur-sun.cjs"
     ]
   },
   {

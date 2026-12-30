@@ -13,6 +13,8 @@ program.push(`{
  assert.equal(desert().length,0)
  parts=[]
  tileActors=[]
+ // Midday, whatever the real clock says: the fox brother naps in the evening.
+ const clock=habitatClock;habitatClock=()=>({...clock(),hour:12})
  for(const build of [ZooCanopies.dunes,ZooCanopies.rainforest])build()
  const animals=desert()
  assert.equal(count(),solids,'Duplicate contact on return to the bridge')
@@ -27,6 +29,7 @@ program.push(`{
  const root=fox.g,home=root.position.clone(),rest=home.y
  assert.ok(Math.abs(rest-H(home.x,home.z)-.2)<.005)
  let t=0,distance=0,missing=0,peak=0
+ habitatClock=clock
  gameHost={zooHour:21}
  habitatTime=null
  let digs=0,sand=0,was2=root.rotation.y,spin=0,dug=null,flash=0,rise0=0

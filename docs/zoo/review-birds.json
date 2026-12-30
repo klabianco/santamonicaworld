@@ -470,6 +470,20 @@
   },
   {
     "habitat": "Lost Forest · Parker Aviary",
+    "species": "Capuchinbird",
+    "variants": [
+      "Capuchinbird"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/park-it-at-parker",
+    "date": "2018-10-22",
+    "notes": "The Zoo describes the mooing call and the blue face in this aviary. The posture is from the Dallas World Aquarium's account; the perch, pair and timing are estimates.",
+    "tests": [
+      "zoo-capuchinbird.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
     "species": "Blue-and-yellow macaw",
     "variants": [
       "Aviary macaw perched",

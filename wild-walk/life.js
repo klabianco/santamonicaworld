@@ -2704,6 +2704,45 @@ function rockLek(x,y,z){
      const w=t*.75+ph,q=Math.tanh(5*Math.sin(w)),busy=st.mode==='frenzy';hx+=((busy?.5:.15)-hx)*Math.min(1,dt*5);hy+=(.55*q-hy)*Math.min(1,dt*7);u.head.rotation.set(hx-.05,hy,.12*q,'YXZ');u.body.rotation.x=.1+(busy?.2:0)*Math.min(1,hx*2);u.jaw.rotation.x=0;u.near=st.near;u.p=p}}
  const birds=[0,1].map(i=>actor(()=>rockCockActor(x+HOME[i],y,z,YAW[i],false),male(i)));birds.push(actor(()=>rockCockActor(...at(.15),.35,true),hen));return birds
 }
+// Two capuchinbirds in Parker Aviary: each breathes in, leans back and "moos" with the cowl fluffed out round its bare blue
+// face, one answering the other. The world has no sound yet, so only the posture shows. Sources and guesses: habitats/capuchinbird.md.
+function capuchinActor(x,y,z,a){
+ // The origin is at the feet. The body leans from the hips; the cowl, chest and undertail puffs scale as he displays.
+ const g=group(scene,x,y,z,a),u=g.userData,co='#935a24',dk='#84501f',or='#b9561d',bk='#29272a',sk='#a3bdd3',lg='#7f8b93'
+ for(const s of [-1,1]){L(g,co,[s*.024,.085,-.004],[s*.025,.05,.002],.014);L(g,lg,[s*.025,.055,.002],[s*.026,.008,.004],.0056);for(const k of [-1,0,1])L(g,lg,[s*.026,.007,.004],[s*.026+k*.011,.003,.034],.0042);L(g,lg,[s*.026,.007,.004],[s*.026,.001,-.02],.0042)}
+ u.body=limb(g,0,.075,0,p=>{B(p,co,0,.042,-.006,.056,.056,.098,round).rotation.x=-.62;B(p,or,0,.012,.004,.045,.04,.07,round).rotation.x=-.5
+   for(const s of [-1,1]){B(p,bk,s*.05,.03,-.045,.013,.034,.09,round).rotation.x=-.6;B(p,dk,s*.049,.063,.004,.014,.028,.042,round).rotation.x=-.6;for(let i=0;i<4;i++)L(p,'#3b383b',[s*.058,.034-.012*i,-.02-.004*i],[s*.03,-.036-.006*i,-.128-.002*i],.004)}
+   L(p,bk,[0,-.018,-.085],[0,-.062,-.142],.024);B(p,bk,0,-.066,-.146,.034,.007,.026,round).rotation.x=-.7})
+ u.puffs=limb(u.body,0,-.022,-.072,p=>{for(const s of [-1,1])B(p,'#e07420',s*.021,-.004,0,.021,.023,.021,round)})
+ u.chest=limb(u.body,0,.078,.048,p=>{B(p,co,0,0,0,.05,.054,.05,round);B(p,'#a2571f',0,-.018,.016,.036,.036,.034,round)})
+ u.cowl=limb(u.body,0,.118,.052,p=>{B(p,co,0,.002,-.004,.043,.044,.04,round);B(p,dk,0,.022,-.014,.034,.03,.03,round)
+   for(let i=0;i<34;i++){const q=i*.1848,r=i%2?.034:.031,w=i%2?.002:.012;L(p,i%2?co:'#9d6229',[(r-.014)*Math.sin(q),.003+(r-.014)*Math.cos(q),w+.006],[(r+.013)*Math.sin(q),.003+(r+.013)*Math.cos(q),w+.004],.0072,cone)}})
+ u.head=limb(u.body,0,.128,.082,h=>{B(h,sk,0,0,0,.0215,.022,.027,round);B(h,'#8fa6ba',0,.012,.002,.017,.013,.022,round)
+   L(h,'#5c676f',[0,.002,.018],[0,-.001,.068],.0105,cone);L(h,'#3a4047',[0,.006,.02],[0,.003,.055],.0062,cone)
+   for(const s of [-1,1]){B(h,'#2c3238',s*.0185,.004,.007,.0045,.0068,.0075,round);B(h,'#0c0b0b',s*.0208,.004,.0075,.0045);B(h,'#dfe8ee',s*.0244,.0062,.0092,.0012)}})
+ u.jaw=limb(u.head,0,-.005,.014,j=>L(j,'#8b979f',[0,0,0],[0,-.002,.047],.007,cone))
+ u.species='Capuchinbird';return g}
+function capuchinCall(x,y,z){
+ const wood='#6d5a44',G=H(x-.95,z-.12);L(scene,wood,[x-.95,G-.15,z-.12],[x-.9,y+.7,z-.1],.05);L(scene,wood,[x-.92,y-.045,z-.1],[x+.85,y-.021,z],.021);L(scene,wood,[x+.85,y-.021,z],[x+1.15,y+.12,z-.08],.012);L(scene,wood,[x-.9,y+.45,z-.1],[x-.45,y+.72,z-.2],.013)
+ // One moo: breathe in, lean back and call, settle. A bout is two to four of them; the second bird comes in part way through.
+ const rnd=(a,b)=>a+Math.random()*(b-a),sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)},st={k:0,rest:rnd(2,5),lead:0,left:0,on:false,n:0},HOME=[-.3,.36],YAW=[.95,-.7],LEN=5.4
+ const bird=i=>g=>{const u=g.userData,ph=Math.random()*6;let lean=0,air=0,ruff=0,jaw=0,hx=0,hy=0,yaw=YAW[i],tw=0,run=-1,done=0
+   return (a,t,dt)=>{
+     if(i===0){st.k+=dt;const h=habitatClock().hour;if(!st.on){if(st.k>st.rest){st.k=0;if(h>6.5&&h<18){st.on=true;st.lead=Math.random()<.5?0:1;st.left=2+Math.floor(Math.random()*3);st.n++}}}else if(st.k>LEN+.25){st.k=0;if(--st.left<=0){st.on=false;st.rest=rnd(7,14)}else st.n++}}
+     // The other bird comes in 1.9 s behind the leader and finishes his own call.
+     if(run>=0&&(run+=dt)>=LEN)run=-1;if(st.on&&run<0&&st.n!==done&&st.k>=(st.lead===i?0:1.9)){run=0;done=st.n}
+     const q=run;let L0=0,A=0,F=0,J=0,HX=0,HY=.6*Math.tanh(4*Math.sin(t*.45+ph)),f=4
+     if(q>=0&&q<LEN){HY=0;f=5
+       if(q<1.7){const w=sm(q/1.6);L0=.34*w;A=.75*w;F=.35*w;HX=.18*w}
+       else if(q<4.3){const w=sm((q-1.7)/.7);L0=.34-.98*w;A=.75+.25*w-.6*sm((q-2.6)/1.6);F=1;J=q>2?.32*sm((q-2)/.3)*(1-sm((q-4)/.3)):0;HX=.5*w;tw=.012*Math.sin(t*34)*(J>0?1:0)}
+       else{const w=1-sm((q-4.3)/.9);L0=-.64*w;F=w;A=.15*w;HX=.5*w}}
+     if(q<0||q>=LEN)tw=0
+     const e=Math.min(1,dt*f);lean+=(L0-lean)*e;air+=(A-air)*e;ruff+=(F-ruff)*e;jaw+=(J-jaw)*Math.min(1,dt*10);hx+=(HX-hx)*e;hy+=(HY-hy)*e
+     const br=.012*Math.sin(t*2.6+ph);u.body.rotation.x=lean+tw;u.head.rotation.set(hx-lean*.55,hy,0,'YXZ');u.head.position.set(0,.128+.006*ruff,.082+.013*ruff);u.jaw.rotation.x=jaw
+     u.cowl.scale.set(1+.42*ruff,1+.4*ruff,1+.18*ruff);const c=1+br+.3*air;u.chest.scale.set(c,1+br+.24*air,1+.22*air);u.puffs.scale.setScalar(.45+.6*ruff);g.rotation.set(0,yaw,0)
+     u.q=q>=0&&q<LEN?q:-1;u.ruff=ruff;u.lean=lean;u.st=st}}
+ return [0,1].map(i=>actor(()=>capuchinActor(x+HOME[i],y-(i?.006:.014),z,YAW[i]),bird(i)))
+}
 // A pair of keel-billed toucans in Parker Aviary toss a fruit to each other, bill to bill, until one of them eats it.
 // Sources and guesses: habitats/toucans.md.
 function keelToucanActor(x,y,z,a){

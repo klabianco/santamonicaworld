@@ -1150,8 +1150,9 @@ function secretaryActor(x,z,a){
    B(g,'#28262b',s*.026,.731,-.482,.031,.014,.289).rotation.x=-.12}
  g.userData.legs=[-1,1].map(s=>limb(g,s*.07,.64,0,p=>{
    B(p,'#1d1d1d',0,-.062,0,.049,.128,.06)
-   L(p,'#ceae94',[0,-.12,0],[0,-.33,-.033],.022);L(p,'#ceae94',[0,-.33,-.033],[0,-.63,0],.016)
-   for(let i=-1;i<=1;i++)L(p,'#a98c78',[0,-.63,0],[i*.035,-.633,.08],.008)}))
+   L(p,'#ceae94',[0,-.12,0],[0,-.33,-.033],.022)}))
+ // The long shank folds at the ankle joint, for stamping and crouching.
+ g.userData.shins=g.userData.legs.map(l=>limb(l,0,-.33,-.033,p=>{L(p,'#ceae94',[0,0,0],[0,-.3,.033],.016);for(let i=-1;i<=1;i++)L(p,'#a98c78',[0,-.3,.033],[i*.035,-.303,.113],.008)}))
  g.userData.species='secretarybird'
  return g
 }
@@ -1170,15 +1171,123 @@ function secretaryPose(g,dt,crest,open){
    w.visible=k>=.25;w.scale.x=.35+.65*k
    w.rotation.set(0,s*.5*(1-k),s*(.15+.85*k))})
 }
+// A hunt on foot ("Standing Tall", San Diego Zoo, 2016-02-01: the birds are "kicking piles of dung and tufts of grass to
+// flush prey", hunt "with crest feathers raised", and the bird "usually stomps on or pounds the prey to stun it before
+// swallowing it whole"). One bird walks up to a dry tuft, kicks it until a grasshopper leaps out, strides after it, stamps
+// on it, crouches to pick it up and swallows it. Sources and guesses are in habitats/secretarybird.md.
+const SECRETARY_TUFTS=[[-209.4,-37.2],[-208.3,-41.2]]
+function secretaryTuft(x,z){
+ const g=group(scene,x,H(x,z),z,0),blades=limb(g,0,0,0,p=>{for(let i=0;i<34;i++){const a=i*2.4,r=.02+.012*(i%9),b=.05+.021*(i%8),h=.2+.027*(i%7);L(p,['#c9b36a','#b8a25a','#a9a457','#d6c486'][i%4],[r*Math.sin(a),0,r*Math.cos(a)],[(r+b)*Math.sin(a),h,(r+b)*Math.cos(a)],.007,cone)}})
+ yardObstacle(x,z,.1);return {x,z,blades,shake:0}
+}
+function grasshopperPrey(){
+ const g=group(scene,0,0,0,0),c='#8a9440',d='#6d6a30'
+ const b=limb(g,0,.016,0,p=>{B(p,c,0,0,0,.0085,.009,.034,round);B(p,'#a3a552',0,.004,.03,.009,.0105,.011,round);B(p,d,0,.006,-.016,.006,.0055,.032,round)
+   for(const s of [-1,1]){B(p,'#2a2216',s*.007,.008,.034,.003);L(p,d,[s*.004,.012,.038],[s*.014,.03,.06],.0008);L(p,c,[s*.008,0,-.002],[s*.02,.026,-.03],.0032);L(p,d,[s*.02,.026,-.03],[s*.018,-.014,-.044],.0014)
+     for(const z of [.018,.004])L(p,d,[s*.007,-.004,z],[s*.02,-.015,z+.006],.0013)}})
+ g.userData.b=b;g.visible=false;return g
+}
+function secretaryHunt(g,poly,pair,step){
+ const u=g.userData,rnd=(a,b)=>a+Math.random()*(b-a),ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},hop=pair.hop,tip=new V()
+ let h=null
+ // Standing on both feet with the hips q lower, body tipped by lean, left or right leg free if up is 0 or 1.
+ const stand=(q,lean,free=-1)=>{const a=.98*q,b=Math.asin(Math.min(1,(.33*Math.sin(a)+.033*Math.cos(a))/.3018))-.1096,hip=.33*Math.cos(a)-.033*Math.sin(a)+.3*Math.cos(b)-.033*Math.sin(b)+.01,p=g.position,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),off=-.64*Math.sin(lean)
+   g.rotation.x=lean;p.x=h.x+s*off;p.z=h.z+c*off;p.y=H(h.x,h.z)+hip-.64*Math.cos(lean)
+   u.legs.forEach((l,i)=>{if(i===free)return;l.rotation.x=a-lean;u.shins[i].rotation.x=-(a+b)})}
+ const neck=(x,y,dt,k=8)=>{const e=Math.min(1,dt*k);u.head.rotation.order='YXZ';u.head.rotation.x+=(x-u.head.rotation.x)*e;u.head.rotation.y+=(y-u.head.rotation.y)*e}
+ const plant=()=>{h.x=g.position.x;h.z=g.position.z},go=m=>{h.m=m;h.k=0}
+ const leap=(dir,l)=>{h.a=[hop.position.x,hop.position.z];h.b=[h.a[0]+Math.sin(dir)*l,h.a[1]+Math.cos(dir)*l];h.f=0;h.dir=dir}
+ // The grasshopper's flight, about half a second.
+ const fly=dt=>{if(h.f==null||h.f>=1)return;h.f=Math.min(1,h.f+dt/.55);const k=h.f,x=h.a[0]+(h.b[0]-h.a[0])*k,z=h.a[1]+(h.b[1]-h.a[1])*k;hop.position.set(x,H(h.a[0],h.a[1])*(1-k)+H(h.b[0],h.b[1])*k+1.5*k*(1-k),z);hop.rotation.set(-.7*Math.cos(k*Math.PI)*(k<1?1:0),h.dir,0)}
+ const room=(x,z)=>insideBy(x,z,poly,.85)&&trunkGap(x,z)>.55
+ const end=()=>{if(h&&h.m!=='walk'){if(h.x!=null){g.position.x=h.x;g.position.z=h.z}g.rotation.x=0;u.legs.forEach((l,i)=>{l.rotation.x=0;u.shins[i].rotation.x=0});g.position.y=H(g.position.x,g.position.z)}hop.visible=false;u.hunt=h=null;pair.hunter=null;pair.rest=rnd(45,110)}
+ return (t,dt)=>{
+   if(!h){
+     if(pair.hunter||pair.on||pair.rest>0||pair.next<32||u.pr>0||u.pk>0||u.wk>0)return false
+     // The nearest tuft, from the side that lets the prey fly down the length of the yard.
+     let best=null;for(const q of pair.tufts)for(const d of [-.294,-.294+Math.PI,-.7,.15,Math.PI-.7,Math.PI+.15]){const x=q.x-Math.sin(d)*.68,z=q.z-Math.cos(d)*.68,l=Math.hypot(x-g.position.x,z-g.position.z)
+       if(room(q.x+Math.sin(d)*2.9,q.z+Math.cos(d)*2.9)&&room(q.x+Math.sin(d)*1.5,q.z+Math.cos(d)*1.5)&&insideBy(x,z,poly,.6)&&trunkGap(x,z)>.5&&(!best||l<best.l))best={q,d,x,z,l}}
+     if(!best){pair.rest=20;return false}
+     h={...best,tx:best.x,tz:best.z,x:null,m:'walk',k:0,n:0};u.hunt=h;pair.hunter=g}
+   h.k+=dt;const q=h.q
+   q.shake*=1-Math.min(1,dt*2.5)
+   if(h.m==='walk'){
+     const near=step(h.tx,h.tz,.8,.07,dt)<.07;secretaryPose(g,dt,false,false);u.head.rotation.x+=(.1-u.head.rotation.x)*Math.min(1,dt*4);u.head.rotation.y*=1-Math.min(1,dt*4)
+     if(h.k>26){end();return true}
+     if(near){u.legs.forEach(l=>l.rotation.x*=1-Math.min(1,dt*8));const off=wrapA(h.d-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,off));if(Math.abs(off)<.03&&Math.abs(u.legs[0].rotation.x)<.02){plant();go('look')}}
+     return true}
+   if(h.m==='look'){stand(0,.18*ease(h.k/.6));neck(.75,.35*Math.sin(h.k*4),dt);secretaryPose(g,dt,true,false);if(h.k>1.5)go('kick')}
+   else if(h.m==='kick'){
+     // Three quick kicks through the grass, the last of which sends something flying.
+     const c=.62,n=Math.floor(h.k/c),k=(h.k-n*c)/c,i=h.foot??(h.foot=Math.random()<.5?0:1),w=Math.sin(Math.min(1,k/.75)*Math.PI),back=k<.25?k/.25:0
+     if(n>2){go('spot');return true}
+     stand(.12,.18-.12*w,i);u.legs[i].rotation.x=.3*Math.sin(back*Math.PI)-1.02*Math.pow(w,1.5);u.shins[i].rotation.x=-.9*Math.sin(Math.min(1,k/.35)*Math.PI);neck(.75,0,dt);secretaryPose(g,dt,true,false)
+     if(k>.32&&h.n<=n){h.n=n+1;q.shake=1;if(n===2){hop.position.set(q.x,H(q.x,q.z)+.1,q.z);hop.visible=true;leap(h.d+rnd(-.15,.15),1.4)}}
+     fly(dt)}
+   else if(h.m==='spot'){stand(0,0);fly(dt);neck(.55,0,dt);secretaryPose(g,dt,true,true);if(h.k>.45){g.rotation.x=0;u.shins.forEach(l=>l.rotation.x=0);g.position.x=h.x;g.position.z=h.z;h.x=null;go('chase')}}
+   else if(h.m==='chase'){
+     fly(dt);secretaryPose(g,dt,true,true);u.head.rotation.x+=(.5-u.head.rotation.x)*Math.min(1,dt*5);u.head.rotation.y*=1-Math.min(1,dt*4)
+     const X=hop.position.x,Z=hop.position.z,dx=X-g.position.x,dz=Z-g.position.z,d=Math.hypot(dx,dz)
+     // It gets one more leap, just ahead of the bird.
+     if(h.f>=1&&!h.again&&d<.8){h.again=true;const dir=h.d+rnd(-.2,.2);if(room(X+Math.sin(dir)*1.2,Z+Math.cos(dir)*1.2))leap(dir,1.2)}
+     const to=.33,near=d<to+.05;if(!near)step(X-dx/d*to,Z-dz/d*to,1.5,.02,dt);else g.position.y=H(g.position.x,g.position.z)
+     if(near&&h.f>=1&&(h.again||d<.8)){const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-3*dt,Math.min(3*dt,off));u.legs.forEach(l=>l.rotation.x*=1-Math.min(1,dt*10));if(Math.abs(off)<.03&&Math.abs(u.legs[0].rotation.x)<.03){h.back=.33-d;plant();h.sx=h.x;h.sz=h.z;h.stamps=4+Math.floor(Math.random()*3);h.done=0;go('stamp')}}
+     if(h.k>12){end();return true}}
+   else if(h.m==='stamp'){
+     // The same foot comes down again and again: slowly up, very fast down.
+     const c=.5,n=Math.floor(h.k/c),k=(h.k-n*c)/c,i=h.foot,up=k<.5?ease(k/.5):k<.66?1-((k-.5)/.16)**2:0
+     if(h.back){const b=Math.max(-.5*dt,Math.min(h.back,.5*dt));h.back-=b;h.x-=Math.sin(g.rotation.y)*b;h.z-=Math.cos(g.rotation.y)*b}
+     if(n>=h.stamps){go('settle');return true}
+     const lift=ease(h.k/.25);stand(.5*lift,.1*lift,i);u.legs[i].rotation.x=(-.56-.62*up)*lift-.1*lift;u.shins[i].rotation.x=-.12*lift-.95*up
+     if(k>.66&&h.done<=n){h.done=n+1;hop.userData.b.scale.y=.55;hop.position.y=H(hop.position.x,hop.position.z)}
+     neck(.95,0,dt);secretaryPose(g,dt,true,true)}
+   else if(h.m==='settle'){const k=ease(h.k/.5);stand(.5,.1,h.foot);const i=h.foot,L=u.legs[1-i].rotation.x,M=u.shins[1-i].rotation.x;u.legs[i].rotation.x=-.66+(L+.66)*k;u.shins[i].rotation.x=-.12+(M+.12)*k;neck(.95,0,dt);secretaryPose(g,dt,true,h.k<.2);if(h.k>.6)go('bend')}
+   else if(h.m==='bend'){const k=ease(h.k/1);stand(.5+.38*k,.1+.92*k);u.head.rotation.x=.95+(1.24-.95)*k;u.head.rotation.y=0;secretaryPose(g,dt,true,false);if(h.k>1.25)go('rise')}
+   else if(h.m==='rise'){const k=ease(h.k/1.1);stand(.88*(1-k),1.02*(1-k));u.head.rotation.x=1.24+(.1-1.24)*k;secretaryPose(g,dt,true,false);if(h.k>1.3)go('gulp')}
+   else if(h.m==='gulp'){
+     // Head thrown back, twice, and it is gone.
+     const k=h.k<2.1?Math.max(0,Math.sin((h.k%1.05)/1.05*Math.PI)):0;stand(0,-.08*k);u.head.rotation.x=.1-.95*k;secretaryPose(g,dt,h.k<1.2,false)
+     if(h.k>1.45)hop.visible=false
+     if(h.k>3){end();return true}}
+   if((h.m==='rise'||h.m==='gulp')&&hop.visible){g.updateMatrixWorld(true);const slip=h.m==='gulp'?Math.max(0,Math.min(1,(h.k-1.2)/.25)):0;u.head.localToWorld(tip.set(0,.212+.03*slip,.246-.09*slip));hop.position.copy(tip);hop.position.y-=.012;hop.rotation.set(0,g.rotation.y+Math.PI/2,0)}
+   return true
+ }
+}
 const SECRETARY_ENDS=[[-208.9,-42.6],[-212.5,-30.6]]
 function secretaryBrain(g,poly,pair,slot){
  const u=g.userData,stroll=roamer(g,poly,{speed:.7,leg:.64,swing:.35,space:1,stomp:true,pause:[1,4],atGoal:secretaryPreenHold,extra:(g,t,dt,mode)=>{
    secretaryPreen(g,t,dt,mode);secretaryPose(g,dt,mode==='stomp',false)}})
  pair.birds[slot]=g
  let v=0,phase=0
+ // One step toward (gx,gz) at up to top m/s, round whatever is in the way. Returns the distance left.
+ const step=(gx,gz,top,close,dt)=>{
+   const p=g.position,mate=pair.birds[1-slot],dx=gx-p.x,dz=gz-p.z,dist=Math.hypot(dx,dz)
+   // Take the clear heading closest to the goal: not into a trunk, the yard's edge or the other bird.
+   const aim=Math.atan2(dx,dz),here=trunkGap(p.x,p.z)
+   const clear=(x,z,room=.45,more=.02)=>{const gap=trunkGap(x,z);return (insideBy(x,z,poly,.5)||!insideBy(p.x,p.z,poly,.5)&&inside(x,z,poly))&&(gap>room||gap>here+more)&&
+     !(mate&&Math.hypot(mate.position.x-x,mate.position.z-z)<Math.min(.95,Math.hypot(mate.position.x-p.x,mate.position.z-p.z)))}
+   let head=null
+   for(const d of [0,.3,-.3,.6,-.6,.95,-.95,1.35,-1.35,1.8,-1.8]){
+     const h=aim+d,sx=Math.sin(h),sz=Math.cos(h)
+     if([.35,.8].every(q=>{q=Math.min(q,Math.max(dist,.05));return clear(p.x+sx*q,p.z+sz*q)})){head=h;break}
+   }
+   const off=head===null?0:wrapA(head-g.rotation.y),near=dist<close
+   if(!near)g.rotation.y+=Math.max(-2.6*dt,Math.min(2.6*dt,off))
+   const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
+   let want=near||head===null?0:top*Math.max(.12,Math.cos(off))*Math.min(1,dist/1.6+.12)
+   v+=(want-v)*Math.min(1,dt*(want>v?3:5))
+   const nx=p.x+fx*v*dt,nz=p.z+fz*v*dt
+   if(clear(nx,nz,.36,-1e-5)){p.x=nx;p.z=nz;phase+=v*dt/1.35*2*Math.PI}else v=0
+   const go=Math.min(1,v/1.2)
+   p.y=H(p.x,p.z)+.045*go*Math.abs(Math.sin(phase))
+   u.legs.forEach((l,i)=>l.rotation.x=.55*go*Math.sin(phase+i*Math.PI))
+   return dist}
+ const hunt=pair.tufts&&secretaryHunt(g,poly,pair,step)
  return (a,t,dt)=>{
    if(slot===0){
-     if(!pair.on&&(pair.next-=dt)<=0){
+     pair.rest-=dt
+     for(const q of pair.tufts||[]){if(!pair.hunter)q.shake*=1-Math.min(1,dt*2.5);q.blades.rotation.x=.16*q.shake*Math.sin(t*23);q.blades.rotation.z=.03*Math.sin(t*1.3+q.x)+.2*q.shake*Math.sin(t*19)}
+     if(!pair.on&&!pair.hunter&&(pair.next-=dt)<=0){
        // Run toward the farther end, then usually back again.
        const d=SECRETARY_ENDS.map(([x,z])=>Math.hypot(x-g.position.x,z-g.position.z))
        pair.end=d[0]>d[1]?0:1;pair.legs=Math.random()<.7?2:1;pair.on=true;pair.t=0
@@ -1187,29 +1296,12 @@ function secretaryBrain(g,poly,pair,slot){
      if(pair.on&&(pair.t+=dt)>9){pair.t=0;pair.legs--;pair.end=1-pair.end
        if(pair.legs<=0){pair.on=false;pair.next=100+Math.random()*140}}
    }
+   if(hunt&&!pair.on&&hunt(t,dt))return true
    if(!pair.on){v=0;return stroll(a,t,dt)}
-   const p=g.position,mate=pair.birds[1-slot],[ex,ez]=SECRETARY_ENDS[pair.end]
+   const [ex,ez]=SECRETARY_ENDS[pair.end]
    // Side by side: each aims for its own point across the end of the run.
-   const side=(slot?1:-1)*.65,gx=ex+side*.96,gz=ez+side*.28,dx=gx-p.x,dz=gz-p.z,dist=Math.hypot(dx,dz)
-   // Take the clear heading closest to the goal: not into a trunk, the yard's edge or the other bird.
-   const aim=Math.atan2(dx,dz),here=trunkGap(p.x,p.z)
-   const clear=(x,z)=>{const gap=trunkGap(x,z);return (insideBy(x,z,poly,.5)||!insideBy(p.x,p.z,poly,.5)&&inside(x,z,poly))&&(gap>.45||gap>here+.02)&&
-     !(mate&&Math.hypot(mate.position.x-x,mate.position.z-z)<Math.min(.95,Math.hypot(mate.position.x-p.x,mate.position.z-p.z)))}
-   let head=null
-   for(const d of [0,.3,-.3,.6,-.6,.95,-.95,1.35,-1.35,1.8,-1.8]){
-     const h=aim+d,sx=Math.sin(h),sz=Math.cos(h)
-     if([.35,.8].every(q=>clear(p.x+sx*q,p.z+sz*q))){head=h;break}
-   }
-   const off=head===null?0:wrapA(head-g.rotation.y),near=dist<.5
-   if(!near)g.rotation.y+=Math.max(-2.6*dt,Math.min(2.6*dt,off))
-   const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
-   let want=near||head===null||pair.t<.25*slot?0:2.5*Math.max(.12,Math.cos(off))*Math.min(1,dist/1.6+.2)
-   v+=(want-v)*Math.min(1,dt*(want>v?3:5))
-   const nx=p.x+fx*v*dt,nz=p.z+fz*v*dt
-   if(clear(nx,nz)){p.x=nx;p.z=nz;phase+=v*dt/1.35*2*Math.PI}else v=0
-   const go=Math.min(1,v/1.2)
-   p.y=H(p.x,p.z)+.045*go*Math.abs(Math.sin(phase))
-   u.legs.forEach((l,i)=>l.rotation.x=.55*go*Math.sin(phase+i*Math.PI))
+   const side=(slot?1:-1)*.65,gx=ex+side*.96,gz=ez+side*.28
+   step(gx,gz,pair.t<.25*slot?0:2.5,.5,dt);const go=Math.min(1,v/1.2)
    u.head.rotation.x+=(.12*go-u.head.rotation.x)*Math.min(1,dt*4);u.head.rotation.y*=1-Math.min(1,dt*4)
    secretaryPose(g,dt,true,v>.7||u.wk>0&&v>.25)
    return true

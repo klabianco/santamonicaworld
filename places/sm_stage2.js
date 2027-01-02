@@ -580,7 +580,7 @@ export function* buildPierTown(g, P3){ const grp = new THREE.Group(), mat = mate
        long red points with a white disc, a raised sign box in the middle of the roof with Mariasol and a dark sun; tan clapboard, white window
        frames upstairs. Guesses: the length of the points, the sign box's size, the clapboard on every wall.) */
     { const yel = 0xf2c534, red = 0xc9302c, rY = U2 + 3.4, oR = M.oPatio;
-      bx(A0 - .5, A1 + .5, o0 - .5, oR + .5, rY, rY + .2, 0xe9dfc4); for (const [a0, a1, b0, b1] of [[A0 - .7, A1 + .7, o0 - .7, o0 - .4], [A0 - .7, A1 + .7, oR + .4, oR + .7], [A0 - .7, A0 - .4, o0 - .7, oR + .7], [A1 + .4, A1 + .7, o0 - .7, oR + .7]]) bx(a0, a1, b0, b1, rY - .05, rY + .5, yel);
+      bx(A0 - .5, A1 + .5, o0 - .5, oR + .5, rY, rY + .2, 0xecbd2c); for (const k of [.22, .5, .78]){ const A = A0 + (A1 - A0)*k; bx(A - 1.1, A + 1.1, oR - 4.2, oR - 2.4, rY + .2, rY + .32, 0xcfe3ea); }   // (the whole roof is yellow, with skylights: 2025 drone photo on Commons) for (const [a0, a1, b0, b1] of [[A0 - .7, A1 + .7, o0 - .7, o0 - .4], [A0 - .7, A1 + .7, oR + .4, oR + .7], [A0 - .7, A0 - .4, o0 - .7, oR + .7], [A1 + .4, A1 + .7, o0 - .7, oR + .7]]) bx(a0, a1, b0, b1, rY - .05, rY + .5, yel);
       for (let A = A0 + .6; A < A1; A += 1.6) for (const o of [o0 - .35, oR + .35]) bx(A - .09, A + .09, o - .3, o + .3, rY - .22, rY - .02, 0x5b3a24);
       for (let o = o0 + .8; o < oR; o += 1.6) for (const A of [A0 - .35, A1 + .35]) bx(A - .3, A + .3, o - .09, o + .09, rY - .22, rY - .02, 0x5b3a24);
       const up = new THREE.Vector3(0, 1, 0), disc = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c9302c'; x.fillRect(0, 0, w, h); x.fillStyle = '#f6f2e8'; x.beginPath(); x.arc(32, 32, 22, 0, TAU); x.fill(); x.fillStyle = '#c9302c'; x.beginPath(); x.arc(32, 32, 8, 0, TAU); x.fill(); }, false);
@@ -611,10 +611,7 @@ export function* buildPierTown(g, P3){ const grp = new THREE.Group(), mat = mate
     sign(M.door[0] - .9, o0 - .1, 2.4, 1.4, .3, 'OPEN', '#c62828', '#ffffff', 's', 60);
     solid = true; }
   yield;
-  // Tom's Fast Food stand: retro yellow/red kiosk with lit order window, counter & striped awning + Last Stop Shop + Bait & Tackle rod racks
-  { bx(579, 583.2, 4, 8.2, 0, 3.1, 0xfdd835); bx(578.8, 579.0, 4.5, 7.7, 1.05, 2.25, 0xfff3d0, new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
-    bx(578.4, 579.0, 4.4, 7.8, .98, 1.08, 0xcfd8dc); bx(577.9, 579.0, 4.2, 8.0, 2.35, 2.48, 0xc62828);
-    sign(578.9, 6.1, 2.75, 3.2, .48, "TOM'S FAST FOOD", '#c62828', '#ffffff', 'e', 50); }
+  // (a made-up "Tom's Fast Food" kiosk stood here; it isn't in the pier's directories or the 2025 drone photo, so it's gone)
   // Bait & Tackle rod rack + Last Stop Shop kiosk near the end compass rose
   { solid = false; for (let k = 0; k < 6; k++) cyl(609.4, -7.2 - k*.45, 0, .025, 2.2, 0x37474f, 5);
     bx(567, 571.5, -13, -9.5, 0, 2.8, 0x1565c0); bx(566.6, 571.9, -13.4, -9.1, 2.75, 2.95, 0xf7f5ef);

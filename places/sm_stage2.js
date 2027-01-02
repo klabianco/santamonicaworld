@@ -612,11 +612,12 @@ export function* buildPierTown(g, P3){ const grp = new THREE.Group(), mat = mate
   yield;
     // tables: downstairs by the windows, upstairs in the dining room, and on the patio under umbrellas
     const table = (A, o, y, umb) => { cyl(A, o, y, .06, .72, 0x333333, 6); cyl(A, o, y + .72, .5, .05, 0xf4f4f0, 14); for (const [da, dd] of [[.8, 0], [-.8, 0], [0, .8], [0, -.8]]){ cyl(A + da, o + dd, y, .2, .45, 0x00897b, 8); addSeatST(S(A + da), -(o + dd), dh(S(A + da)) + y + .45, da, dd, 0, 0, 0, () => openPlaceMenu('Mariasol', 'food')); }
-      if (umb){ cyl(A, o, y + .72, .03, 1.7, 0x333333, 6); const u = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), mat([0xe53935, 0xfdd835, 0x00897b][Math.round(A) % 3])); const s2 = S(A); u.position.set(...P3(s2, -o, dh(s2) + y + 2.5)); grp.add(u); } };
+      if (umb){ cyl(A, o, y + .72, .03, 1.7, 0x333333, 6); const u = new THREE.Mesh(new THREE.ConeGeometry(1.5, .45, 4), mat(0x1f2e66)); u.rotation.y = Math.PI/4; const s2 = S(A); u.position.set(...P3(s2, -o, dh(s2) + y + 2.5)); grp.add(u); } };   // (navy square umbrellas: the July 2022 Commons photo)
     for (const [A, o] of [[593, 6], [598, 6], [603, 6], [598, 11], [603, 11]]) table(A, o, 0);
     for (const [A, o] of [[593, 4], [597.5, 4], [602, 4], [593, 9], [597.5, 9], [602, 9], [593, 14], [597.5, 14], [602, 14]]) table(A, o, U2);
   yield;
     for (const [A, o] of [[590, 21], [595, 21], [600, 21], [604, 21]]) table(A, o, U2, true);
+    for (const A of [589.2, 592.6, 597.4, 602.2, 605.2]){ cyl(A, 23.4, U2, .28, .5, 0xb5603a, 10); for (let k = 0; k < 7; k++){ const lf = new THREE.Mesh(new THREE.ConeGeometry(.07, .7, 4), mat(0x6f9a86)), s2 = S(A); lf.position.set(...P3(s2, -23.4, dh(s2) + U2 + .8)); lf.rotation.set(Math.cos(k*.9)*.6, k, Math.sin(k*.9)*.6); grp.add(lf); } }   // (terracotta pots of agave along the patio edge: the same photo)
     // papel picado over the counter, a menu board, the sign
     { const cols = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#ff7043']; for (let k = 0; k < 12; k++){ const f = new THREE.Mesh(new THREE.PlaneGeometry(.55, .45), new THREE.MeshBasicMaterial({ color: cols[k % 6], side: THREE.DoubleSide })); const A = 591.5 + k*1, s2 = S(A); f.position.set(...P3(s2, -19.6, dh(s2) + 3.1)); grp.add(f); } }
     sign(598, 23.5, 2.3, 5, .9, 'TACOS · MARISCOS · AGUAS FRESCAS', '#2e5d3a', '#fdd835', 's', 46);

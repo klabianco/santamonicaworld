@@ -10079,7 +10079,7 @@ export function buildWestminster(g, P3){ const b = CITY.bldgs.find(b => b.box &&
    the tower a tall breezeway on square columns to the low building next door, a dark wood fence and gate under it. OSM's outline
    runs the tower over the breezeway, so the list entry trims it. (Guesses: bay count, the back half, the plain window rows.) */
 export function buildOceanHouse(g, P3){ const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 296.6) < 1.2 && Math.abs(b.box[1] - 854.4) < 1.2); if (!b) return;
-  const grp = new THREE.Group(), Y = b.base, H = b.top - b.base, P = b.p, n = P.length, white = std(0xf3f1ea, .75), dark = std(0x2f3a42, .35, .3), glassW = std(0x7f98a6, .15, .35), rail = std(0x3a3f44, .5, .4), green = std(0x3f6b3a, .9);
+  const grp = new THREE.Group(), Y = b.base, H = b.top - b.base, P = b.p, n = P.length, white = std(0xeee7d6, .75), dark = std(0x2f3a42, .35, .3), glassW = std(0x7f98a6, .15, .35), rail = std(0x3a3f44, .5, .4), green = std(0x3f6b3a, .9);
   const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
   const F0 = 4.6, N = 10, FH = (H - 1.4 - F0)/N, yTop = F0 + N*FH;
   // the plain sides and back: rows of windows

@@ -2445,6 +2445,26 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
       streetPalm(grp, P3)(1218.6, -956.6, 9);
       const bop = std(0x5f8a5a, .8); for (const [s, t] of [[1214.2, -956.9], [1216.2, -956.8], [1219.9, -956.7], [1211, -956.9]]) for (let k = 0; k < 6; k++){ const c = new THREE.Mesh(new THREE.ConeGeometry(.12, 1.1, 4), bop), a = k/6*TAU; c.position.set(...P3(s, t, Y + .5)); c.rotation.set(Math.cos(a)*.5, 0, Math.sin(a)*.5); grp.add(c); } } }
   yield;
+  // Joslyn Hall (Marcellus Joslyn's gift to the city; mid-century), from the 2022 Commons photo of its 7th St end: white painted brick under a
+  // flat roof with a deep overhang, gray fascia and beam ends; on the 7th St wall a grid of small square windows set deep in the brick
+  { const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1162) < 1.2 && Math.abs(b.box[1] + 956) < 1.2);
+    if (b){ const Y = b.top - b.h, H = b.h, P = b.p, n = P.length, fas = std(0x7d8184, .7), glass = std(0x2f3438, .3, .2), sash = std(0xdedbd3, .8), gate = std(0x6f7476, .6, .3);
+      const brick = new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#efece4'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(150,145,135,.5)';
+        for (let r = 0; r < 8; r++){ x.fillRect(0, r*32, w, 3); for (let c = (r % 2)*32; c < w; c += 64) x.fillRect(c, r*32, 3, 32); } }, true) });
+      const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
+      const sc = (b.box[0] + b.box[2])/2, tc = (b.box[1] + b.box[3])/2;
+      for (let i = 0; i < n; i++){ const [s0, t0] = P[i], [s1, t1] = P[(i + 1) % n], alongS = Math.abs(s1 - s0) > Math.abs(t1 - t0), L = alongS ? Math.abs(s1 - s0) : Math.abs(t1 - t0); if (L < .8) continue;
+        const a = alongS ? Math.min(s0, s1) : Math.min(t0, t1), c = a + L, f = alongS ? (t0 + t1)/2 : (s0 + s1)/2, mid = (a + c)/2;
+        const ins = alongS ? inPoly(P, mid, f + .3) : inPoly(P, f + .3, mid), o = ins ? -1 : 1;   // (o: which way is outside)
+        const face = (u0, u1, o0, o1, y0, y1, m) => alongS ? B(u0, u1, f + o*o0, f + o*o1, y0, y1, m) : B(f + o*o0, f + o*o1, u0, u1, y0, y1, m);
+        { const sk = face(a, c, .02, .04, 0, H - .05, brick), uv = sk.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k)*L/1.6, uv.getY(k)*H/1.6); }   // (the brick skin, 20 cm courses)
+        face(a - 1.1, c + 1.1, 0, 1.1, H - .05, H + .12, fas); face(a - 1.1, c + 1.1, 1.05, 1.15, H - .28, H + .12, fas);   // (the roof overhang and its fascia)
+        for (let u = a + .6; u < c - .3; u += 1.5) face(u - .08, u + .08, 0, 1.05, H - .3, H - .05, fas);   // (the beam ends under it)
+        if (!alongS && f < 1163 && L > 20){ for (let i2 = 0; i2 < 5; i2++) for (let j = 0; j < 2; j++){ const u = mid - 2.2 + i2*1.1, y = 2.5 + j*.75; face(u - .26, u + .26, .03, .06, y - .26, y + .26, sash); face(u - .2, u + .2, .04, .08, y - .2, y + .2, glass); }   // (the grid of little square windows on the 7th St end)
+          face(a + 2, a + 5, .04, .12, 0, 1.8, gate); for (let u = a + 2.1; u < a + 5; u += .16) face(u - .03, u + .03, .04, .16, 0, 1.85, gate); }
+        else if (L > 6){ for (let u = a + 2.2; u < c - 2; u += 4.2){ face(u - .9, u + .9, .03, .06, 1.2, 2.6, sash); face(u - .82, u + .82, .04, .09, 1.28, 2.52, glass); face(u - .02, u + .02, .04, .1, 1.28, 2.52, sash); } }   // (plain windows on the other sides: a guess)
+      } } }
+  yield;
   // big shady trees round the edges of the park (clear of the courts, the buildings and the paths)
   { const tree = new THREE.Group(), bark = std(0x5a4636, .9), leaf = [std(0x3f6b35, .9), std(0x4c7a3e, .9)];
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.28, .42, 5, 8), bark); tr.position.y = 2.5; tree.add(tr);

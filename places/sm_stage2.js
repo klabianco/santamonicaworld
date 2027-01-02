@@ -10165,7 +10165,7 @@ export function buildOcean2121(g, P3){ const b = CITY.bldgs.find(b => b.box && M
 /* 853 2nd St, Brookdale Santa Monica Gardens (1990, 92 senior apartments, between Montana and Idaho), from its listing photos (the front
    walk and a Google Street View frame): four floors of tan stucco round a forecourt open to 2nd St, white-trimmed windows, and out
    front a big square arch gateway with a pergola colonnade on each side, a brick walk to the door between lawns, palms, and a white
-   picket fence along the sidewalk. (Guesses: the colonnade's length, the windows' spacing, the sides and back.) */
+   picket fence along the sidewalk. (Guesses: the colonnade's length, the windows' spacing, the roofs' pitch, the sides and back.) */
 export function buildSMGardens(g, P3){ const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 550.4) < 1.2 && Math.abs(b.box[1] + 1533) < 1.2); if (!b) return;
   const grp = new THREE.Group(), Y = b.base, P = b.p, n = P.length, H = b.top - b.base, tanA = std(0xd9c2a2, .85), white = std(0xf3efe6, .7), dark = std(0x34404a, .35, .3), brick = std(0xa8604a, .9), lawn = std(0x5e8f45, .95), wood = std(0xe6d8c0, .8);
   const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
@@ -10188,4 +10188,11 @@ export function buildSMGardens(g, P3){ const b = CITY.bldgs.find(b => b.box && M
     for (const [a, c] of [[-1533, tm - 1.8], [tm + 1.8, -1477]]){ B(546.8, 546.9, a, c, g0 + .9, g0 + 1.0, white); for (let t = a + .1; t < c; t += .25) B(546.8, 546.88, t - .04, t + .04, g0, g0 + 1.05, white); }
     streetPalm(grp, P3)(549, tm - 8, 11); streetPalm(grp, P3)(549, tm + 8, 12);
     grp.children.find(c => c.isMesh).userData.explorerLabel = 'Brookdale Santa Monica Gardens'; }
+  // low hip roofs of red tile over the two wings and the middle block
+  { const tile = std(0xb0603f, .9); tile.side = THREE.DoubleSide;
+    const tri = pts => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([s, t, y]) => P3(s, t, Y + y)), 3)); ge.computeVertexNormals(); grp.add(new THREE.Mesh(ge, tile)); };
+    const hip = (s0, s1, t0, t1, rise) => { s0 -= .6; s1 += .6; t0 -= .6; t1 += .6; const y = H - .1, z = H + rise, a = [s0, t0, y], bb = [s1, t0, y], c = [s1, t1, y], d = [s0, t1, y];
+      if (s1 - s0 > t1 - t0){ const h = (t1 - t0)/2, tm = (t0 + t1)/2, r1 = [s0 + h, tm, z], r2 = [s1 - h, tm, z]; tri([a, d, r1, bb, r2, c, a, r1, r2, a, r2, bb, d, c, r2, d, r2, r1]); }
+      else { const h = (s1 - s0)/2, sm = (s0 + s1)/2, r1 = [sm, t0 + h, z], r2 = [sm, t1 - h, z]; tri([a, bb, r1, d, r2, c, a, r1, r2, a, r2, d, bb, c, r2, bb, r2, r1]); } };
+    hip(551, 588.4, -1494.2, -1477.4, 2.4); hip(551, 587.8, -1533, -1520.2, 2.2); hip(562.2, 582, -1522, -1494, 2.6); }
   g.add(grp); mergeStatic(grp); }

@@ -10161,3 +10161,31 @@ export function buildOcean2121(g, P3){ const b = CITY.bldgs.find(b => b.box && M
     const a = Math.min(s0, s1), mid = a + L/2, f = (t0 + t1)/2, o = inPoly(P, mid, f + .3) ? -1 : 1, m = Math.floor((L - 2)/3.6), u0 = mid - (m - 1)*1.8, k = (t1 - t0)/(s1 - s0);
     for (let j = 0; j < m; j++){ const u = u0 + j*3.6, tt = t0 + (u - s0)*k; for (const y of [1, 4]) B(u - .65, u + .65, tt + o*.03, tt + o*.1, y, y + 1.3, dark); } }
   g.add(grp); mergeStatic(grp); }
+
+/* 853 2nd St, Brookdale Santa Monica Gardens (1990, 92 senior apartments, between Montana and Idaho), from its listing photos (the front
+   walk and a Google Street View frame): four floors of tan stucco round a forecourt open to 2nd St, white-trimmed windows, and out
+   front a big square arch gateway with a pergola colonnade on each side, a brick walk to the door between lawns, palms, and a white
+   picket fence along the sidewalk. (Guesses: the colonnade's length, the windows' spacing, the sides and back.) */
+export function buildSMGardens(g, P3){ const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 550.4) < 1.2 && Math.abs(b.box[1] + 1533) < 1.2); if (!b) return;
+  const grp = new THREE.Group(), Y = b.base, P = b.p, n = P.length, H = b.top - b.base, tanA = std(0xd9c2a2, .85), white = std(0xf3efe6, .7), dark = std(0x34404a, .35, .3), brick = std(0xa8604a, .9), lawn = std(0x5e8f45, .95), wood = std(0xe6d8c0, .8);
+  const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
+  const G = s => landH(s, -1505) - Y;
+  // windows on every side: four floors, white trim
+  for (let i = 0; i < n; i++){ const [s0, t0] = P[i], [s1, t1] = P[(i + 1) % n], alongS = Math.abs(s1 - s0) > Math.abs(t1 - t0), L = alongS ? Math.abs(s1 - s0) : Math.abs(t1 - t0); if (L < 4) continue;
+    const a = alongS ? Math.min(s0, s1) : Math.min(t0, t1), f = alongS ? (t0 + t1)/2 : (s0 + s1)/2, mid = a + L/2, o = (alongS ? inPoly(P, mid, f + .3) : inPoly(P, f + .3, mid)) ? -1 : 1, m = Math.floor((L - 1.2)/3.2), u0 = mid - (m - 1)*1.6;
+    for (let k = 0; k < 4; k++){ const y = .9 + k*3.9; for (let j = 0; j < m; j++){ const u = u0 + j*3.2;
+      alongS ? (B(u - .8, u + .8, f + o*.02, f + o*.1, y - .1, y + 1.7, white), B(u - .65, u + .65, f + o*.05, f + o*.13, y, y + 1.6, dark)) : (B(f + o*.02, f + o*.1, u - .8, u + .8, y - .1, y + 1.7, white), B(f + o*.05, f + o*.13, u - .65, u + .65, y, y + 1.6, dark)); } }
+    alongS ? B(a - .3, a + L + .3, f - .35, f + .35, H - .45, H - .1, white) : B(f - .35, f + .35, a - .3, a + L + .3, H - .45, H - .1, white); }
+  // out front: the square arch gateway and the pergola colonnades, the brick walk, the lawns, the picket fence
+  { const S0 = 552.6, tm = -1505.2, g0 = G(S0);
+    B(S0 - .6, S0 + .6, tm - 3.6, tm - 2.4, g0, g0 + 6.4, tanA); B(S0 - .6, S0 + .6, tm + 2.4, tm + 3.6, g0, g0 + 6.4, tanA); B(S0 - .6, S0 + .6, tm - 3.6, tm + 3.6, g0 + 5.2, g0 + 6.6, tanA); B(S0 - .7, S0 + .7, tm - 3.8, tm + 3.8, g0 + 6.6, g0 + 6.85, white);
+    for (let x = -2.4; x < 2.4; x += .3){ const xm = x + .15, ya = 2.8 + Math.sqrt(Math.max(0, 5.76 - xm*xm)); if (ya < 5.2) B(S0 - .6, S0 + .6, tm + x, tm + x + .3, g0 + ya, g0 + 5.2, tanA); }   // (the round top of the opening)
+    for (const d of [-1, 1]){ for (let k = 0; k < 4; k++){ const t = tm + d*(5.6 + k*2.9); B(S0 - .28, S0 + .28, t - .28, t + .28, g0, g0 + 3.4, tanA); }
+      const tA = tm + d*4.4, tB = tm + d*14.7; B(S0 - .35, S0 + .35, Math.min(tA, tB), Math.max(tA, tB), g0 + 3.4, g0 + 3.75, tanA);
+      for (let t = Math.min(tA, tB); t <= Math.max(tA, tB); t += .9) B(S0 - 1.1, S0 + 1.1, t - .08, t + .08, g0 + 3.75, g0 + 3.95, wood); }
+    B(544.6, 562, tm - 1.6, tm + 1.6, g0, g0 + .04, brick);
+    for (const [a, c] of [[-1516.2, tm - 1.8], [tm + 1.8, -1494.2]]) B(545, 561.8, a, c, g0, g0 + .03, lawn);
+    for (const [a, c] of [[-1533, tm - 1.8], [tm + 1.8, -1477]]){ B(546.8, 546.9, a, c, g0 + .9, g0 + 1.0, white); for (let t = a + .1; t < c; t += .25) B(546.8, 546.88, t - .04, t + .04, g0, g0 + 1.05, white); }
+    streetPalm(grp, P3)(549, tm - 8, 11); streetPalm(grp, P3)(549, tm + 8, 12);
+    grp.children.find(c => c.isMesh).userData.explorerLabel = 'Brookdale Santa Monica Gardens'; }
+  g.add(grp); mergeStatic(grp); }

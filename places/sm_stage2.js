@@ -10132,3 +10132,32 @@ export function buildOcean2101(g, P3){ const b = CITY.bldgs.find(b => b.box && M
     for (let j = 0; j < m; j++){ const u = u0 + j*4, tt = t0 + (u - s0)*k; for (const y of [4, 7]) B(u - .7, u + .7, tt + o*.03, tt + o*.1, y, y + 1.4, dark); } }
   B(293.4, 294.4, 848, 851.5, 0, 1.0, std(0x3f6b3a, .9)).userData.explorerLabel = '2101 Ocean Ave';
   g.add(grp); mergeStatic(grp); }
+
+/* 2121 Ocean Ave (1953, 39 apartments, south of Ocean House), from the same street photos: two floors of tan stucco in a U round a
+   courtyard open to Ocean Ave, low hip roofs of brown shingle, white-trimmed windows with wall air conditioners, a white-framed corner
+   bay on each wing by the courtyard with a railed balcony upstairs and glass doors below, and a low tan wall along the sidewalk with
+   ivy spilling over it. (Guesses: the south wing mirrors the north one, the back, the side windows.) */
+export function buildOcean2121(g, P3){ const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 297.6) < 1.2 && Math.abs(b.box[1] - 889.4) < 1.2); if (!b) return;
+  const grp = new THREE.Group(), Y = b.base, P = b.p, n = P.length, EV = 6.4, RG = b.h, tan = std(0xebe2cb, .85), white = std(0xf2efe6, .7), dark = std(0x2f3a42, .35, .3), ivy = std(0x4f7a3a, .95), ac = std(0xcfcfc8, .6, .2);
+  const roofM = std(0x85705f, .95); roofM.side = THREE.DoubleSide;
+  const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
+  const tri = (pts, m) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([s, t, y]) => P3(s, t, Y + y)), 3)); ge.computeVertexNormals(); grp.add(new THREE.Mesh(ge, m)); };
+  const hip = (s0, s1, t0, t1) => { s0 -= .5; s1 += .5; t0 -= .5; t1 += .5; const alongS = s1 - s0 > t1 - t0, y = EV - .2, z = RG;
+    if (alongS){ const h = (t1 - t0)/2, tm = (t0 + t1)/2, r1 = [s0 + h, tm, z], r2 = [s1 - h, tm, z], a = [s0, t0, y], bb = [s1, t0, y], c = [s1, t1, y], d = [s0, t1, y]; tri([a, d, r1, bb, r2, c, a, r1, r2, a, r2, bb, d, c, r2, d, r2, r1], roofM); }
+    else { const h = (s1 - s0)/2, sm = (s0 + s1)/2, r1 = [sm, t0 + h, z], r2 = [sm, t1 - h, z], a = [s0, t0, y], bb = [s1, t0, y], c = [s1, t1, y], d = [s0, t1, y]; tri([a, bb, r1, d, r2, c, a, r1, r2, a, r2, d, bb, c, r2, bb, r2, r1], roofM); } };
+  hip(297.7, 330.3, 889.6, 902.2); hip(297.8, 330.4, 910.4, 923.6); hip(323, 330.4, 902.2, 910.4);
+  // the Ocean Ave ends of the two wings: windows, air conditioners, the white corner bay by the courtyard
+  const F = 297.7;
+  for (const [t0, t1, k] of [[889.6, 902.2, 1], [910.4, 923.2, -1]]){ const bay = k > 0 ? [t1 - 3.6, t1] : [t0, t0 + 3.6], rest = k > 0 ? [t0, bay[0]] : [bay[1], t1];
+    for (const y of [.9, 3.9]) for (let t = rest[0] + 1.6; t < rest[1] - 1; t += 3.4){ B(F - .1, F, t - .75, t + .75, y, y + 1.3, white); B(F - .12, F - .02, t - .62, t + .62, y + .1, y + 1.2, dark); if (y < 2) B(F - .45, F, t - .35, t + .35, y + .05, y + .5, ac); }
+    B(F - .5, F, bay[0], bay[1], 0, EV, white); B(F - .56, F - .5, bay[0] + .3, bay[1] - .3, .2, 2.6, dark); B(F - .56, F - .5, bay[0] + .3, bay[1] - .3, 3.5, 5.9, dark);
+    B(F - 1.4, F - .5, bay[0], bay[1], 3.1, 3.3, white); for (let t = bay[0] + .1; t < bay[1]; t += .3) B(F - 1.38, F - 1.32, t - .02, t + .02, 3.3, 4.3, white); B(F - 1.4, F - 1.3, bay[0], bay[1], 4.3, 4.38, white);
+    B(F - .06, F, t0, t1, 2.95, 3.1, white); }
+  // the low wall along the sidewalk with ivy over it, open at the courtyard
+  for (const [a, c] of [[889.4, 904.2], [908.2, 923.4]]){ B(295.5, 296.1, a, c, 0, 1.1, tan); B(295.35, 296.25, a, c, .75, 1.25, ivy); }
+  { const pl = B(295.46, 295.5, 897, 898.6, .3, .7, std(0xece6d6, .6)); pl.userData.explorerLabel = '2121 Ocean Ave'; }
+  // the long sides: two rows of windows
+  for (let i = 0; i < n; i++){ const [s0, t0] = P[i], [s1, t1] = P[(i + 1) % n], L = Math.abs(s1 - s0); if (L < 6 || Math.abs(t1 - t0) > L) continue;
+    const a = Math.min(s0, s1), mid = a + L/2, f = (t0 + t1)/2, o = inPoly(P, mid, f + .3) ? -1 : 1, m = Math.floor((L - 2)/3.6), u0 = mid - (m - 1)*1.8, k = (t1 - t0)/(s1 - s0);
+    for (let j = 0; j < m; j++){ const u = u0 + j*3.6, tt = t0 + (u - s0)*k; for (const y of [1, 4]) B(u - .65, u + .65, tt + o*.03, tt + o*.1, y, y + 1.3, dark); } }
+  g.add(grp); mergeStatic(grp); }

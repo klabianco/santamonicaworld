@@ -9984,3 +9984,32 @@ export function buildMain2654(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
       const q = N.at((u0 + u1)/2, 1.22), r = N.at((u0 + u1)/2, 10), fm = new THREE.Mesh(new THREE.PlaneGeometry(L, .45), new THREE.MeshStandardMaterial({ map: tx, roughness: .7 })); fm.position.set(...W(...q, 2.62)); fm.lookAt(...W(...r, 2.62)); grp.add(fm); };
     aw(.4, N.L*.5 - .4, '#2f7a4a', 'MAIN ATTRACTION NAILS & SPA', '#f4efe0'); aw(N.L*.5 + .3, N.L - .3, '#1e1e1e', 'RISTORANTE · BAR · PIZZERIA', '#e9dcc0'); }
   g.add(grp); mergeStatic(grp); }
+
+/* Westminster Towers, 1112 7th St (1969, 285 affordable senior apartments), from a Google Street View frame of the 7th St front: pale
+   blue-gray concrete, each floor a band of horizontal sliding windows over a solid spandrel, flat piers between bays; the second floor an open
+   terrace behind square columns with white panel rails; tan brick planters and base, the glass entrance, WESTMINSTER TOWERS 1112
+   on the brick. (Guesses: the other three sides copy the front; the entrance and sign spots within a few meters; OSM's 51.5 m height.) */
+export function buildWestminster(g, P3){ const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1084) < 1.2 && Math.abs(b.box[1] + 1028) < 1.2); if (!b) return;
+  const grp = new THREE.Group(), Y = b.top - b.h, H = b.h, P = b.p, n = P.length, col = std(0xbfcac8, .85), dark = std(0x3b4246, .5), brick = std(0xa57c62, .9), white = std(0xf1f0ea, .7);
+  const facade = new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, map: canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#c3cecc'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#2d3438'; x.fillRect(0, h*.18, w, h*.42); x.fillStyle = '#d9dcd6'; for (let k = 0; k <= 4; k++) x.fillRect(k*w/4 - 2, h*.18, 4, h*.42); x.fillStyle = 'rgba(230,226,215,.6)'; x.fillRect(8, h*.2, w/4 - 16, h*.38); x.fillRect(w*.55, h*.2, w/5, h*.38);
+    x.fillStyle = '#d4dcda'; x.fillRect(0, 0, 14, h); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(14, 0, 3, h); x.fillRect(0, h*.6, w, 3); }, true) });
+  const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
+  const Y2 = 6.6;   // (where the window floors start, over the lobby and the terrace floor)
+  for (let i = 0; i < n; i++){ const [s0, t0] = P[i], [s1, t1] = P[(i + 1) % n], alongS = Math.abs(s1 - s0) > Math.abs(t1 - t0), L = alongS ? Math.abs(s1 - s0) : Math.abs(t1 - t0); if (L < 4) continue;
+    const a = alongS ? Math.min(s0, s1) : Math.min(t0, t1), c = a + L, f = alongS ? (t0 + t1)/2 : (s0 + s1)/2, mid = (a + c)/2, o = (alongS ? inPoly(P, mid, f + .3) : inPoly(P, f + .3, mid)) ? -1 : 1;
+    const face = (u0, u1, o0, o1, y0, y1, m) => alongS ? B(u0, u1, f + o*o0, f + o*o1, y0, y1, m) : B(f + o*o0, f + o*o1, u0, u1, y0, y1, m);
+    { const sk = face(a, c, .03, .05, Y2, H - .6, facade), uv = sk.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k)*L/7, uv.getY(k)*(H - .6 - Y2)/3.1); }
+    face(a - .2, c + .2, 0, .35, H - .6, H, col);   // (the roof edge)
+    // the lobby floor: tan brick base and dark glass; the terrace floor: square columns, a white X-pattern rail, the dark recess behind
+    face(a, c, .03, .06, 0, 1.2, brick); face(a, c, .02, .04, 1.2, 3.0, dark); face(a, c, 0, .4, 3.0, 3.5, col); face(a, c, .02, .04, 3.5, Y2, dark); face(a, c, 0, .45, Y2 - .35, Y2, col);
+    for (let u = a + .3; u < c; u += 7){ face(u - .35, u + .35, 0, .6, 0, Y2, col); }
+    face(a, c, .52, .56, 4.45, 4.52, white); face(a, c, .52, .56, 3.55, 3.6, white);
+    for (let u = a + .65; u < c - .3; u += 1.2){ face(u - .03, u + .03, .52, .56, 3.55, 4.5, white); face(u + .05, u + 1.15, .53, .55, 4.0, 4.06, white); }
+  }
+  // the 7th St front: the brick planter walls with WESTMINSTER TOWERS 1112, the glass doors, a walk lamp
+  { const F = 1122.4; B(F, F + 2.2, -998, -986.5, 0, 1.1, brick); B(F, F + 2.2, -1024, -1004, 0, .9, brick); B(F + .1, F + 2, -998, -986.5, 1.1, 1.18, std(0x8c6a52, .9));
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .5), new THREE.MeshBasicMaterial({ map: labelTex('WESTMINSTER TOWERS  1112', '#a57c62', '#efe6d4', 1024, 122, 70) })); sg.position.set(...P3(F + 2.22, -992, Y + .7)); sg.lookAt(new THREE.Vector3(...P3(F + 12, -992, Y + .7))); grp.add(sg);
+    B(F + .05, F + .12, -984.6, -980.6, 0, 2.6, std(0x55646b, .3, .3)); for (const t of [-984.6, -982.6, -980.6]) B(F + .1, F + .16, t - .05, t + .05, 0, 2.6, std(0x9a9a94, .4, .6));
+    B(F + 1.9, F + 2.0, -986, -985.9, 0, 3.2, std(0x8a8d8e, .5, .5)); const gl = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff6dc })); gl.position.set(...P3(F + 1.95, -985.95, Y + 3.35)); grp.add(gl); }
+  g.add(grp); mergeStatic(grp); }

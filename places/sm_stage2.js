@@ -3584,10 +3584,37 @@ export function buildW100(g, P3){ const grp = new THREE.Group(), glass = std(0x1
     const [s0, t0, s1, t1] = W.box, sc = (s0 + s1)/2, tc = (t0 + t1)/2, H = b.top - b.base, base = b.base;
     const sh = new THREE.Shape(), q = (W.r ? roundRect(W.box, W.r + .06) : [[s1 + .06, t1 + .06], [s0 - .06, t1 + .06], [s0 - .06, t0 - .06], [s1 + .06, t0 - .06]]).map(([s, t]) => [s - sc, -(t - tc)]);
     q.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+    if (W.lobby){ build1221(grp, P3, W, b); continue; }
     for (let y = W.f0; y < H - W.top; y += W.fh){ const ge = new THREE.ExtrudeGeometry(sh, { depth: W.fh*.5, bevelEnabled: false }); ge.rotateX(-Math.PI/2); const me = new THREE.Mesh(ge, glass); me.position.set(...P3(sc, tc, base + y)); grp.add(me); }   // a glass ribbon at each floor
     if (W.lobby){ const lb = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0 + .1, W.f0 - 2.6, t1 - t0 - 2), glass); lb.position.set(...P3(sc, tc, base + (W.f0 - 2.6)/2)); grp.add(lb);
       for (let t = t0 + 1; t < t1; t += 9.3) for (const s of [s0 - .4, s1 - .8]){ const pr = new THREE.Mesh(new THREE.BoxGeometry(1.2, H + .3, 1), white); pr.position.set(...P3(s + .6, t, base + (H + .3)/2)); grp.add(pr); } } }   // (the wing's white piers, full height)
   g.add(grp); mergeStatic(grp); }
+
+/* 1221 Ocean Avenue (1971, built as Lawrence Welk's Champagne Towers; 120 apartments over 16 floors, rebuilt inside after the 1994 quake), from
+   the building's own front photo: a white egg-crate on the Ocean Ave side, 8 bays by 16 floors of deep balconies with glass rails, each bay
+   split into a wide window and a narrow one; the glass lobby with a flat glass canopy in the middle, a long hedge and a white sign wall with
+   "1221 Ocean Avenue" in black script, the garage ramp at the south end. (Guesses: the back copies the front; the plain side walls.) */
+function build1221(grp, P3, W, b){ const [s0, t0, s1, t1] = W.box, base = b.base, H = b.top - b.base, white = std(0xf6f5f1, .75), glassW = std(0x86a3b1, .15, .35), rail = std(0xa9c4cf, .1, .3), dark = std(0x33424b, .3, .3);
+  const railM = new THREE.MeshStandardMaterial({ color: 0xbfd8e0, roughness: .05, metalness: .2, transparent: true, opacity: .45, depthWrite: false });
+  const B = (a, c, d, e, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(c - a)), y1 - y0, Math.max(.01, Math.abs(e - d))), m); me.position.set(...P3((a + c)/2, (d + e)/2, base + (y0 + y1)/2)); grp.add(me); return me; };
+  const F0 = 5.2, N = 16, FH = Math.min(3.1, (H - 2 - F0)/N), D = 1.7, nb = 8, bw = (t1 - t0)/nb, yTop = F0 + N*FH;
+  for (const [f, o] of [[s0, -1], [s1, 1]]){ const out = k => f + o*k;
+    B(out(0), out(.05), t0, t1, F0, yTop, glassW);   // (the window walls at the back of the balconies)
+    for (let i = 0; i < nb; i++){ const a = t0 + i*bw; B(out(.05), out(.12), a + bw*.62, a + bw*.66, F0, yTop, white); }   // (the narrow wall in each bay)
+    for (let k = 0; k <= N; k++){ const y = F0 + k*FH; B(out(0), out(D), t0, t1, y - .28, y, white); if (k < N){ B(out(D - .04), out(D), t0, t1, y + .95, y + 1.0, rail); } }
+    for (let k = 0; k < N; k++){ const y = F0 + k*FH; const rm = B(out(D - .06), out(D - .03), t0, t1, y, y + .95, railM); rm.renderOrder = 2; }
+    for (let i = 0; i <= nb; i++){ const t = t0 + i*bw; B(out(0), out(D), t - .35, t + .35, F0 - .3, yTop, white); }
+    B(out(0), out(D + .1), t0 - .1, t1 + .1, yTop, H, white);   // (the plain band round the top)
+    B(out(0), out(.06), t0, t1, 0, F0 - .3, glassW); for (let t = t0 + bw/2; t < t1; t += bw/2) B(out(.06), out(.5), t - .25, t + .25, 0, F0 - .3, white); }
+  // the plain side walls with a stack of small windows
+  for (const t of [t0, t1]) for (let k = 0; k < N; k++){ const y = F0 + k*FH + .9; for (const s of [s0 + 6, s1 - 6]) B(s - .9, s + .9, t - .05, t + .05, y, y + 1.4, dark); }
+  // the Ocean Ave front: the glass canopy at the lobby doors, the hedge and the white sign wall, the garage ramp at the south end
+  { const tm = (t0 + t1)/2, G = 0; B(s0 - 6, s0, tm - 8, tm + 8, 4.0, 4.25, std(0xdfe8ea, .2, .3)); for (const d of [-7.6, 7.6]) B(s0 - 5.9, s0 - 5.6, tm + d - .15, tm + d + .15, G, 4.0, std(0xcfd3d4, .4, .5));
+    B(s0 - 10, s0 - 8.8, t0 + 2, tm - 9, 0, 1.3, std(0x3f6b3a, .9)); B(s0 - 10, s0 - 8.8, tm + 9, t1 - 9, 0, 1.3, std(0x3f6b3a, .9));
+    B(s0 - 11, s0 - 10.2, tm + 11, tm + 23, 0, 1.2, std(0xf4f3ee, .6)); const sg = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.0), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 102, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#151515'; x.font = 'italic 700 78px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1221 Ocean Avenue', w/2, h/2 + 4); }, false) }));
+    sg.position.set(...P3(s0 - 11.03, tm + 17, base + .65)); sg.lookAt(new THREE.Vector3(...P3(s0 - 30, tm + 17, base + .65))); grp.add(sg);
+    B(s0 - .02, s0 + .02, t1 - 8, t1 - 1.5, 0, 3.2, dark); }
+  grp.children.at(-1).userData.explorerLabel = '1221 Ocean Avenue'; }
 
 export function* buildSMB400(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;

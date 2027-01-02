@@ -16183,10 +16183,10 @@ const LIBRARY = [{ side: 1, s: 1030.8, t0: -508, ht: 12.5, c: 0xd9cfbd, roof: 0x
 /* Christine Emerson Reed Park (7th St to Lincoln, Wilshire to California), from Commons photos (Sept 2022 008, 011, 013; the Playhouse) and
    the city's and the Daily Press's lists (six lighted tennis courts, two basketball courts): the courts on OpenStreetMap's pitches, green
    with white lines inside tall chain-link fences; blue-gray basketball courts with hoops; big shady trees round the edges; the brown wooden
-   park sign in agaves and river rocks at 7th and Wilshire; the Miles Memorial Playhouse (1929) white with a red tile roof.
-   (Guesses: the court colors, the fences' gates, where each tree is and its kind, the Playhouse's roof shape; the playground, its arcade
+   park sign in agaves and river rocks at 7th and Wilshire; the Miles Memorial Playhouse (1929): stage wing, two-floor block, iron-gated arcade and tile-roofed hall from the 2022 Commons photo.
+   (Guesses: the court colors, the fences' gates, where each tree is and its kind, the Playhouse's south and east sides; the playground, its arcade
    and the chess tables aren't built.) */
-const REED = [{ side: 1, s: 1208.6, t0: -956, ht: 8.5, c: 0xf3efe6, roof: 0xe9e4da, name: 'Miles Playhouse' }];
+const REED = [{ side: 1, s: 1208.6, t0: -956, skip: true, name: 'Miles Playhouse' }];   // (drawn by hand in buildReedPark)
 // buildReedPark moved to lazy ES module: ./places/sm_stage2.js
 /* St. Monica Catholic Church (725 California Ave at 7th St, 1925, Romanesque), on OpenStreetMap's footprint, from Commons photos (Sept 2022
    015-017): pale limestone blocks; the gabled front on California with a rose window, a band of little arches on columns across it and the

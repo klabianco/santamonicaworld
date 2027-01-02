@@ -2403,11 +2403,47 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
       for (let k = 0; k < 9; k++){ const L = .7 + R()*.5, c = new THREE.Mesh(new THREE.ConeGeometry(.09, L, 4), agaveM), ang = k/9*TAU; c.position.set(...P3(s, t, h0 + L*.4)); c.rotation.set(Math.cos(ang)*.7, 0, Math.sin(ang)*.7); grp.add(c); } }
     for (let i = 0; i < 16; i++){ const s = ss + (R() - .5)*3.4 + .8, t = ts + (R() - .5)*3.4 + .8, r = .15 + R()*.2, m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), rockM[i % 3]); m.position.set(...P3(s, t, landH(s, t) + r*.4)); m.scale.y = .6; grp.add(m); } }
   yield;
-  // the Miles Memorial Playhouse's red tile hip roof
+  // the Miles Memorial Playhouse (John Byers, 1929), from the Commons photo taken north of it: white Spanish Revival stucco in stepped
+  // masses. The tall stage wing on the 7th St end with a flat parapet; a two-floor block with a tile lean-to and a buttress at its corner;
+  // the arcade of square piers with black iron gates under its own tile lean-to; the hall behind with a red tile gable; small deep-set windows
   { const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1208.6) < 1.2 && Math.abs(b.box[1] + 956) < 1.2);
-    if (b){ const [s0, t0, s1, t1] = b.box, o = .6, y = b.top - b.h + REED[0].ht, tm = (t0 + t1)/2, half = (t1 - t0)/2, E = [[s0 - o, t0 - o], [s1 + o, t0 - o], [s1 + o, t1 + o], [s0 - o, t1 + o]].map(([s, t]) => P3(s, t, y)), Rr = [P3(s0 + half, tm, y + 3.4), P3(s1 - half, tm, y + 3.4)], v = [];
-      const tri = (a, b2, c) => v.push(...a, ...b2, ...c); tri(E[0], E[1], Rr[1]); tri(E[0], Rr[1], Rr[0]); tri(E[2], E[3], Rr[0]); tri(E[2], Rr[0], Rr[1]); tri(E[3], E[0], Rr[0]); tri(E[1], E[2], Rr[1]);
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb5532f, roughness: .85, side: THREE.DoubleSide }))); } }
+    if (b){ const Y = b.top - b.h, wm = std(0xfaf7f0, .95), frame = std(0x6b5640, .8), glass = std(0x2f3438, .3, .2), iron = std(0x1c1c1c, .6, .5), door = std(0x5a3f2a, .8);
+      const tileM = new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#b04f2e'; x.fillRect(0, 0, w, h);
+        for (let k = 0; k < 16; k++){ const g = x.createLinearGradient(k*16, 0, k*16 + 16, 0); g.addColorStop(0, '#8e3b22'); g.addColorStop(.5, k % 3 ? '#c4613a' : '#b85a36'); g.addColorStop(1, '#8e3b22'); x.fillStyle = g; x.fillRect(k*16, 0, 16, h); }
+        x.fillStyle = 'rgba(60,25,15,.45)'; for (let r = 0; r < 8; r++) x.fillRect(0, r*32, w, 3); }) });
+      const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
+      const quads = (list, m) => { const v = [], uv = []; for (const [a, c, d, e] of list){ const L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, H = Math.hypot(e[0] - a[0], e[1] - a[1], e[2] - a[2]);
+          const p = [a, c, d, e].map(q => P3(q[0], q[1], Y + q[2])); v.push(...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]); uv.push(0, 0, L/2, 0, L/2, H/2, 0, 0, L/2, H/2, 0, H/2); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+      // windows: a brown frame with dark glass, a pale sill; dir -1 = the face at t (north/south), dir 0 = the face at s (east)
+      const winT = (s, t, y0, w, h, out) => { B(s - w/2 - .08, s + w/2 + .08, t, t + out*.06, y0 - .08, y0 + h + .08, frame); B(s - w/2, s + w/2, t, t + out*.09, y0, y0 + h, glass); B(s - w/2, s + w/2, t, t + out*.05, y0 + h*.48, y0 + h*.52, frame); B(s - w/2 - .12, s + w/2 + .12, t, t + out*.14, y0 - .16, y0 - .08, wm); };
+      const winS = (s, t, y0, w, h) => { B(s, s + .06, t - w/2 - .08, t + w/2 + .08, y0 - .08, y0 + h + .08, frame); B(s, s + .09, t - w/2, t + w/2, y0, y0 + h, glass); B(s, s + .14, t - w/2 - .12, t + w/2 + .12, y0 - .16, y0 - .08, wm); };
+      const vent = (s, t, y0, nx, ny, out) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) B(s + i*.34, s + i*.34 + .2, t, t + out*.05, y0 + j*.34, y0 + j*.34 + .2, glass); };
+      // the stage wing (7th St end): the tallest, a flat top with a parapet and tile coping
+      B(1209.5, 1216, -956, -934.8, 0, 10.2, wm); B(1208.6, 1209.5, -951.4, -939.4, 0, 9.4, wm); B(1209.3, 1216.2, -956.2, -934.6, 10.2, 10.42, tileM);
+      vent(1211.6, -956, 7.6, 2, 3, -1); winT(1212.8, -956, 1.4, .8, 1.3, -1); winT(1212.8, -934.8, 1.4, .8, 1.3, 1); winT(1212.8, -934.8, 5.6, .8, 1.1, 1); for (const t of [-948, -943]) { B(1208.54, 1208.6, t - .45, t + .45, 1.2, 2.5, frame); B(1208.5, 1208.56, t - .37, t + .37, 1.28, 2.42, glass); }
+      // the hall: walls to 8 m, a red tile gable along its length, the gable end on the Lincoln side
+      B(1216, 1235.4, -951.5, -936, 0, 8, wm); const RG = 10.6, tm = -943.75;
+      quads([[[1215.8, -952.1, 7.85], [1236, -952.1, 7.85], [1236, tm, RG], [1215.8, tm, RG]], [[1236, -935.4, 7.85], [1215.8, -935.4, 7.85], [1215.8, tm, RG], [1236, tm, RG]]], tileM);
+      { const v = [...P3(1235.4, -951.5, Y + 8), ...P3(1235.4, -936, Y + 8), ...P3(1235.4, tm, Y + RG - .1)]; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfaf7f0, roughness: .95, side: THREE.DoubleSide }))); }
+      for (const t of [-948.5, -939]) { winS(1235.4, t, 1.3, .9, 1.4); winS(1235.4, t, 5.2, .8, 1.1); } vent(1235.44, -944.2, 8.3, 1, 1, 0);
+      for (const s of [1219, 1224, 1229, 1233]) winT(s, -936, 1.4, .9, 1.4, 1); for (const s of [1221.5, 1226.5, 1231]) winT(s, -936, 5.4, .8, 1.1, 1);
+      // over the arcade: the hall's north wall with small high windows and a little vent
+      for (const s of [1226.2, 1229.6, 1233.2]) winT(s, -951.5, 5.3, .75, 1.05, -1); vent(1223.4, -951.5, 5.5, 2, 2, -1);
+      // the two-floor block by the stage wing: a tile lean-to sloping north, windows on both floors, the sloped buttress at its east corner
+      B(1216, 1222, -954.9, -951.5, 0, 6.8, wm); quads([[[1215.9, -955.5, 6.6], [1222.3, -955.5, 6.6], [1222.3, -951.5, 7.95], [1215.9, -951.5, 7.95]]], tileM);
+      for (const s of [1217.3, 1218.9, 1220.7]) winT(s, -954.9, 4.3, .75, 1.15, -1); for (const s of [1217.6, 1220.4]) winT(s, -954.9, 1.3, .8, 1.3, -1);
+      { B(1221.6, 1222.6, -955.9, -954.9, 0, 5.2, wm); B(1221.6, 1222.6, -955.5, -954.9, 5.2, 6.2, wm); }
+      // the arcade: five square piers under a tile lean-to, black iron gates between them, doors in the back wall
+      quads([[[1221.9, -955.5, 3.35], [1235.7, -955.5, 3.35], [1235.7, -951.5, 4.5], [1221.9, -951.5, 4.5]]], tileM); B(1222, 1235.4, -954.95, -954.35, 2.85, 3.35, wm);
+      const P = [1222.6, 1225.8, 1229, 1232.2, 1235.05]; for (const s of P) B(s - .35, s + .35, -954.95, -954.25, 0, 2.9, wm);
+      for (let i = 0; i < P.length - 1; i++){ const a = P[i] + .35, c = P[i + 1] - .35; B(a, c, -954.62, -954.58, 2.55, 2.62, iron); B(a, c, -954.62, -954.58, .1, .16, iron); for (let s = a + .1; s < c; s += .13) B(s - .012, s + .012, -954.62, -954.58, .1, 2.62, iron);
+        B((a + c)/2 - .7, (a + c)/2 + .7, -951.56, -951.5, 0, 2.3, door); }
+      B(1222, 1235.4, -954.9, -951.5, 0, .05, std(0x9c4a32, .9));   // (the red tile floor under the arcade)
+      // a box hedge along the front, a fan palm and a few bird-of-paradise clumps against the wall
+      const hedge = std(0x3f6a33, .95); B(1209, 1222.2, -958.6, -957.5, 0, 1.1, hedge); B(1208.2, 1209.2, -958.6, -950, 0, 1.1, hedge);
+      streetPalm(grp, P3)(1218.6, -956.6, 9);
+      const bop = std(0x5f8a5a, .8); for (const [s, t] of [[1214.2, -956.9], [1216.2, -956.8], [1219.9, -956.7], [1211, -956.9]]) for (let k = 0; k < 6; k++){ const c = new THREE.Mesh(new THREE.ConeGeometry(.12, 1.1, 4), bop), a = k/6*TAU; c.position.set(...P3(s, t, Y + .5)); c.rotation.set(Math.cos(a)*.5, 0, Math.sin(a)*.5); grp.add(c); } } }
   yield;
   // big shady trees round the edges of the park (clear of the courts, the buildings and the paths)
   { const tree = new THREE.Group(), bark = std(0x5a4636, .9), leaf = [std(0x3f6b35, .9), std(0x4c7a3e, .9)];

@@ -10090,3 +10090,29 @@ export function buildOceanHouse(g, P3){ const b = CITY.bldgs.find(b => b.box && 
   B(293.2, 294.2, 865, 883, 0, 1.1, green).userData.explorerLabel = 'Brookdale Ocean House';
   for (const t of [849, 861]) streetPalm(grp, P3)(291.6, t, 14);
   g.add(grp); mergeStatic(grp); }
+
+/* 2101 Ocean Ave (1959 condos, next to Ocean House), from the same street photos: cream stucco, three floors with a gable roof whose
+   end faces Ocean Ave, a blue-gray glass garage door at street level, and over it two stacked balconies with glass rails beside a
+   window. (Guesses: the north half repeats the south half, the roof's line over the back, the side windows.) */
+export function buildOcean2101(g, P3){ const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 295.8) < 1.2 && Math.abs(b.box[1] - 835.4) < 1.2); if (!b) return;
+  const grp = new THREE.Group(), Y = b.base, P = b.p, n = P.length, EV = 9.6, RG = b.h, cream = std(0xefe9dc, .8), dark = std(0x2f3a42, .35, .3), roofM = std(0x8c8a84, .9), door = std(0x8fa5b3, .3, .3), rail = std(0xcfd8da, .3, .4);
+  const railM = new THREE.MeshStandardMaterial({ color: 0xbfd8e0, roughness: .05, metalness: .2, transparent: true, opacity: .45, depthWrite: false });
+  const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
+  const tri = (pts, m) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([s, t, y]) => P3(s, t, Y + y)), 3)); ge.computeVertexNormals(); grp.add(new THREE.Mesh(ge, m)); };
+  // the gable roof: ridge along s, the ends over Ocean Ave and the back
+  { const tN = s => 835.4 + (s - 295.8)*.0914 - .5, tS = s => 851 + (s - 296.4)*.08 + .5, sF = 295.3, sB = 335.9, r = s => (tN(s) + tS(s))/2;
+    const a = [sF, tN(sF), EV - .3], bb = [sB, tN(sB), EV - .3], c = [sB, r(sB), RG], d = [sF, r(sF), RG], e = [sF, tS(sF), EV - .3], f = [sB, tS(sB), EV - .3];
+    const roof2 = roofM.clone(); roof2.side = THREE.DoubleSide; tri([a, bb, c, a, c, d, e, d, c, e, c, f], roof2);
+    const wall2 = cream.clone(); wall2.side = THREE.DoubleSide; const q = [sF + .5, 0, 0]; tri([[q[0], tN(sF) + .5, EV], [q[0], r(sF), RG - .35], [q[0], tS(sF) - .5, EV], [sB - .5, tN(sB) + .5, EV], [sB - .5, r(sB), RG - .35], [sB - .5, tS(sB) - .5, EV]], wall2); }
+  // the Ocean Ave front, two halves alike: garage door, window, two balconies with glass rails
+  const F = 295.9;
+  for (const o of [835.6, 843.2]){ B(F - .06, F + .05, o + 2.2, o + 5.2, 0, 2.5, door); B(F - .12, F, o + 2.05, o + 5.35, 2.5, 2.75, cream);
+    for (const y of [3.3, 6.3]){ B(F - .04, F + .05, o + .6, o + 1.9, y + .7, y + 2.2, dark); B(F - .04, F + .05, o + 3.2, o + 5.2, y, y + 2.3, dark);
+      B(F - 1.3, F, o + 2.8, o + 5.9, y - .25, y, cream); const rm = B(F - 1.28, F - 1.22, o + 2.85, o + 5.85, y, y + 1.0, railM); rm.renderOrder = 2; B(F - 1.3, F - 1.2, o + 2.8, o + 5.9, y + 1.0, y + 1.06, rail);
+      for (const t of [o + 2.85, o + 5.85]) B(F - 1.3, F, t - .04, t + .04, y, y + 1.0, railM); } }
+  // the other sides: two rows of windows
+  for (let i = 0; i < n; i++){ const [s0, t0] = P[i], [s1, t1] = P[(i + 1) % n], alongS = Math.abs(s1 - s0) > Math.abs(t1 - t0), L = alongS ? Math.abs(s1 - s0) : Math.abs(t1 - t0); if (L < 5 || !alongS) continue;
+    const a = Math.min(s0, s1), f = (t0 + t1)/2 + (alongS ? 0 : 0), mid = a + L/2, o = inPoly(P, mid, f + .3) ? -1 : 1, m = Math.floor((L - 2)/4), u0 = mid - (m - 1)*2, k = (t1 - t0)/(s1 - s0);
+    for (let j = 0; j < m; j++){ const u = u0 + j*4, tt = t0 + (u - s0)*k; for (const y of [4, 7]) B(u - .7, u + .7, tt + o*.03, tt + o*.1, y, y + 1.4, dark); } }
+  B(293.4, 294.4, 848, 851.5, 0, 1.0, std(0x3f6b3a, .9)).userData.explorerLabel = '2101 Ocean Ave';
+  g.add(grp); mergeStatic(grp); }

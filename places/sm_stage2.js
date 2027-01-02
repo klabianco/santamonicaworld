@@ -10059,9 +10059,9 @@ export function buildWestminster(g, P3){ const b = CITY.bldgs.find(b => b.box &&
   g.add(grp); mergeStatic(grp); }
 
 /* 2107 Ocean Ave, Brookdale Ocean House (1962, 121 senior apartments, 10 floors), from its street photos: white, the Ocean Ave front an
-   egg-crate of recessed balconies (7 bays) with thin dark rails, a plain strip at the south end, big ground-floor windows, and a flat
-   white car canopy on thin posts at the north end toward the low building next door. (Guesses: bay and floor counts from the photos,
-   the canopy's size, the plain window rows on the other sides.) */
+   egg-crate of recessed balconies (6 bays) with thin dark rails, a plain strip at the south end, big ground-floor windows; north of
+   the tower a tall breezeway on square columns to the low building next door, a dark wood fence and gate under it. OSM's outline
+   runs the tower over the breezeway, so the list entry trims it. (Guesses: bay count, the back half, the plain window rows.) */
 export function buildOceanHouse(g, P3){ const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 296.6) < 1.2 && Math.abs(b.box[1] - 854.4) < 1.2); if (!b) return;
   const grp = new THREE.Group(), Y = b.base, H = b.top - b.base, P = b.p, n = P.length, white = std(0xf3f1ea, .75), dark = std(0x2f3a42, .35, .3), glassW = std(0x7f98a6, .15, .35), rail = std(0x3a3f44, .5, .4), green = std(0x3f6b3a, .9);
   const B = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01, Math.abs(s1 - s0)), y1 - y0, Math.max(.01, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, Y + (y0 + y1)/2)); grp.add(me); return me; };
@@ -10072,20 +10072,21 @@ export function buildOceanHouse(g, P3){ const b = CITY.bldgs.find(b => b.box && 
     const o = (alongS ? inPoly(P, mid, f + .3) : inPoly(P, f + .3, mid)) ? -1 : 1, m = Math.floor((L - 1.5)/3.3), u0 = mid - (m - 1)*3.3/2;
     for (let k = 0; k < N; k++){ const y = F0 + k*FH + .9; for (let j = 0; j < m; j++){ const u = u0 + j*3.3; alongS ? B(u - .75, u + .75, f + o*.02, f + o*.08, y, y + 1.5, dark) : B(f + o*.02, f + o*.08, u - .75, u + .75, y, y + 1.5, dark); } }
     alongS ? B(a, a + L, f - .2, f + .2, H - .5, H + .15, white) : B(f - .2, f + .2, a, a + L, H - .5, H + .15, white); }
-  // the Ocean Ave front (the wall leans 1 m over its length): 7 balcony bays, then the plain strip
-  const fs = t => 296.6 + (t - 854.4)/25.8, T0 = 855.2, bw = 3.2, nb = 7, T1 = T0 + nb*bw, D = 1.1;
+  // the Ocean Ave front (the wall leans a little): 6 balcony bays, then the plain strip
+  const fs = t => 297 + (t - 864)*.6/16.2, T0 = 864.8, bw = 2.55, nb = 6, T1 = T0 + nb*bw, D = 1.1;
   for (let i = 0; i < nb; i++){ const a = T0 + i*bw, c = a + bw, s = fs(a + bw/2);
     B(s - .03, s, a, c, F0, yTop, glassW); B(s - .06, s - .02, a + bw*.58, a + bw*.66, F0, yTop, white);
     for (let k = 0; k < N; k++){ const y = F0 + k*FH; B(s - D, s, a, c, y - .22, y, white); B(s - D + .02, s - D + .06, a, c, y + .95, y + 1.02, rail); for (let r = a + .25; r < c - .1; r += .5) B(s - D + .03, s - D + .05, r - .02, r + .02, y, y + .95, rail); }
     B(s - D - .1, s, a, c, yTop - .22, H, white); }
   for (let i = 0; i <= nb; i++){ const t = T0 + i*bw, s = fs(t); B(s - D - .05, s, t - .22, t + .22, F0 - .25, H, white); }
-  B(fs(855) - .3, fs(855), 854.4, T0 - .2, F0 - .25, H, white);
-  for (let k = 0; k < N; k++){ const y = F0 + k*FH + .9, s = fs(880); B(s - .08, s, 879.4, 881, y, y + 1.5, dark); }
-  // the ground floor: big windows in white frames, a white band above
-  for (let t = 856; t < 881; t += 3.1){ const s = fs(t + 1.5); B(s - .06, s, t, t + 2.7, .6, F0 - .7, glassW); B(s - .3, s, t + 2.7, t + 3.1, 0, F0 - .4, white); }
-  B(fs(868) - .35, fs(868), 854.4, 883, F0 - .45, F0 - .2, white);
-  // the car canopy at the north end, the hedge and palms along Ocean Ave
-  B(285.5, 297, 846.5, 857.5, 3.6, 3.95, white); for (const [s, t] of [[286.2, 847.2], [286.2, 856.8]]) B(s - .12, s + .12, t - .12, t + .12, 0, 3.6, std(0x9a9d9f, .5, .5));
-  B(293.2, 294.2, 860, 883, 0, 1.1, green).userData.explorerLabel = 'Brookdale Ocean House';
-  for (const t of [866, 878]) streetPalm(grp, P3)(291.6, t, 14);
+  B(fs(864) - .3, fs(864), 864, T0 - .2, F0 - .25, H, white);
+  for (let k = 0; k < N; k++){ const y = F0 + k*FH + .9, s = fs(880); B(s - .08, s, 881, 882.4, y, y + 1.5, dark); }
+  // the ground floor: big blue-tinted windows in white frames, a white band above
+  for (let t = 865; t < 880; t += 3.1){ const s = fs(t + 1.5); B(s - .06, s, t, t + 2.7, .6, F0 - .7, glassW); B(s - .3, s, t + 2.7, t + 3.1, 0, F0 - .4, white); }
+  B(fs(872) - .35, fs(872), 864, 883, F0 - .45, F0 - .2, white);
+  // the breezeway to the low building next door: a flat white roof on square columns, a dark wood fence with a gate under it
+  B(296.3, 304.8, 854.2, 864, 6.0, 6.9, white); for (const [s, t] of [[297.1, 855.3], [297.1, 859.6], [303.9, 855.3], [303.9, 859.6]]) B(s - .3, s + .3, t - .3, t + .3, 0, 6.0, white);
+  { const wood = std(0x4a3a2c, .85); B(298.6, 298.8, 854.6, 858.2, 0, 2.2, wood); B(298.6, 298.8, 860.4, 863.8, 0, 2.2, wood); B(297.6, 298.8, 858, 858.2, 0, 2.6, wood); B(297.6, 298.8, 860.4, 860.6, 0, 2.6, wood); B(297.6, 298.8, 858, 860.6, 2.5, 2.65, wood); }
+  B(293.2, 294.2, 865, 883, 0, 1.1, green).userData.explorerLabel = 'Brookdale Ocean House';
+  for (const t of [849, 861]) streetPalm(grp, P3)(291.6, t, 14);
   g.add(grp); mergeStatic(grp); }

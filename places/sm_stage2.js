@@ -2414,6 +2414,26 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
     // benches along the fence inside
     for (const t of [-992, -986, -980.5]){ const s = S0 + .9, y = gh(s, t); bx(s - .25, s + .25, t - .9, t + .9, y + .42, y + .47, wood); bx(s - .25, s - .2, t - .9, t + .9, y + .47, y + .85, wood); for (const d of [-.7, .7]) bx(s - .2, s + .2, t + d - .04, t + d + .04, y, y + .42, blk); addSeatST(s, t, y + .47, 1, 0, 1.6, 0, 1); } }
   yield;
+  // from the aerial and the 2022 photos: the sand strip with the fitness stations north-west of the Playhouse (a sit-up bench on a green post,
+  // a pull-up bar, parallel bars), picnic tables with a round concrete bin on the north lawn, and the little round plaza near California Ave
+  { const q4 = (pts, m, lift) => { const v = []; for (const [s, t] of pts) v.push(...P3(s, t, landH(s, t) + lift)); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+    const sand = ground(new THREE.MeshStandardMaterial({ color: 0xcdb892, roughness: 1 }), -2), conc = ground(new THREE.MeshStandardMaterial({ color: 0xd8d4ca, roughness: .95 }), -2);
+    const A = [1205.2, -977.2], Bp = [1213.2, -962.8], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), us = (Bp[0] - A[0])/L, ut = (Bp[1] - A[1])/L, ps = -ut*1.9, pt = us*1.9;
+    q4([[A[0] - ps, A[1] - pt], [Bp[0] - ps, Bp[1] - pt], [Bp[0] + ps, Bp[1] + pt], [A[0] + ps, A[1] + pt]], sand, .05);
+    const grn = std(0x1f6b4a, .5, .4), tanM = std(0xd8c9a0, .5, .4), pad = std(0x2f5fb0, .6);
+    const at = u => [A[0] + us*u, A[1] + ut*u], cy = (s, t, y0, h, r, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), m); c.position.set(...P3(s, t, landH(s, t) + y0 + h/2)); grp.add(c); return c; };
+    { const [s, t] = at(3.5); cy(s, t, 0, 2.6, .09, grn); bx(s + .15, s + 1.6, t - .22, t + .22, landH(s, t) + .42, landH(s, t) + .5, pad); for (const d of [.5, 1.4]) bx(s + d - .04, s + d + .04, t - .04, t + .04, landH(s, t), landH(s, t) + .42, tanM); bx(s + .1, s + .2, t - .3, t + .3, landH(s, t) + .62, landH(s, t) + .7, tanM); addSolid(s, t, .3); }
+    { const [s, t] = at(8.5), y = landH(s, t); for (const d of [-.9, .9]) { cy(s, t + d, 0, 2.5, .07, grn); addSolid(s, t + d, .2); } const a = new THREE.Vector3(...P3(s, t - .9, y + 2.4)), c = new THREE.Vector3(...P3(s, t + .9, y + 2.4)), bar = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, a.distanceTo(c), 6), grn); bar.position.copy(a).add(c).multiplyScalar(.5); bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize()); grp.add(bar); }
+    { const [s, t] = at(13), y = landH(s, t); for (const d of [-.3, .3]) { for (const e of [-.8, .8]) cy(s + d, t + e, 0, 1.2, .05, grn); bx(s + d - .03, s + d + .03, t - .85, t + .85, y + 1.15, y + 1.21, tanM); } addSolid(s, t, .5); }
+    // picnic tables: wood tops on dark steel, benches both sides, a round concrete bin
+    const wood = std(0x8a6d4e, .85), stl = std(0x2a2a2a, .6, .4);
+    for (const [s, t] of [[1204.2, -999.5], [1207.4, -1003.6], [1210.6, -1007.7]]){ const y = landH(s, t); bx(s - .45, s + .45, t - 1, t + 1, y + .72, y + .78, wood); for (const d of [-.75, .75]) bx(s + d - .16, s + d + .16, t - 1, t + 1, y + .42, y + .47, wood); for (const e of [-.7, .7]) bx(s - .9, s + .9, t + e - .04, t + e + .04, y, y + .72, stl); addSolid(s, t, .8);
+      for (const d of [-.75, .75]) addSeatST(s + d, t, y + .47, -Math.sign(d), 0, 1.6, 0, 1); }
+    cy(1212.2, -1004.4, 0, .9, .42, std(0xc9c4b8, .9)); cy(1212.2, -1004.4, .88, .03, .34, stl); addSolid(1212.2, -1004.4, .45);
+    // the round plaza
+    { const C = [1222.5, -1016.4], v = [], idx = []; v.push(...P3(C[0], C[1], landH(...C) + .05)); for (let k = 0; k <= 24; k++){ const a = k/24*TAU, s = C[0] + Math.cos(a)*5, t = C[1] + Math.sin(a)*5; v.push(...P3(s, t, landH(s, t) + .05)); if (k) idx.push(0, k, k + 1); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, conc)); } }
+  yield;
   // the park sign at 7th and Wilshire: brown wood on two posts, agaves and river rocks round it (just outside the corner of court 5's fence, where the laser scan leaves room)
   { const wood = std(0x5e4128, .8), ss = 1157, ts = -850.2, gh = landH(ss, ts), sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .8), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8, map: labelTex('CHRISTINE EMERSON REED PARK', '#6b4a2b', '#f1e6cf', 1024, 300, 92) }));
     sg.position.set(...P3(ss, ts, gh + .95)); sg.lookAt(new THREE.Vector3(...P3(1146.5, -839.7, gh + .95))); grp.add(sg);
@@ -2491,7 +2511,7 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
   { const tree = new THREE.Group(), bark = std(0x5a4636, .9), leaf = [std(0x3f6b35, .9), std(0x4c7a3e, .9)];
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.28, .42, 5, 8), bark); tr.position.y = 2.5; tree.add(tr);
     for (const [x, y, z, r] of [[0, 6.6, 0, 3], [2, 5.8, .8, 2.3], [-1.8, 6, -.9, 2.4], [.6, 7.6, -1.6, 2.1], [-.8, 5.4, 2, 2.2]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf[(x > 0) | 0]); c.position.set(x, y, z); tree.add(c); }
-    const keep = [[1156, -999, 1177, -962], [1158, -920, 1246.5, -873], [1160.5, -875, 1243.2, -851.2], [1176, -1024, 1199, -962], [1159, -959, 1191, -915], [1205, -959, 1238.5, -932], [1152, -886, 1168, -873], [1152, -855, 1160, -846]];
+    const keep = [[1156, -999, 1177, -962], [1203, -979, 1215, -961], [1201, -1010, 1214, -997], [1217, -1022, 1228, -1011], [1158, -920, 1246.5, -873], [1160.5, -875, 1243.2, -851.2], [1176, -1024, 1199, -962], [1159, -959, 1191, -915], [1205, -959, 1238.5, -932], [1152, -886, 1168, -873], [1152, -855, 1160, -846]];
     const spots = [], ok = (s, t) => !keep.some(([a, b, c, d]) => s > a - 2.5 && s < c + 2.5 && t > b - 2.5 && t < d + 2.5) && !roadAt(s, t) && !spots.some(([x, y]) => Math.hypot(x - s, y - t) < 7);
   yield;
     const ring = [[1154.8, -848, 1154.8, -1027], [1157, -1027, 1246.5, -1027], [1249.7, -1027, 1249.7, -848], [1246.5, -848, 1157, -848]];   // (west, north, east and south of the courts, as in the laser scan)

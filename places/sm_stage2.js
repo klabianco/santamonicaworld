@@ -563,6 +563,18 @@ export function* buildPierTown(g, P3){ const grp = new THREE.Group(), mat = mate
     m.rotation.x = -Math.PI/2; m.rotation.z = .35; m.position.set(...P3(s, -off, dh(s) + .05));
     m.userData.explorerLabel='Santa Monica Pier compass rose'; m.userData.noBatch=true; grp.add(m); }
   yield;
+  /* the Los Angeles County landmark plaque (May 1975) by the north rail beside the compass rose, from a Commons photo taken there (Sept 2022,
+     105): a worn concrete post, oval and cut on a slant, with a big oval bronze plaque, a rusty ship's chain round its foot. (Guess: which
+     side of the rose, the size.) */
+  { const s = S(576), t = -4.35, y = dh(s), gp = new THREE.Group(), conc = std(0x9c9a94, .95);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.46, .5, 1.15, 28), conc); post.position.y = .575; gp.add(post);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .12, 28), std(0xa8a69f, .95)); cap.position.set(0, 1.17, -.03); cap.rotation.x = -.22; gp.add(cap);
+    const pl = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshStandardMaterial({ roughness: .5, metalness: .6, map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#6f6a5c'; x.fillRect(0, 0, w, h); x.fillStyle = '#8c8674'; x.beginPath(); x.ellipse(128, 128, 118, 118, 0, 0, TAU); x.fill();
+      x.fillStyle = '#2e2b24'; x.textAlign = 'center'; x.font = 'bold 15px Georgia, serif'; ['SANTA MONICA', 'MUNICIPAL PIER', '', 'DEDICATED AN OFFICIAL', 'LOS ANGELES COUNTY', 'HISTORICAL LANDMARK', 'MAY 1975', '', 'LOS ANGELES COUNTY', 'BOARD OF SUPERVISORS'].forEach((l, i) => x.fillText(l, 128, 52 + i*18)); }, false) }));
+    pl.scale.set(.62, .8, 1); pl.position.set(...P3(s, t + .36, y + .68)); pl.lookAt(new THREE.Vector3(...P3(s, t + 5, y + .68))); pl.userData.noBatch = true; grp.add(pl);
+    const ch = new THREE.Mesh(new THREE.TorusGeometry(.56, .045, 6, 28), std(0x6e3f24, .8, .4)); ch.rotation.x = Math.PI/2; ch.position.y = .16; gp.add(ch);
+    gp.scale.z = .72; gp.position.set(...P3(s, t, y)); gp.lookAt(new THREE.Vector3(...P3(s, t + 5, y))); post.userData.explorerLabel = 'Pier landmark plaque (1975)'; grp.add(gp); }
+  yield;
   { const M = MARI, A0 = M.A0, A1 = M.A1, o0 = M.o0, o1 = M.o1, beige = 0xdccba6, green = 0x2e5d3a, U2 = M.up, glassM = new THREE.MeshStandardMaterial({ color: 0x9fc7d8, roughness: .08, metalness: .3, transparent: true, opacity: .35, depthWrite: false });   // Mariasol: you can go in. Downstairs the taco counter, the stairs up to the dining room with big green-framed windows, and the patio with yellow rails over the sea
     solid = false; const clapM = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(32, 64, (x, w, h) => { x.fillStyle = '#d9c8a0'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8){ x.fillStyle = '#b9a67c'; x.fillRect(0, y + 6, w, 2); x.fillStyle = '#e6d7b2'; x.fillRect(0, y, w, 1); } }) }); clapM.map.repeat.set(4, 2);
     for (const [lv, list] of [[0, M.walls0], [1, M.walls1]]) for (const [a0, a1, b0, b1, ht, kind] of list){ const y0 = lv ? U2 : 0, y1 = y0 + (ht || (lv ? 3.4 : U2));

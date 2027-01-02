@@ -2382,8 +2382,8 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
   // the six tennis courts with their fences, nets, lights, benches and bleachers: places/reed-tennis.js (kept out of mergeStatic: they follow the hour)
   { const tg = new THREE.Group(); yield* buildReedTennis({ THREE, canvasTex, landH, addSolid, addSeatST, SKYCLOCK, P3, grp: tg }); g.add(tg); }
   yield;
-  // the basketball courts: blue-gray with white lines, a hoop at each end
-  const ball = ground(new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(270, 500, (x, w, h) => { x.fillStyle = '#5d7186'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f4f4f0'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
+  // the basketball courts: light blue with green keys (aerial photo) and white lines, a hoop at each end
+  const ball = ground(new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(270, 500, (x, w, h) => { x.fillStyle = '#6fa6d3'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a9e73'; x.fillRect(w/2 - w*.16, 0, w*.32, h*.2); x.fillRect(w/2 - w*.16, h - h*.2, w*.32, h*.2); x.strokeStyle = '#f4f4f0'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
     x.beginPath(); x.moveTo(0, h/2); x.lineTo(w, h/2); x.stroke(); x.beginPath(); x.arc(w/2, h/2, w*.12, 0, TAU); x.stroke();
     for (const e of [0, 1]){ const y = e ? h : 0, d = e ? -1 : 1; x.strokeRect(w/2 - w*.16, e ? h - h*.2 : 0, w*.32, h*.2); x.beginPath(); x.arc(w/2, y + d*h*.2, w*.12, e ? Math.PI : 0, e ? TAU : Math.PI); x.stroke(); x.beginPath(); x.arc(w/2, y + d*h*.055, w*.44, e ? Math.PI : 0, e ? TAU : Math.PI); x.stroke(); } }, false) }), -3);
   yield;
@@ -2391,6 +2391,31 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
   for (const [s0, t0, s1, t1] of [[1179.6, -991.8, 1195, -965.8], [1179.6, -1020.6, 1195, -994.6]]){ flat(s0, t0, s1, t1, ball, .07, true); const sm = (s0 + s1)/2;
     for (const [tp, tb, dir] of [[t0 - .9, t0 + .35, 1], [t1 + .9, t1 - .35, -1]]){ const gh = landH(sm, tp); bx(sm - .08, sm + .08, tp - .08, tp + .08, gh, gh + 3.3, post); bx(sm - .06, sm + .06, Math.min(tp, tb), Math.max(tp, tb), gh + 3.1, gh + 3.22, post);
       bx(sm - .9, sm + .9, tb - .03, tb + .03, gh + 2.85, gh + 3.9, white); const r = new THREE.Mesh(new THREE.TorusGeometry(.23, .02, 6, 16), rim); r.position.set(...P3(sm, tb + dir*.3, gh + 3.05)); r.rotation.x = Math.PI/2; grp.add(r); addSolid(sm, tp, .3); }  yield; }
+  yield;
+  // the fenced playground on 7th St between Joslyn Hall and the basketball courts (aerial photo): a low black fence, two blue shade sails,
+  // the round planter with its stone rim, the little gray restroom block and benches; the slide, swings and monkey bars are buildBeachBits' kit
+  { const blk = std(0x1e1e1e, .6, .4), sail = std(0x2f7fc0, .7), stone = std(0xbdb6a8, .9), shrub = std(0x4d7a3f, .9), gray = std(0xa9aaa6, .8), wood = std(0x7a5a3a, .8);
+    const S0 = 1156.4, S1 = 1176, T0 = -998, T1 = -963.5, gh = (s, t) => landH(s, t);
+    const rail = (s0, t0, s1, t1) => { const L = Math.hypot(s1 - s0, t1 - t0); for (let u = 0; u <= L; u += 2){ const s = s0 + (s1 - s0)*u/L, t = t0 + (t1 - t0)*u/L; bx(s - .03, s + .03, t - .03, t + .03, gh(s, t), gh(s, t) + 1.1, blk); }
+      const sm = (s0 + s1)/2, tm = (t0 + t1)/2, y = gh(sm, tm); for (const h of [.12, 1.05]) bx(Math.min(s0, s1) - .02, Math.max(s0, s1) + .02, Math.min(t0, t1) - .02, Math.max(t0, t1) + .02, y + h, y + h + .04, blk);
+      for (let u = .12; u < L; u += .14){ const s = s0 + (s1 - s0)*u/L, t = t0 + (t1 - t0)*u/L; bx(s - .01, s + .01, t - .01, t + .01, gh(s, t) + .12, gh(s, t) + 1.05, blk); } };
+    flat(S0, T0, S1, T1, ground(new THREE.MeshStandardMaterial({ color: 0xcdc1a6, roughness: 1 }), -2), .04);   // (the pale play surface in the aerial)
+    rail(S0, T0, S0, T1); rail(S0, T0, S1, T0); rail(S0, T1, S1, T1); rail(S1, T0, S1, -982); rail(S1, -979, S1, T1);   // (the gate is the gap on the park side)
+  yield;
+    // the round planter: a low stone ring, shrubs inside, a stone pillar in the middle
+    { const C = [1169.4, -976.5], y = gh(...C), ring = new THREE.Mesh(new THREE.TorusGeometry(3.5, .32, 6, 28), stone); ring.position.set(...P3(C[0], C[1], y + .25)); ring.rotation.x = Math.PI/2; ring.scale.z = 1.6; grp.add(ring);
+      for (let k = 0; k < 14; k++){ const a = k/14*TAU, c = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 0), shrub); c.position.set(...P3(C[0] + Math.cos(a)*2.6, C[1] + Math.sin(a)*2.6, y + .45)); grp.add(c); }
+      const pl = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, 1.1, 8), stone); pl.position.set(...P3(C[0], C[1], y + .55)); grp.add(pl); addSolid(C[0], C[1], 3.6); }
+    // two blue shade sails on tall steel posts, over the play kit and the benches
+    for (const [sc, tc, w] of [[1161, -969, 3.6], [1159, -979, 2.6]]){ const y = gh(sc, tc), v = [], c4 = [[-w, -w, 4.4], [w, -w, 3.6], [w, w, 4.4], [-w, w, 3.6]];
+      for (const [ds, dt, h] of c4){ bx(sc + ds*1.08 - .07, sc + ds*1.08 + .07, tc + dt*1.08 - .07, tc + dt*1.08 + .07, y, y + h + .3, gray); addSolid(sc + ds*1.08, tc + dt*1.08, .2); }
+      const p = c4.map(([ds, dt, h]) => P3(sc + ds, tc + dt, y + h)); v.push(...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, sail); m.material = sail.clone(); m.material.side = THREE.DoubleSide; grp.add(m); }
+    // the restroom block: gray walls, flat roof with a deep edge, two doors
+    { const a = 1167.4, c = 1173.2, d = -994.2, e = -989.2, y = gh((a + c)/2, (d + e)/2); bx(a, c, d, e, y, y + 3, std(0xc9c6bd, .9)); bx(a - .4, c + .4, d - .4, e + .4, y + 3, y + 3.3, gray);
+      for (const s of [a + 1.4, c - 1.4]) bx(s - .5, s + .5, e, e + .06, y, y + 2.1, std(0x4f6b7a, .6)); for (let s = a + .5; s < c; s += 1.1) addSolid(s, (d + e)/2, 1.6); }
+    // benches along the fence inside
+    for (const t of [-992, -986, -980.5]){ const s = S0 + .9, y = gh(s, t); bx(s - .25, s + .25, t - .9, t + .9, y + .42, y + .47, wood); bx(s - .25, s - .2, t - .9, t + .9, y + .47, y + .85, wood); for (const d of [-.7, .7]) bx(s - .2, s + .2, t + d - .04, t + d + .04, y, y + .42, blk); addSeatST(s, t, y + .47, 1, 0, 1.6, 0, 1); } }
   yield;
   // the park sign at 7th and Wilshire: brown wood on two posts, agaves and river rocks round it (just outside the corner of court 5's fence, where the laser scan leaves room)
   { const wood = std(0x5e4128, .8), ss = 1157, ts = -850.2, gh = landH(ss, ts), sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .8), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8, map: labelTex('CHRISTINE EMERSON REED PARK', '#6b4a2b', '#f1e6cf', 1024, 300, 92) }));
@@ -2469,7 +2494,7 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
   { const tree = new THREE.Group(), bark = std(0x5a4636, .9), leaf = [std(0x3f6b35, .9), std(0x4c7a3e, .9)];
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.28, .42, 5, 8), bark); tr.position.y = 2.5; tree.add(tr);
     for (const [x, y, z, r] of [[0, 6.6, 0, 3], [2, 5.8, .8, 2.3], [-1.8, 6, -.9, 2.4], [.6, 7.6, -1.6, 2.1], [-.8, 5.4, 2, 2.2]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf[(x > 0) | 0]); c.position.set(x, y, z); tree.add(c); }
-    const keep = [[1158, -920, 1246.5, -873], [1160.5, -875, 1243.2, -851.2], [1176, -1024, 1199, -962], [1159, -959, 1191, -915], [1205, -959, 1238.5, -932], [1152, -886, 1168, -873], [1152, -855, 1160, -846]];
+    const keep = [[1156, -999, 1177, -962], [1158, -920, 1246.5, -873], [1160.5, -875, 1243.2, -851.2], [1176, -1024, 1199, -962], [1159, -959, 1191, -915], [1205, -959, 1238.5, -932], [1152, -886, 1168, -873], [1152, -855, 1160, -846]];
     const spots = [], ok = (s, t) => !keep.some(([a, b, c, d]) => s > a - 2.5 && s < c + 2.5 && t > b - 2.5 && t < d + 2.5) && !roadAt(s, t) && !spots.some(([x, y]) => Math.hypot(x - s, y - t) < 7);
   yield;
     const ring = [[1154.8, -848, 1154.8, -1027], [1157, -1027, 1246.5, -1027], [1249.7, -1027, 1249.7, -848], [1246.5, -848, 1157, -848]];   // (west, north, east and south of the courts, as in the laser scan)

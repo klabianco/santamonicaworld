@@ -15551,7 +15551,7 @@ const VBALL = [[34.021513, -118.511380, 34.020813, -118.510219, 34.020942, -118.
    with shower heads over a concrete pad; the playground's climbing frame, slide and swings in the sand. */
 // The first map pin (204.1, -1633.4) is inside the solid beach building.
 // Approximate the shower on the adjacent sand so its full 3 m pad is clear.
-const BEACH_BITS = { showers: [[204.1, -1637.4], [180.6, -2167.2]], play: [[211.2, -1597.9], [165.7, -2168.8]] };
+const BEACH_BITS = { showers: [[204.1, -1637.4], [180.6, -2167.2]], play: [[211.2, -1597.9], [165.7, -2168.8], [1161, -969, 'Reed Park']] };   // (Reed Park's is in its fenced playground on 7th St; the rest of it is in buildReedPark)
 function buildBeachBits(g, P3){ const grp = new THREE.Group(), steel = std(0x9aa3a8, .35, .6), conc = std(0xcfcac0, .9), blue = std(0x2f6fb3, .5), yel = std(0xf2c230, .5), red = std(0xd33a2c, .5);
   const bx = (s, t, ds0, ds1, dt0, dt1, y0, y1, m) => { const y = landH(s, t), me = new THREE.Mesh(new THREE.BoxGeometry(ds1 - ds0, y1 - y0, dt1 - dt0), m); me.position.set(...P3(s + (ds0 + ds1)/2, t + (dt0 + dt1)/2, y + (y0 + y1)/2)); grp.add(me); };
   for (const [s,t] of BEACH_BITS.showers){
@@ -15563,11 +15563,11 @@ function buildBeachBits(g, P3){ const grp = new THREE.Group(), steel = std(0x9aa
     }
   }
   for (const [s, t] of BEACH_BITS.showers){ bx(s, t, -1.5, 1.5, -1.5, 1.5, 0, .12, conc); bx(s, t, -.08, .08, -.08, .08, 0, 2.6, steel); for (const d of [-.5, .5]){ bx(s, t, -.04, .04, d < 0 ? -.5 : 0, d < 0 ? 0 : .5, 2.5, 2.55, steel); bx(s, t, -.1, .1, d - .1, d + .1, 2.38, 2.48, steel); } }
-  for (const [s, t] of BEACH_BITS.play){ bx(s, t, -3, 3, -4, 4, 0, .02, std(0x8a6a48, .9));   /* wood-chip pad, deck, slide, animated swings & monkey bars */
+  for (const [s, t, nm] of BEACH_BITS.play){ bx(s, t, -3, 3, -4, 4, 0, .02, std(0x8a6a48, .9));   /* wood-chip pad, deck, slide, animated swings & monkey bars */
     for (const [a, b2] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) bx(s + a, t + b2, -.07, .07, -.07, .07, 0, 2.8, blue); bx(s, t, -1.6, 1.6, -1.6, 1.6, 1.4, 1.55, yel); bx(s, t, -1.6, 1.6, -1.6, 1.6, 2.7, 2.85, red);
     { const sl = new THREE.Mesh(new THREE.BoxGeometry(.7, .06, 3.2), yel), y = landH(s, t); sl.position.set(...P3(s, t + 2.9, y + .75)); sl.rotation.x = -.45; grp.add(sl);
       const sp = Array.from({ length: 12 }, (_, k) => { const f = k/11; return [s, t + 1.5 + f*2.8, y + lerp(1.5, .18, f)]; });
-      BPLAY_ACTS.push({ s, t: t + 1.4, r: 2.0, label: '🛝 Go down the beach slide', go: o => startSlide(o, { n: 'the beach slide', path: sp }) }); }
+      BPLAY_ACTS.push({ s, t: t + 1.4, r: 2.0, label: `🛝 Go down the ${nm || 'beach'} slide`, go: o => startSlide(o, { n: `the ${nm || 'beach'} slide`, path: sp }) }); }
     for (const d of [-1.6, 1.6]) bx(s + 2.4, t + d, -.05, .05, -.05, .05, 0, 2.3, blue); bx(s + 2.4, t, -.05, .05, -1.6, 1.6, 2.25, 2.35, blue);
     const y0 = landH(s + 2.4, t), dark = std(0x222222, .6);
     for (const d of [-.6, .6]){ const pv = new THREE.Group(), [wx, , wz] = P3(s + 2.4, t + d, y0 + 2.3); pv.position.set(wx, y0 + 2.3, wz);
@@ -15575,7 +15575,7 @@ function buildBeachBits(g, P3){ const grp = new THREE.Group(), steel = std(0x9aa
       const seat = new THREE.Mesh(new THREE.BoxGeometry(.25, .04, .5), dark); seat.position.set(0, -1.78, 0); pv.add(seat); g.add(pv);
       const [ax, ay] = landXY(s + 2.4, t + d), [bx2, by2] = landXY(s + 3.4, t + d);
       SWINGS.push({ s: s + 2.4, t: t + d, x: wx, z: wz, topY: y0 + 2.3, base: y0, L: 1.78, ang: Math.atan2(by2 - ay, bx2 - ax), pivot: pv }); }
-    addMonkeyBars(grp, P3, { s0: s - 2.6, t0: t - 1.8, ds: 0, dt: 1, n: 7, h: 2.35, col: 0x2f6fb3, rungCol: 0xf2c230, name: 'Beach playground monkey bars' }); }
+    addMonkeyBars(grp, P3, { s0: s - 2.6, t0: t - 1.8, ds: 0, dt: 1, n: 7, h: 2.35, col: 0x2f6fb3, rungCol: 0xf2c230, name: (nm || 'Beach') + ' playground monkey bars' }); }
   g.add(grp); mergeStatic(grp); }
 /* Downtown's painted lines, from OpenStreetMap's lanes (Ocean to 5th, Colorado to California): the double yellow stops at each corner (it ran
    right through), dashed white lines between lanes on the four-lane streets, white edge lines where there's room to park, bike lanes on

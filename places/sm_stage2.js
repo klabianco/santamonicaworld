@@ -2527,10 +2527,13 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
     const keep = [[1156, -999, 1177, -962], [1203, -979, 1215, -961], [1201, -1010, 1214, -997], [1217, -1022, 1228, -1011], [1158, -920, 1246.5, -873], [1160.5, -875, 1243.2, -851.2], [1176, -1024, 1199, -962], [1159, -959, 1191, -915], [1205, -959, 1238.5, -932], [1152, -886, 1168, -873], [1152, -855, 1160, -846]];
     const spots = [], ok = (s, t) => !keep.some(([a, b, c, d]) => s > a - 2.5 && s < c + 2.5 && t > b - 2.5 && t < d + 2.5) && !roadAt(s, t) && !spots.some(([x, y]) => Math.hypot(x - s, y - t) < 7);
   yield;
+    // the trees inside the park where the aerial (Esri, z19) shows their crowns, two of them purple jacarandas; then the ring round the edges
+    const jac = [], jTree = tree.clone(); jTree.children.slice(1).forEach(c => c.material = std(0x8f7fc0, .9));
+    for (const [s, t, j] of [[1240.5, -1022.9], [1238.1, -1011.5], [1247.8, -1003.8], [1227.7, -1004.4], [1232.2, -994.9], [1241.8, -994.1], [1236.8, -981.8], [1245.7, -969.7], [1227.2, -979.1], [1207, -986.7], [1205.1, -995.4], [1220, -969.9], [1216.7, -982.5], [1231.7, -971.3], [1205, -1005.9], [1208.3, -1014.7, 1], [1203, -1018.1, 1], [1202.9, -970.1], [1202.1, -960.5], [1187.3, -959.4], [1189.2, -950.7], [1199.7, -950.8]]) if (ok(s, t)){ const sp = [s, t, .85 + R()*.35, R()*TAU]; spots.push(sp); if (j) jac.push(sp); }
     const ring = [[1154.8, -848, 1154.8, -1027], [1157, -1027, 1246.5, -1027], [1249.7, -1027, 1249.7, -848], [1246.5, -848, 1157, -848]];   // (west, north, east and south of the courts, as in the laser scan)
     for (const [a, b, c, d] of ring){ const L = Math.hypot(c - a, d - b); for (let u = 3; u < L; u += 8){ const s = a + (c - a)*u/L + (R() - .5)*2.5, t = b + (d - b)*u/L + (R() - .5)*2.5; if (ok(s, t)) spots.push([s, t, .8 + R()*.45, R()*TAU]); } }
-    for (let i = 0; i < 40 && spots.length < 48; i++){ const s = 1160 + R()*84, t = -1024 + R()*100; if (ok(s, t)) spots.push([s, t, .8 + R()*.4, R()*TAU]); }
-    for (const [s, t] of spots) addSolid(s, t, .5); inst(tree, spots); }
+    const green = spots.filter(p => !jac.includes(p));
+    for (const [s, t] of spots) addSolid(s, t, .5); inst(tree, green); if (jac.length) inst(jTree, jac); }
   yield;
   g.add(grp); mergeStatic(grp); }
 

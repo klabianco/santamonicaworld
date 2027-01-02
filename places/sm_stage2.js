@@ -552,13 +552,13 @@ export function* buildPierTown(g, P3){ const grp = new THREE.Group(), mat = mate
     bx(A - .06, A + .06, off - .06, off + .06, 0, 3.4, 0x50555b); }
   yield;
   /* the compass rose painted on the deck near the end, from a Commons photo (Sept 2022, 104): a blue and yellow star on a white disc ringed in
-     yellow, SANTA MONICA PIER in the middle and "another day in paradise" in red script. (Guess: exactly where it is; the photos round it
+     yellow, SANTA MONICA PIER in the middle and "another day in paradise" in red script, the painter's "est. 2018 by Mimi Gaudet" (a close-up photo). (Guess: exactly where it is; the photos round it
      were taken at the Harbor Office and the Last Stop Shop.) */
   { const A = 574, off = 2, s = S(A), m = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40), new THREE.MeshStandardMaterial({ roughness: .9, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, map: canvasTex(512, 512, (x, w, h) => {
       const c = 256, star = (n, R, r, rot, col) => { x.fillStyle = col; x.beginPath(); for (let k = 0; k < n*2; k++){ const a = rot + k*Math.PI/n, q = k % 2 ? r : R; x.lineTo(c + Math.cos(a)*q, c + Math.sin(a)*q); } x.closePath(); x.fill(); };
       x.fillStyle = '#f0b92a'; x.beginPath(); x.arc(c, c, 255, 0, TAU); x.fill(); x.fillStyle = 'rgba(236,232,222,.92)'; x.beginPath(); x.arc(c, c, 228, 0, TAU); x.fill();
       star(4, 250, 52, -Math.PI/2 + Math.PI/4, '#f0b92a'); star(4, 250, 56, -Math.PI/2, '#1d3f8f'); x.fillStyle = 'rgba(236,232,222,.97)'; x.beginPath(); x.arc(c, c, 88, 0, TAU); x.fill();
-      x.fillStyle = '#1d3f8f'; x.textAlign = 'center'; x.font = 'bold 40px Arial, sans-serif'; ['SANTA', 'MONICA', 'PIER'].forEach((l, i) => x.fillText(l, c, c - 26 + i*38)); x.fillStyle = '#b3242a'; x.font = 'italic 18px Georgia, serif'; x.fillText('another day in paradise', c, c + 74); }, false) }));
+      x.fillStyle = '#1d3f8f'; x.textAlign = 'center'; x.font = 'bold 40px Arial, sans-serif'; ['SANTA', 'MONICA', 'PIER'].forEach((l, i) => x.fillText(l, c, c - 26 + i*38)); x.fillStyle = '#b3242a'; x.font = 'italic 18px Georgia, serif'; x.fillText('another day in paradise', c, c + 74); x.font = 'italic 11px Georgia, serif'; x.fillText('est. 2018 by Mimi Gaudet', c, c - 58); }, false) }));
   yield;
     m.rotation.x = -Math.PI/2; m.rotation.z = .35; m.position.set(...P3(s, -off, dh(s) + .05));
     m.userData.explorerLabel='Santa Monica Pier compass rose'; m.userData.noBatch=true; grp.add(m); }
